@@ -469,6 +469,7 @@ const RECIPES = [
   { out: 'halberd', slot: 'weapon', gold: 800, need: { bark: 4, fang: 3, binding: 2 }, desc: '물리 공격 +36 · 넓고 긴 베기' },
   { out: 'scythe', slot: 'weapon', gold: 1000, need: { ink: 5, binding: 3, page_scrap: 4 }, desc: '물리 공격 +44 · 긴 사거리 · 치명타 +10%' },
   { out: 'ink_staff', slot: 'weapon', gold: 700, need: { ink: 6, binding: 2, sap: 2 }, desc: '마법 공격 +40' },
+  { out: 'rod_spirit', slot: 'rod', gold: 500, need: { sap: 3, silk: 4, bark: 3 }, desc: '감기 막대가 가장 넓고 입질이 빠르다 · 귀한 물고기 +80% · 빛나는 낚싯줄' },
   { out: 'silver_sword', slot: 'weapon', gold: 700, need: { binding: 3, fang: 4, ink: 2 }, desc: '물리 공격 +40' },
 ];
 
@@ -490,7 +491,69 @@ const SHOP = [
   { id: 'leather', name: '가죽 갑옷', price: 140, desc: '방어 +6', slot: 'armor' },
   { id: 'plate', name: '판금 갑옷', price: 650, desc: '방어 +16 · 민첩 -2', slot: 'armor' },
   { id: 'boots', name: '여행자 부츠', price: 90, desc: '이동 속도 +12%', slot: 'boots' },
+  { id: 'rod_bamboo', name: '대나무 낚싯대', price: 60, desc: '물가에서 E 로 낚시 · 물고기 도감은 F', slot: 'rod' },
+  { id: 'rod_silver', name: '은빛 낚싯대', price: 480, desc: '입질이 빠르고 감기 막대가 넓다 · 귀한 물고기 +35%', slot: 'rod' },
 ];
+
+// 낚시: 낚싯대 · 물고기 데이터
+//   물고기는 MATS(재료)에도 들어가서 판매·길드 납품·선물에 그대로 쓰인다.
+
+// 낚싯대: bar = 감기 막대 크기(클수록 쉬움) · wait = 입질까지 기다리는 시간 [최소, 최대] · bite = '!' 뒤 반응 허용 시간
+//         rare = 희귀 이상 물고기 확률 배수 · col = 낚싯대 색 [밝음, 중간, 어둠]
+const ROD_INFO = {
+  rod_bamboo: { name: '대나무 낚싯대', bar: 0.24, wait: [4, 10], bite: 0.85, rare: 1, col: ['#e8cf7a', '#b8923a', '#6a4e1c'], desc: '마디가 굵은 대나무 낚싯대. 누구나 처음은 이것부터.' },
+  rod_silver: { name: '은빛 낚싯대', bar: 0.3, wait: [3, 8], bite: 1.0, rare: 1.35, col: ['#ffffff', '#c8d2e4', '#6a7690'], desc: '가볍고 탄탄한 은빛 낚싯대. 입질이 빨라지고 귀한 물고기가 조금 더 문다.' },
+  rod_spirit: { name: '정령 낚싯대', bar: 0.36, wait: [2.5, 6], bite: 1.15, rare: 1.8, glow: '#8af0d0', col: ['#e8fff4', '#7ad8b0', '#2a6a58'], desc: '숲의 수액과 거미 명주실로 엮은 낚싯대. 낚싯줄이 은은하게 빛나 귀한 물고기를 꾄다.' },
+};
+
+// 등급: 흔함 · 보통 · 희귀 · 전설 · 잡동사니
+const FISH_RARITY = {
+  common: { name: '흔함', col: '#d8e4f0', w: 60, exp: 4 },
+  uncommon: { name: '보통', col: '#7ad8ff', w: 24, exp: 10 },
+  rare: { name: '희귀', col: '#c88aff', w: 8, exp: 26 },
+  legend: { name: '전설', col: '#ffc84a', w: 1.4, exp: 90 },
+  junk: { name: '잡동사니', col: '#9a9488', w: 9, exp: 1 },
+};
+
+// 물고기
+//   maps: 잡히는 곳 (field 들판 연못 · town 마을 개울 · deepwood 깊은 숲 시냇물 · '*' 어디든)
+//   time: 'day' 낮만 · 'night' 밤만 · when: 'wet' 비·폭풍·안개 · 'full' 보름달 밤 · 'red' 붉은 달 밤
+//   cm: 크기 범위 · diff: 감기 난이도(1~5) · price: 판매가 · look: 그림 (몸 색 [밝음, 중간, 어둠], 모양)
+const FISH = {
+  f_carp:     { name: '붕어', rar: 'common', maps: ['field', 'town'], cm: [12, 30], diff: 1, price: 8, hint: '들판 연못과 마을 개울. 언제든',
+                look: { c: ['#d8c48a', '#a8904a', '#5a4a22'], belly: '#efe2b0', shape: 'round' } },
+  f_minnow:   { name: '피라미', rar: 'common', maps: ['town', 'deepwood'], time: 'day', cm: [6, 14], diff: 1, price: 6, hint: '마을 개울과 숲 시냇물. 낮에만',
+                look: { c: ['#e0eef8', '#9ab8d0', '#4a6a88'], belly: '#ffffff', shape: 'slim', stripe: '#e88a8a' } },
+  f_loach:    { name: '미꾸라지', rar: 'common', maps: ['field'], cm: [10, 20], diff: 2, price: 10, hint: '들판 연못 진흙 바닥. 언제든',
+                look: { c: ['#a89a6a', '#706438', '#3a3418'], belly: '#d8cc98', shape: 'eel', spots: '#3a3418' } },
+  f_catfish:  { name: '메기', rar: 'uncommon', maps: ['field', 'town'], time: 'night', cm: [30, 70], diff: 2, price: 24, hint: '들판 연못과 마을 개울. 밤에만',
+                look: { c: ['#6a6a5a', '#44443a', '#22221a'], belly: '#b8b49a', shape: 'cat' } },
+  f_trout:    { name: '산천어', rar: 'uncommon', maps: ['deepwood'], cm: [20, 40], diff: 3, price: 30, hint: '깊은 숲 시냇물. 언제든',
+                look: { c: ['#c8d8c0', '#8aa088', '#3a5040'], belly: '#f0f4e8', shape: 'slim', spots: '#3a4a6a', stripe: '#e8a0a8' } },
+  f_eel:      { name: '뱀장어', rar: 'uncommon', maps: ['field', 'town'], when: 'wet', cm: [40, 90], diff: 3, price: 34, hint: '들판 연못과 마을 개울. 비·안개 낀 날',
+                look: { c: ['#5a6a4a', '#3a4430', '#1a2014'], belly: '#c8c890', shape: 'eel' } },
+  f_mandarin: { name: '쏘가리', rar: 'rare', maps: ['town', 'deepwood'], time: 'day', cm: [25, 50], diff: 3, price: 62, hint: '마을 개울과 숲 시냇물. 낮에만',
+                look: { c: ['#e8d088', '#b89a3a', '#5a4410'], belly: '#f8eec8', shape: 'normal', spots: '#4a3010' } },
+  f_glowfish: { name: '반딧불 송사리', rar: 'rare', maps: ['deepwood'], time: 'night', cm: [4, 9], diff: 2, price: 70, hint: '깊은 숲 시냇물. 밤에만',
+                look: { c: ['#e8fff0', '#8af0c0', '#2a8a6a'], belly: '#ffffff', shape: 'slim', glow: '#b8ffd8' } },
+  f_moonkoi:  { name: '은월 잉어', rar: 'rare', maps: ['field', 'town'], when: 'full', cm: [40, 80], diff: 4, price: 180, hint: '보름달이 뜬 밤, 고요한 물가',
+                look: { c: ['#ffffff', '#d0daf0', '#7a88b0'], belly: '#ffffff', shape: 'round', glow: '#e8f0ff', spots: '#aab8e0' } },
+  f_spirit:   { name: '숲의 정령어', rar: 'legend', maps: ['deepwood'], when: 'wet', cm: [50, 110], diff: 5, price: 350, hint: '깊은 숲 시냇물. 비나 안개가 짙은 날',
+                look: { c: ['#f0fff8', '#9ae8d0', '#3a9a88'], belly: '#ffffff', shape: 'long', glow: '#c8fff0', fin: '#e8c8ff' } },
+  f_bloodkoi: { name: '핏빛 잉어', rar: 'legend', maps: ['*'], when: 'red', cm: [60, 120], diff: 5, price: 420, hint: '붉은 달이 뜬 밤. 물이 있다면 어디든',
+                look: { c: ['#ff8a7a', '#c8282a', '#5a0a0e'], belly: '#ffd0c0', shape: 'round', glow: '#ff6a5a', fin: '#2a0608' } },
+  f_kingcarp: { name: '들판의 왕붕어', rar: 'legend', maps: ['field'], time: 'day', cm: [60, 100], diff: 4, price: 300, hint: '들판 연못. 낮. 연못의 주인이라는 소문이 있다',
+                look: { c: ['#ffe8a0', '#e0b040', '#7a5410'], belly: '#fff6d0', shape: 'round', fin: '#ff9a3a', crown: true } },
+  // 잡동사니 (감기 없이 바로 올라온다)
+  j_boot:     { name: '낡은 장화', rar: 'junk', maps: ['*'], price: 1, hint: '어디서든. 운이 나쁘면',
+                look: { kind: 'boot' } },
+  j_weed:     { name: '물풀 뭉치', rar: 'junk', maps: ['*'], price: 1, hint: '어디서든',
+                look: { kind: 'weed' } },
+  j_pouch:    { name: '젖은 금화 주머니', rar: 'junk', maps: ['*'], price: 0, gold: [20, 90], hint: '어디서든. 아주 가끔. 열어 보면 금화가 들어 있다',
+                look: { kind: 'pouch' }, rare: 0.12 },
+};
+// 물고기·잡동사니를 재료 목록에 넣는다 (판매·납품·선물). 금화 주머니는 바로 금화가 되니 넣지 않는다
+for (const [id, f] of Object.entries(FISH)) if (!f.gold) MATS[id] = { name: f.name, price: f.price, col: f.look.c ? [f.look.c[1], f.look.c[0]] : ['#7a7468', '#b8b0a0'], fish: true };
 
 // 장비 강화 수치 (+0 ~ +99) — 확률·파괴·비용·오르는 능력치
 //  창·연출은 systems/enhance.js, 저장은 d.enh[아이템id] = 강화 수치
@@ -6923,7 +6986,7 @@ function playDraw() {
     if (Math.random() < 0.3) G.fx.parts.push({ x: al.x + (Math.random() - 0.5) * 16, y: al.y - 10 - Math.random() * 20, vx: 0, vy: -14, life: 0.5, col: al.type === 'angel' ? '#fff6c0' : '#a8d0ff', g: -6, size: 1, add: true });
   }]);
   for (const pl of W.players.values()) {
-    const sh = charSheets(pl.data.look, pl.data.equip);
+    const sh = charSheets(pl.data.look, fishEquip(pl));
     if (!pl.dead) g.drawImage(shadowSpr(14), Math.round(pl.x - cx - 7), Math.round(pl.y - cy - 3));
     // 잔상: 달리기·구르기·돌진 중
     G.ghosts = G.ghosts || {};
@@ -7068,6 +7131,7 @@ function playDraw() {
     pxDisc(g, b.x, b.y + 14, 3, 1.5, cx, cy, '#000000', 0.3);
   }]);
   G.fx.drawSprites(g, cx, cy, true);
+  if (G.fish) fishDraw(list, g, cx, cy);   // 낚싯대·줄·찌
   list.sort((a, b) => a[0] - b[0]);
   for (const [, fn] of list) fn();
   G.fx.drawLow(g, cx, cy);
@@ -8952,7 +9016,8 @@ addEventListener('keydown', e => {
   G.keys.add(e.code);
   if (G.scene !== 'play') return;
   if (G.ui.dialog) { if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') dialogAdvance(); if (e.code === 'Escape') closeDialog(); return; }
-  if (e.code === 'Escape') { closeWin(); return; }
+  if (e.code === 'Escape') { if (G.fish) { fishCancel('낚싯줄을 거뒀다'); return; } closeWin(); return; }
+  if (e.code === 'KeyF') { toggleWin('fishdex'); return; }
   if (e.code === 'KeyI') { toggleWin('inv'); return; }
   if (e.code === 'KeyC') { toggleWin('stat'); return; }
   if (e.code === 'KeyK') { toggleWin('skill'); return; }
@@ -8963,6 +9028,7 @@ addEventListener('keydown', e => {
     if (G.t - (G.lastShift || -9) < 0.28) { W.handle(G.pid, { type: 'roll' }); G.lastShift = -9; }
     else G.lastShift = G.t;
   }
+  if (G.fish) { if (['Space', 'KeyJ', 'KeyE', 'Enter'].includes(e.code) && !e.repeat) fishPress(); if (e.code === 'Space') e.preventDefault(); return; }
   if (e.code === 'KeyE') interact();
   if (e.code === 'Space' || e.code === 'KeyJ') W.handle(G.pid, { type: 'attack', tx: null, ty: null });
   for (let slot = 1; slot <= SKILL_SLOTS; slot++) if (e.code === 'Digit' + slot) { const m = mouseWorld(); W.handle(G.pid, { type: 'skill', slot, tx: m.x, ty: m.y }); }
@@ -8982,6 +9048,7 @@ addEventListener('pointerdown', () => auInit(), true);
 cv.addEventListener('mousedown', e => {
   G.mouse.down = true;
   if (G.scene !== 'play' || G.ui.dialog || G.ui.win) return;
+  if (G.fish) { fishPress(); return; }
   const m = mouseWorld();
   G.world.handle(G.pid, { type: 'attack', tx: m.x, ty: m.y });
 });
@@ -9124,7 +9191,12 @@ function playUpdate(dt) {
     if (G.keys.has('KeyS') || G.keys.has('ArrowDown')) my += 1;
     if (G.keys.has('KeyA') || G.keys.has('ArrowLeft')) mx -= 1;
     if (G.keys.has('KeyD') || G.keys.has('ArrowRight')) mx += 1;
-    if (G.mouse.down && !p.action) { const m = mouseWorld(); W.handle(G.pid, { type: 'attack', tx: m.x, ty: m.y }); }
+    if (G.mouse.down && !p.action && !G.fish) { const m = mouseWorld(); W.handle(G.pid, { type: 'attack', tx: m.x, ty: m.y }); }
+  }
+  if (G.fish) {   // 낚시 중: 움직이면 그만두고, 누르고 있으면 감는다
+    const hold = G.keys.has('Space') || G.keys.has('KeyJ') || G.keys.has('KeyE') || G.mouse.down || (TOUCH.on && TOUCH.atk) || G.fishHold;
+    fishUpdate(dt, p, Math.hypot(mx, my) > 0.2, hold);
+    if (G.fish && G.fish.st === 'reel') { mx = 0; my = 0; }
   }
   W.handle(G.pid, { type: 'move', x: mx, y: my, run: G.keys.has('ShiftLeft') || G.keys.has('ShiftRight') || (TOUCH.on && TOUCH.run) });
   // 슬로 모션 (큰 기술, 보스 처치)
@@ -9469,7 +9541,7 @@ addEventListener('beforeunload', saveGame);
 // ------------------------------------------------------------
 function toggleWin(k) { if (G.ui.win === k) closeWin(); else openWin(k); }
 
-function closeWin() { G.ui.win = null; document.getElementById('win').classList.add('hidden'); }
+function closeWin() { G.ui.win = null; const el = document.getElementById('win'); el.classList.add('hidden'); el._winKey = null; }
 
 function openWin(k) {
   if (G.scene !== 'play') return;
@@ -9487,8 +9559,32 @@ function renderWin() {
   const p = G.world.players.get(G.pid), c = { p, d: p.data, st: p.st };
   const w = WINDOWS[k];
   if (!w) { console.warn('등록 안 된 창:', k); return; }
+  // 같은 창을 다시 그릴 때(버튼을 눌러 내용이 바뀔 때)는 스크롤 위치를 그대로 지킨다
+  //  창 자체(.wbox)와 그 안의 스크롤 목록들(스킬 목록·무기 목록 등)을 '클래스 이름 + 몇 번째'로 기억
+  const keep = el._winKey === k ? winScrollSave(el) : null;
   el.innerHTML = `<div class="wbox">${w.html(c)}<button class="xbtn" onclick="closeWin()">✕</button></div>`;
+  el._winKey = k;
   if (w.after) w.after(c);
+  if (keep) winScrollRestore(el, keep);
+}
+function winScrollSave(el) {
+  const out = [], seen = {};
+  for (const n of el.querySelectorAll('*')) {
+    const key = n.className && typeof n.className === 'string' ? n.className : n.tagName;
+    const i = seen[key] = (seen[key] || 0) + 1;
+    if (n.scrollTop || n.scrollLeft) out.push([key, i, n.scrollTop, n.scrollLeft]);
+  }
+  return out;
+}
+function winScrollRestore(el, list) {
+  if (!list.length) return;
+  const seen = {}, want = {};
+  for (const [key, i, t, l] of list) want[key + '#' + i] = [t, l];
+  for (const n of el.querySelectorAll('*')) {
+    const key = n.className && typeof n.className === 'string' ? n.className : n.tagName;
+    const i = seen[key] = (seen[key] || 0) + 1, v = want[key + '#' + i];
+    if (v) { n.scrollTop = v[0]; n.scrollLeft = v[1]; }
+  }
 }
 
 // 대화창과 타자 효과
@@ -10117,6 +10213,7 @@ function aimPoint(p) {
 
 function touchAttack() {
   if (G.scene !== 'play' || G.ui.dialog || G.ui.win || !G.world) return;
+  if (G.fish) { fishPress(); return; }
   const p = G.world.players.get(G.pid); if (!p || p.dead || p.action) return;
   const a = aimPoint(p);
   G.world.handle(G.pid, { type: 'attack', tx: a.x, ty: a.y });
@@ -10274,6 +10371,7 @@ function talkCtx(extra) {
 //  상호작용 / 대화 / 퀘스트
 // ------------------------------------------------------------
 function findInteract(p) {
+  if (G.fish) return null;   // 낚시 중에는 다른 안내를 띄우지 않는다
   const m = G.world.map;
   let best = null, bd = 50;
   for (const n of m.npcs) { const d = Math.hypot(p.x - n.x, p.y - n.y) - (n.talkR ? n.talkR - 50 : 0); if (d < bd) { bd = d; best = { x: n.x, y: n.y, label: '대화', npc: n }; } }
@@ -10287,14 +10385,18 @@ function findInteract(p) {
   for (const o of m.objects) if (o.meditate && G.data.flags.ilseomAwake && !G.data.flags.ilseomAwake2) { const d = Math.hypot(p.x - o.x, p.y - o.y); if (d < 34 && d < bd + 4) { bd = d; best = { x: o.x, y: o.y + 22, label: '명상', meditate: true }; } }
   for (const o of m.objects) if (o.type === 'anvil' && m.id === 'town') { const d = Math.hypot(p.x - o.x, p.y - o.y); if (d < 36 && d < bd + 4) { bd = d; best = { x: o.x, y: o.y + 18, label: '강화', enhance: true }; } }
   if (G.mascot && m.id === 'guild') { const mz = G.mascot, d = Math.hypot(p.x - mz.x, p.y - mz.y); if (d < 32 && d < bd + 10) { bd = d; best = { x: mz.x, y: mz.y + 12, label: mz.state === 'sleep' ? '살살 쓰다듬기' : '쓰다듬기', cat: true }; } }
+  // 낚시: 낚싯대가 있고 물가에 서 있으면 (다른 대상이 아주 가깝지 않을 때)
+  if (fishRod(G.data) && (!best || bd > 34)) { const sp = fishSpot(p); if (sp) best = { x: p.x, y: p.y - 46, label: '낚시', fish: sp }; }
   if (m.gate && p.y < m.gate.y + m.gate.h + 30 && p.x > m.gate.x && p.x < m.gate.x + m.gate.w && !best) best = { x: m.gate.x + m.gate.w / 2, y: m.gate.y + m.gate.h + 30, label: '성문', gate: true };
   return best;
 }
 
 function interact() {
   const p = G.world.players.get(G.pid);
+  if (G.fish) { fishPress(); return; }
   const it = findInteract(p);
   if (!it) return;
+  if (it.fish) return fishStart(it.fish);
   if (it.cat) return petMascot();
   if (it.rest) return restOffer();
   if (it.enhance) return openEnhance();
@@ -10731,6 +10833,7 @@ WINDOWS.inv = {
       ${d.owned.shield ? `<h3>보조 장비</h3>${row('기사의 둥근 방패', d.job === 'knight' ? '방어 +5 · 정면 공격 막기' : '<span style="color:#ff7a7a">기사만 들 수 있다</span>', d.equip.shield, `equip('shield',${!d.equip.shield})`, d.job !== 'knight')}` : ''}
       <h3>갑옷</h3>${row('천 옷', '기본 옷', !d.equip.armor, `equip('armor',null)`)}${d.owned.armors.map(a => row(enhNameHtml(d, a), `방어 +${ARMOR_INFO[a].def + (enhBonus(a, enhLv(d, a)).def || 0)}${ARMOR_INFO[a].agi ? ' · 민첩 ' + ARMOR_INFO[a].agi : ''}`, d.equip.armor === a, `equip('armor','${a}')`)).join('')}
       <h3>신발</h3>${row('천 신발', '기본 신발', !d.equip.boots, `equip('boots',false)`)}${d.owned.boots ? row('여행자 부츠', '이동 속도 +12%', d.equip.boots, `equip('boots',true)`) : ''}
+      <h3>낚시</h3><div class="irow"><div><b>${fishRod(d) ? ROD_INFO[fishRod(d)].name : '낚싯대 없음'}</b><small>${fishRod(d) ? '물가에서 E 로 낚시' : '마을 잡화점에서 살 수 있다'}</small></div><button onclick="openWin('fishdex')">도감 (F)</button></div>
       <h3>소모품</h3><div class="irow"><div><b>HP 물약 × ${d.potions.hp}</b><small>Q 키 · HP 60 회복</small></div></div><div class="irow"><div><b>MP 물약 × ${d.potions.mp}</b><small>R 키 · MP 40 회복</small></div></div>
       <h3>재료</h3>${matList(d) || '<div class="irow"><div><small>몬스터를 쓰러뜨리면 재료가 떨어진다</small></div></div>'}
     </div></div>`;
@@ -10776,6 +10879,7 @@ function craft(i) {
   let nm;
   if (r.out === 'potion_hp' || r.out === 'potion_mp') { d.potions[r.out === 'potion_hp' ? 'hp' : 'mp'] += r.n; nm = r.name; }
   else if (r.slot === 'weapon') { d.owned.weapons.push(r.out); nm = WEAPON_INFO[r.out].name; }
+  else if (r.slot === 'rod') { giveRod(d, r.out); nm = ROD_INFO[r.out].name; }
   else { d.owned.armors.push(r.out); nm = ARMOR_INFO[r.out].name; }
   toast(`${nm} 완성!`);
   G.fx.burst(p.x, p.y - 20, ['#ffb03a', '#ffe08a', '#ffffff'], 18, 90, { g: 200, life: 0.6 });
@@ -10788,9 +10892,9 @@ WINDOWS.craft = {
   html({ p, d, st }) {
     const have = id => (d.mats && d.mats[id]) || 0;
     return `<h2>대장장이 브론의 대장간</h2><div class="gold">보유: ${d.gold.toLocaleString()} G</div><div class="shoplist">${RECIPES.map((r, i) => {
-      const owned = r.slot === 'weapon' ? d.owned.weapons.includes(r.out) : r.slot === 'armor' ? d.owned.armors.includes(r.out) : false;
+      const owned = r.slot === 'weapon' ? d.owned.weapons.includes(r.out) : r.slot === 'armor' ? d.owned.armors.includes(r.out) : r.slot === 'rod' ? fishRods(d).includes(r.out) : false;
       const ok = !owned && d.gold >= r.gold && Object.entries(r.need).every(([m, n]) => have(m) >= n);
-      const nm = r.name || (r.slot === 'weapon' ? WEAPON_INFO[r.out].name : ARMOR_INFO[r.out].name);
+      const nm = r.name || (r.slot === 'weapon' ? WEAPON_INFO[r.out].name : r.slot === 'rod' ? ROD_INFO[r.out].name : ARMOR_INFO[r.out].name);
       const need = Object.entries(r.need).map(([m, n]) => `<span class="${have(m) >= n ? 'ok' : 'lack'}">${MATS[m].name} ${have(m)}/${n}</span>`).join(' · ');
       return `<div class="irow"><div><b>${nm}</b><small>${r.desc}<br>${need}</small></div><span class="price">${r.gold}G</span><button ${ok ? '' : 'disabled'} onclick="craft(${i})">${owned ? '보유' : '제작'}</button></div>`;
     }).join('')}</div>`;
@@ -10821,6 +10925,7 @@ function buy(id) {
   else if (it.slot === 'weapon') d.owned.weapons.push(id);
   else if (it.slot === 'armor') d.owned.armors.push(id);
   else if (it.slot === 'boots') d.owned.boots = true;
+  else if (it.slot === 'rod') giveRod(d, id);
   toast(`${it.name} 구매!`);
   renderWin(); refreshHud(true); saveGame();
 }
@@ -10829,7 +10934,7 @@ function buy(id) {
 WINDOWS.shop = {
   html({ p, d, st }) {
     return `<h2>상인 토비의 잡화점</h2><div class="gold">보유: ${d.gold.toLocaleString()} G</div><button class="tabbtn" onclick="openWin('sell')">재료 팔기 →</button><div class="shoplist">${SHOP.map(it => {
-      const owned = it.slot === 'weapon' ? d.owned.weapons.includes(it.id) : it.slot === 'armor' ? d.owned.armors.includes(it.id) : it.slot === 'boots' ? d.owned.boots : false;
+      const owned = it.slot === 'weapon' ? d.owned.weapons.includes(it.id) : it.slot === 'armor' ? d.owned.armors.includes(it.id) : it.slot === 'boots' ? d.owned.boots : it.slot === 'rod' ? fishRods(d).includes(it.id) : false;
       const pr = Math.round(it.price * st.shopMul);
       return `<div class="irow"><div><b>${it.name}</b><small>${it.desc}</small></div><span class="price">${pr < it.price ? `<s>${it.price}</s> ` : ''}${pr}G</span><button ${owned || d.gold < pr ? 'disabled' : ''} onclick="buy('${it.id}')">${owned ? '보유' : '구매'}</button></div>`;
     }).join('')}</div>`;
@@ -11527,6 +11632,430 @@ function drawRest(dt) {
   }
   if (R.t >= a1 + hold + out) { G.rest = null; document.body.classList.remove('resting'); restEnd(R); }
 }
+
+// 낚시: 물가에서 E → 찌 던지기 → 입질('!') 때 누르기 → 감기 미니게임 → 물고기 획득
+//   상태: G.fish = { st: 'cast' | 'wait' | 'bite' | 'reel' | 'done', ... }
+//   누르기: Space · J · E · 클릭 · (폰) 공격 버튼  /  감기: 같은 버튼을 누르고 있기
+
+// ------------------------------------------------------------
+//  가진 낚싯대
+// ------------------------------------------------------------
+function fishRods(d) { return (d.owned && d.owned.rods) || []; }
+function fishRod(d) { const r = fishRods(d); return r.includes(d.rod) ? d.rod : r[r.length - 1] || null; }
+function useRod(id) { const d = G.data; if (!fishRods(d).includes(id)) return; d.rod = id; toast(`${ROD_INFO[id].name}을(를) 쓴다`); renderWin(); saveGame(); }
+function giveRod(d, id) { d.owned.rods = d.owned.rods || []; if (!d.owned.rods.includes(id)) d.owned.rods.push(id); d.rod = id; }
+
+// ------------------------------------------------------------
+//  물가 찾기: 바라보는 방향 → 주변 8방향 순으로 물 타일을 찾는다
+// ------------------------------------------------------------
+const _FDIR = { right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1] };
+function fishIsWater(m, x, y) { return m.get(Math.floor(x / TS), Math.floor(y / TS)) === T.WATER; }
+function fishSpot(p) {
+  const m = G.world.map; if (!m) return null;
+  const tryDir = (dir) => {
+    const v = _FDIR[dir];
+    for (const d0 of [20, 30, 40, 52]) {
+      const x = p.x + v[0] * d0, y = p.y - 4 + v[1] * d0;
+      if (!fishIsWater(m, x, y)) continue;
+      // 물 안쪽으로 조금 더 던진다 (물이 이어지는 만큼, 최대 30)
+      let k = 0; while (k < 30 && fishIsWater(m, x + v[0] * (k + 6), y + v[1] * (k + 6))) k += 3;
+      return { dir, x: x + v[0] * k, y: y + v[1] * k };
+    }
+    return null;
+  };
+  return tryDir(p.dir) || ['right', 'left', 'down', 'up'].map(tryDir).find(Boolean) || null;
+}
+
+// ------------------------------------------------------------
+//  어떤 물고기가 물까
+// ------------------------------------------------------------
+function fishEnvOk(f, W) {
+  const env = W.env, night = W.isNight(), wet = ['rain', 'storm', 'fog'].includes(env.weather);
+  if (f.time === 'day' && night) return false;
+  if (f.time === 'night' && !night) return false;
+  if (f.when === 'wet' && !wet) return false;
+  if (f.when === 'full' && !(night && env.moon === 'full')) return false;
+  if (f.when === 'red' && !(night && env.moon === 'red')) return false;
+  return true;
+}
+function fishPool(W) {
+  const mid = W.map.id;
+  return Object.entries(FISH).filter(([, f]) => (f.maps.includes('*') || f.maps.includes(mid)) && fishEnvOk(f, W));
+}
+function fishRoll(p, rodId) {
+  const W = G.world, rod = ROD_INFO[rodId], pool = fishPool(W);
+  const luck = W.luckRand ? W.luckRand(p) : Math.random();   // 0~1, 높을수록 좋음
+  const wet = ['rain', 'storm'].includes(W.env.weather);
+  let tot = 0;
+  const ws = pool.map(([id, f]) => {
+    let w = FISH_RARITY[f.rar].w;
+    if (f.rar === 'rare' || f.rar === 'legend') w *= rod.rare * (0.7 + luck * 0.6) * (wet ? 1.25 : 1);
+    if (f.rar === 'junk') w *= 1.3 - luck * 0.6;
+    if (f.rare) w *= f.rare;
+    w /= pool.filter(([, g]) => g.rar === f.rar).length || 1;   // 같은 등급끼리 나눠 갖는다
+    tot += w; return [id, w];
+  });
+  let r = Math.random() * tot;
+  for (const [id, w] of ws) { if ((r -= w) <= 0) return id; }
+  return ws.length ? ws[ws.length - 1][0] : 'j_weed';
+}
+
+// ------------------------------------------------------------
+//  시작 / 누르기 / 취소
+// ------------------------------------------------------------
+function fishStart(spot) {
+  const W = G.world, p = W.players.get(G.pid), d = p.data, rod = fishRod(d);
+  if (!rod) { toast('낚싯대가 없다. 잡화점에서 살 수 있다', true); return; }
+  if (p.action || p.dead) return;
+  p.dir = spot.dir; d.rod = rod;
+  const R = ROD_INFO[rod];
+  const wait = R.wait[0] + Math.random() * (R.wait[1] - R.wait[0]);
+  const nib = [];   // 가짜 입질(찌가 톡톡) — 이때 누르면 놓친다
+  for (let i = 0, n = Math.floor(Math.random() * 3); i < n; i++) nib.push(wait * (0.25 + Math.random() * 0.6));
+  G.fish = { st: 'cast', t: 0, rod, x: spot.x, y: spot.y, dir: spot.dir, wait, nib: nib.sort((a, b) => a - b), hp: p.hp, px: p.x, py: p.y };
+  sfx('swing', 0.6);
+  fishUiHint('찌가 내려앉기를 기다리자 · 움직이면 그만둔다');
+}
+function fishCancel(why) {
+  const F = G.fish; if (!F) return;
+  G.fish = null; fishUiHide();
+  if (why) toast(why);
+}
+// 누르기 한 번 (Space · E · 클릭 · 폰 공격/상호작용 버튼)
+function fishPress() {
+  const F = G.fish; if (!F) return false;
+  if (F.st === 'cast') return true;
+  if (F.st === 'wait') { fishCancel(F.nibT > 0 ? '너무 일찍 당겼다… 물고기가 달아났다' : '낚싯줄을 거뒀다'); sfx('miss', 0.5); return true; }
+  if (F.st === 'bite') {
+    const f = FISH[F.fid];
+    G.fx.pix.sparks(F.x, F.y, 10, 'ice', 90, { g: 160, life: 0.4, up: 40 });
+    sfx('pickup', 0.7);
+    if (f.rar === 'junk') { fishLand(F.fid, 0); return true; }   // 잡동사니는 바로 올라온다
+    const R = ROD_INFO[F.rod];
+    Object.assign(F, { st: 'reel', t: 0, zone: R.bar, zy: 0.5 - R.bar / 2, zv: 0, fy: 0.5, ft: 0.5, fv: 0, rt: 0, prog: 0.28 });
+    fishUiShow(F);
+    return true;
+  }
+  return true;   // 감기 중에는 누르고 있는 것으로 처리
+}
+
+// ------------------------------------------------------------
+//  매 프레임
+// ------------------------------------------------------------
+function fishUpdate(dt, p, moving, hold) {
+  const F = G.fish; if (!F) return;
+  if (moving && F.st !== 'reel') { fishCancel(F.st === 'bite' ? '물고기를 놓쳤다' : null); return; }
+  if (moving && F.st === 'reel' && (F.mvT = (F.mvT || 0) + dt) > 0.35) { fishCancel('자리를 떠서 낚싯줄이 끊어졌다'); return; }
+  if (p.dead || p.hp < F.hp - 0.5 || G.ui.win || G.warping) { fishCancel(p.hp < F.hp - 0.5 ? '공격을 받아 물고기가 놀라 달아났다' : null); return; }
+  if (p.action && F.st !== 'reel') { fishCancel(); return; }
+  F.hp = p.hp; F.t += dt; p.dir = F.dir;
+  const X = G.fx.pix;
+  if (F.st === 'cast') {
+    if (F.t > 0.45) { F.st = 'wait'; F.t = 0; X.ring(F.x, F.y, 8, 'ice', { life: 0.5, th: 1, ry: 0.5 }); X.sparks(F.x, F.y, 6, 'ice', 50, { g: 120, life: 0.35, up: 30 }); sfx('step', 0.5); }
+    return;
+  }
+  if (F.st === 'wait') {
+    F.nibT = Math.max(0, (F.nibT || 0) - dt);
+    if (F.nib.length && F.t >= F.nib[0]) { F.nib.shift(); F.nibT = 0.28; X.ring(F.x, F.y + 1, 6, 'ice', { life: 0.35, th: 1, ry: 0.5 }); sfx('step', 0.35); }
+    if (Math.random() < dt * 0.6) X.ring(F.x, F.y + 1, 5, 'ice', { life: 0.6, th: 1, ry: 0.5 });
+    if (F.t >= F.wait) {   // 진짜 입질!
+      F.fid = fishRoll(p, F.rod); F.st = 'bite'; F.t = 0;
+      F.biteWin = ROD_INFO[F.rod].bite * (FISH[F.fid].rar === 'legend' ? 0.8 : 1);
+      G.fx.text(p.x, p.y - 50, '!', { col: '#ffe04a', size: 22, life: F.biteWin });
+      X.ring(F.x, F.y, 12, 'ice', { life: 0.4, th: 2, ry: 0.5 }); X.sparks(F.x, F.y, 12, 'ice', 110, { g: 200, life: 0.45, up: 60 });
+      sfx('warn', 0.8); G.shake = Math.max(G.shake, 1.5);
+      fishUiHint(TOUCH.on ? '지금! 공격 버튼!' : '지금! Space / 클릭!');
+    }
+    return;
+  }
+  if (F.st === 'bite') {
+    if (Math.random() < dt * 8) X.sparks(F.x, F.y, 2, 'ice', 60, { g: 200, life: 0.3, up: 40 });
+    if (F.t > F.biteWin) { fishCancel('물고기가 미끼만 먹고 달아났다'); sfx('miss', 0.5); }
+    return;
+  }
+  if (F.st === 'reel') {
+    const f = FISH[F.fid], df = f.diff;
+    // 내 막대: 누르면 올라가고 놓으면 가라앉는다
+    F.zv += (hold ? 2.9 : -2.4) * dt;
+    F.zv = Math.max(-1.3, Math.min(1.3, F.zv));
+    F.zy += F.zv * dt;
+    if (F.zy < 0) { F.zy = 0; F.zv = Math.abs(F.zv) * -0.25 + (F.zv < -0.4 ? 0.2 : 0); if (F.zv < 0) F.zv = 0; }
+    if (F.zy > 1 - F.zone) { F.zy = 1 - F.zone; F.zv = Math.min(0, -F.zv * 0.25); }
+    // 물고기: 난이도만큼 자주·멀리 움직인다 (전설은 갑자기 튄다)
+    F.rt -= dt;
+    if (F.rt <= 0) {
+      F.rt = (1.3 - df * 0.18) * (0.5 + Math.random());
+      const reach = 0.18 + df * 0.12;
+      F.ft = Math.max(0.04, Math.min(0.96, F.fy + (Math.random() * 2 - 1) * reach));
+      if (df >= 5 && Math.random() < 0.3) F.ft = Math.random() < 0.5 ? 0.06 : 0.94;
+    }
+    const sp = 0.6 + df * 0.35;
+    F.fv += ((F.ft - F.fy) * sp * 6 - F.fv * 3.2) * dt;
+    F.fy = Math.max(0.03, Math.min(0.97, F.fy + F.fv * dt));
+    // 진행: 물고기가 막대 안에 있으면 차고, 밖에 있으면 줄어든다
+    const inz = F.fy >= F.zy && F.fy <= F.zy + F.zone;
+    F.prog += (inz ? 0.34 - df * 0.025 : -(0.17 + df * 0.03)) * dt;
+    F.inz = inz;
+    if (inz && Math.random() < dt * 6) sfx('step', 0.15);
+    if (Math.random() < dt * (inz ? 10 : 4)) X.sparks(F.x + (Math.random() - 0.5) * 8, F.y, 1, 'ice', 60, { g: 200, life: 0.3, up: 50 });
+    fishUiDraw(F);
+    if (F.prog >= 1) fishLand(F.fid, df);
+    else if (F.prog <= 0) { fishCancel(`${f.rar === 'legend' || f.rar === 'rare' ? '커다란 그림자가' : '물고기가'} 줄을 끊고 달아났다…`); sfx('miss'); }
+  }
+}
+
+// ------------------------------------------------------------
+//  잡았다!
+// ------------------------------------------------------------
+function fishLand(fid, df) {
+  const F = G.fish, W = G.world, p = W.players.get(G.pid), d = p.data, f = FISH[fid], R = FISH_RARITY[f.rar];
+  G.fish = null; fishUiHide();
+  d.rec = d.rec || {}; const rec = d.rec.fish || (d.rec.fish = {});
+  const r = rec[fid] || (rec[fid] = { n: 0, max: 0 });
+  const first = r.n === 0;
+  r.n++;
+  let size = 0, best = false, gold = 0;
+  if (f.cm) {   // 크기: 운이 좋을수록 크게
+    const lr = W.luckRand ? W.luckRand(p) : Math.random();
+    size = Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * Math.pow(Math.random() * 0.6 + lr * 0.4, 1.3)) * 10) / 10;
+    if (size > r.max) { best = r.n > 1; r.max = size; }
+  }
+  if (f.gold) { gold = Math.round(f.gold[0] + Math.random() * (f.gold[1] - f.gold[0])); d.gold += gold; }
+  else { d.mats[fid] = (d.mats[fid] || 0) + 1; }
+  W._gainExp(p, Math.round(R.exp * (1 + d.level * 0.05)));
+  // 물 위로 튀어 오르는 연출
+  const X = G.fx.pix;
+  X.sparks(F.x, F.y, 16, 'ice', 140, { g: 260, life: 0.6, up: 90 });
+  X.ring(F.x, F.y, 16, 'ice', { life: 0.5, th: 1, ry: 0.5 });
+  if (f.rar === 'rare' || f.rar === 'legend') { X.glint(p.x, p.y - 40, f.rar === 'legend' ? 'gold' : 'arcane', { size: 16, life: 0.4 }); G.shake = Math.max(G.shake, 3); }
+  sfx(f.rar === 'legend' ? 'levelup' : f.rar === 'rare' ? 'quest' : gold ? 'coin' : 'pickup');
+  fishCard(fid, { size, best, first, gold });
+  refreshHud(true); saveGame();
+}
+
+// ------------------------------------------------------------
+//  화면 표시 (감기 막대 · 결과 카드)
+// ------------------------------------------------------------
+function fishCss() {
+  if (document.getElementById('fishcss')) return;
+  const s = document.createElement('style'); s.id = 'fishcss';
+  s.textContent = `
+#fishui{position:fixed;left:calc(50% + 70px);top:50%;transform:translateY(-55%);z-index:40;display:flex;gap:6px;align-items:flex-end;pointer-events:auto;touch-action:none;user-select:none}
+#fishui.hidden,#fishhint.hidden,#fishcard.hidden{display:none}
+#fishui .fbar{position:relative;width:34px;height:min(230px,52vh);background:linear-gradient(#1a4a78,#0c2a4a 60%,#08182e);border:3px solid #f2cf6a;box-shadow:0 0 0 3px #1a1208,inset 0 0 0 2px #0a1220;image-rendering:pixelated;overflow:hidden}
+#fishui .fbar:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 13px,rgba(140,200,255,.12) 13px 14px)}
+#fishui .fzone{position:absolute;left:2px;right:2px;background:rgba(120,230,110,.55);border:2px solid #b8ff9a;box-shadow:0 0 6px #8aff7a}
+#fishui .fzone.out{background:rgba(120,230,110,.3)}
+#fishui .ffish{position:absolute;left:1px;width:32px;height:16px;image-rendering:pixelated;margin-top:-8px}
+#fishui .fprog{position:relative;width:12px;height:min(230px,52vh);background:#140c06;border:3px solid #f2cf6a;box-shadow:0 0 0 3px #1a1208}
+#fishui .fprog div{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#fff07a,#6ad84a)}
+#fishui .fname{position:absolute;top:-26px;left:-20px;white-space:nowrap;font-size:13px;color:#ffe9b0;text-shadow:0 2px 0 #000}
+#fishhint{position:fixed;left:50%;top:12%;max-width:80vw;text-align:center;transform:translateX(-50%);z-index:40;padding:5px 12px;background:rgba(6,10,24,.8);border:2px solid #f2cf6a;border-radius:6px;color:#ffe9b0;font-size:13px;pointer-events:none}
+#fishcard{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:45;min-width:230px;padding:12px 18px;background:rgba(10,16,40,.96);border:3px solid #f2cf6a;box-shadow:0 0 0 3px #1a1208;border-radius:8px;text-align:center;color:#ffe9b0;animation:fcpop .35s}
+#fishcard canvas{image-rendering:pixelated;display:block;margin:4px auto}
+#fishcard .fr{font-size:12px;letter-spacing:2px}#fishcard .fn{font-size:20px;margin:2px 0}#fishcard .fs{font-size:13px;color:#c8d4e8}
+#fishcard .fb{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:4px;background:#ffd04a;color:#2a1a04;font-size:12px}
+@keyframes fcpop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+.fdex{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.fdex .fc{background:rgba(0,0,0,.3);border:1px solid #3a4a6a;border-radius:6px;padding:6px;text-align:center;font-size:12px}
+.fdex .fc canvas{image-rendering:pixelated;display:block;margin:0 auto 2px}
+.fdex .fc small{display:block;color:#9aa8c0;font-size:11px;line-height:1.35}`;
+  document.head.appendChild(s);
+  const ui = document.createElement('div'); ui.id = 'fishui'; ui.className = 'hidden';
+  ui.innerHTML = '<div class="fbar"><div class="fname"></div><div class="fzone"></div><canvas class="ffish" width="32" height="16"></canvas></div><div class="fprog"><div></div></div>';
+  document.body.appendChild(ui);
+  // 감기 막대를 직접 눌러도 감긴다 (폰)
+  ui.addEventListener('pointerdown', e => { e.preventDefault(); G.fishHold = true; });
+  addEventListener('pointerup', () => { G.fishHold = false; }); addEventListener('pointercancel', () => { G.fishHold = false; });
+  const h = document.createElement('div'); h.id = 'fishhint'; h.className = 'hidden'; document.body.appendChild(h);
+  const c = document.createElement('div'); c.id = 'fishcard'; c.className = 'hidden'; document.body.appendChild(c);
+  c.addEventListener('pointerdown', () => c.classList.add('hidden'));
+}
+function fishUiHint(txt) { fishCss(); const h = document.getElementById('fishhint'); h.textContent = txt; h.classList.toggle('hidden', !txt); }
+function fishUiShow(F) {
+  fishCss();
+  const ui = document.getElementById('fishui'); ui.classList.remove('hidden');
+  ui.querySelector('.fname').textContent = '???';
+  const c = ui.querySelector('.ffish'), g = c.getContext('2d'); g.clearRect(0, 0, 32, 16); g.imageSmoothingEnabled = false;
+  const s = fishSprite(F.fid, true); g.drawImage(s, (32 - s.width) / 2 | 0, (16 - s.height) / 2 | 0);
+  fishUiHint(TOUCH.on ? '공격 버튼(또는 막대)을 누르고 있으면 올라간다 · 물고기를 초록 칸 안에!' : 'Space·클릭을 누르고 있으면 올라간다 · 물고기를 초록 칸 안에!');
+  fishUiDraw(F);
+}
+function fishUiDraw(F) {
+  const ui = document.getElementById('fishui'); if (!ui) return;
+  const H = ui.querySelector('.fbar').clientHeight || 230, z = ui.querySelector('.fzone'), fi = ui.querySelector('.ffish');
+  z.style.top = ((1 - F.zy - F.zone) * H) + 'px'; z.style.height = (F.zone * H - 4) + 'px';
+  z.classList.toggle('out', !F.inz);
+  fi.style.top = ((1 - F.fy) * H) + 'px';
+  fi.style.transform = `translateX(${Math.sin(G.t * 30) * (F.inz ? 1 : 2)}px)`;
+  ui.querySelector('.fprog div').style.height = Math.max(0, Math.min(1, F.prog)) * 100 + '%';
+}
+function fishUiHide() {
+  const ui = document.getElementById('fishui'); if (ui) ui.classList.add('hidden');
+  fishUiHint('');
+}
+function fishCard(fid, o) {
+  fishCss();
+  const f = FISH[fid], R = FISH_RARITY[f.rar], c = document.getElementById('fishcard');
+  const sub = o.gold ? `주머니 속 금화 <b style="color:#ffd04a">+${o.gold}G</b>` : f.cm ? `크기 <b>${o.size}cm</b> · 판매가 ${f.price}G` : `판매가 ${f.price}G`;
+  c.innerHTML = `<div class="fr" style="color:${R.col}">${R.name}</div><canvas width="120" height="60"></canvas><div class="fn" style="color:${R.col}">${f.name}</div><div class="fs">${sub}</div>${o.first ? '<span class="fb">도감에 새로 등록!</span> ' : ''}${o.best ? '<span class="fb">최고 기록!</span>' : ''}`;
+  const cv2 = c.querySelector('canvas'), g = cv2.getContext('2d'); g.imageSmoothingEnabled = false;
+  const s = fishSprite(fid, false), k = Math.min(4, Math.floor(110 / s.width), Math.floor(56 / s.height));
+  g.drawImage(s, (120 - s.width * k) / 2 | 0, (60 - s.height * k) / 2 | 0, s.width * k, s.height * k);
+  c.classList.remove('hidden');
+  clearTimeout(c._t); c._t = setTimeout(() => c.classList.add('hidden'), 3200);
+}
+
+// ------------------------------------------------------------
+//  물고기 도트 그림 (머리가 오른쪽)
+// ------------------------------------------------------------
+const _FSPR = {};
+function fishSprite(id, small) {
+  const key = id + (small ? 's' : '');
+  if (_FSPR[key]) return _FSPR[key];
+  const f = FISH[id], L = f.look;
+  let c;
+  if (L.kind) c = fishJunkSprite(L.kind);
+  else {
+    const SH = { round: [22, 5], normal: [22, 4], slim: [22, 3.2], long: [28, 3.6], eel: [28, 2], cat: [24, 3.8] }[L.shape] || [22, 4];
+    const len = small ? Math.min(28, SH[0]) : SH[0], Hm = SH[1], W = len + 4, Hh = Math.ceil(Hm * 2 + 6) + (L.crown ? 3 : 0), cy = Math.floor(Hh / 2) + (L.crown ? 1 : 0);
+    c = mkCanvas(W, Hh); const g = c.getContext('2d');
+    const P = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    const mask = [];
+    const set = (x, y, col) => { if (x < 0 || y < 0 || x >= W || y >= Hh) return; mask[y * W + x] = col; };
+    const x0 = 2, tailEnd = L.shape === 'eel' ? 0.06 : 0.24;
+    for (let i = 0; i <= len; i++) {
+      const t = i / len, x = x0 + i;
+      let hh;
+      if (t < tailEnd) {   // 꼬리: 끝으로 갈수록 넓게 벌어지고 가운데가 파인다
+        const k = (tailEnd - t) / tailEnd;
+        hh = 1 + k * Hm * (L.shape === 'eel' ? 0.6 : 1.05);
+        for (let y = -Math.round(hh); y <= Math.round(hh); y++) { if (k > 0.55 && Math.abs(y) < k * 1.6 - 0.6 && L.shape !== 'eel') continue; set(x, cy + y, L.fin || L.c[2]); }
+        continue;
+      }
+      const u = (t - tailEnd) / (1 - tailEnd);
+      if (L.shape === 'eel') hh = Hm * Math.min(1, u * 4, (1 - u) * 5 + 0.4);
+      else if (L.shape === 'cat') hh = Hm * Math.min(1, Math.pow(Math.sin(Math.PI * Math.min(0.92, u) * 0.95), 0.5) * 1.05);
+      else hh = Hm * Math.pow(Math.sin(Math.PI * (0.06 + u * 0.9)), 0.6);
+      const top = -Math.round(hh), bot = Math.round(hh * (L.shape === 'cat' ? 0.8 : 1));
+      for (let y = top; y <= bot; y++) {
+        const r = (y - top) / Math.max(1, bot - top);
+        let col = r < 0.18 ? L.c[0] : r < 0.55 ? L.c[1] : r < 0.85 ? (L.belly || L.c[1]) : L.c[2];
+        if (L.stripe && y === 0 && u > 0.1 && u < 0.85) col = L.stripe;
+        if (L.spots && r < 0.6 && ((x * 7 + y * 13) % 9 === 0)) col = L.spots;
+        set(x, cy + y, col);
+      }
+      // 등지느러미
+      if (u > 0.3 && u < 0.62 && L.shape !== 'eel') { const fh = Math.round(2 * Math.sin(Math.PI * (u - 0.3) / 0.32)); for (let k = 1; k <= fh; k++) set(x, cy + top - k, L.fin || L.c[2]); }
+      if (L.shape === 'eel' && u > 0.15 && u < 0.85 && i % 2) set(x, cy + top - 1, L.c[2]);
+    }
+    // 눈 · 입
+    const ex = x0 + len - (L.shape === 'eel' ? 2 : 4), ey = cy - (L.shape === 'eel' ? 0 : 1);
+    set(ex, ey, '#ffffff'); set(ex + 1, ey, '#101018');
+    if (L.shape === 'cat') { for (let k = 1; k <= 4; k++) { set(x0 + len + k - 1, cy + 1 + (k >> 1), '#2a2a22'); set(x0 + len + k - 2, cy - 1 + (k >> 2), '#2a2a22'); } }
+    if (L.crown) { const hx = x0 + len - 6; for (let k = 0; k < 5; k++) set(hx + k, cy - Math.round(Hm) - 2, '#ffd84a'); set(hx, cy - Math.round(Hm) - 3, '#ffd84a'); set(hx + 2, cy - Math.round(Hm) - 3, '#ff5a5a'); set(hx + 4, cy - Math.round(Hm) - 3, '#ffd84a'); }
+    // 빛무리 → 윤곽선 → 색
+    if (L.glow) { g.globalAlpha = 0.45; for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) if (!mask[y * W + x] && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, b]) => mask[(y + b) * W + x + a] && x + a >= 0 && x + a < W)) P(x, y, L.glow); g.globalAlpha = 1; }
+    for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) if (!mask[y * W + x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => mask[(y + b) * W + x + a] && x + a >= 0 && x + a < W)) { if (!L.glow) P(x, y, '#0c0a10'); }
+    for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) if (mask[y * W + x]) P(x, y, mask[y * W + x]);
+  }
+  return (_FSPR[key] = c);
+}
+function fishJunkSprite(kind) {
+  const c = mkCanvas(20, 16), g = c.getContext('2d'), R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  if (kind === 'boot') { R(6, 1, 6, 10, '#6a4422'); R(6, 1, 6, 1, '#8a5a2c'); R(6, 10, 11, 4, '#5a3a1c'); R(6, 13, 12, 2, '#2a1a0e'); R(7, 4, 4, 1, '#3a2410'); R(13, 9, 2, 1, '#8aa0b0'); }
+  else if (kind === 'weed') { for (let i = 0; i < 6; i++) for (let y = 2; y < 15; y++) R(4 + i * 2 + Math.round(Math.sin(y * 0.6 + i) * 1.2), y, 1, 1, i & 1 ? '#3a8a3a' : '#6ac85a'); R(3, 13, 14, 2, '#2a5a2a'); }
+  else if (kind === 'pouch') { R(5, 5, 10, 9, '#8a6a3a'); R(6, 4, 8, 2, '#6a4a22'); R(8, 2, 4, 2, '#a88a4a'); R(5, 13, 10, 1, '#4a3418'); R(7, 7, 3, 3, '#ffd84a'); R(8, 8, 1, 1, '#fff6b0'); R(11, 9, 2, 2, '#e8b830'); }
+  return outlined(c, '#0c0a08');
+}
+
+// ------------------------------------------------------------
+//  낚싯대 · 줄 · 찌 그리기 (월드 좌표, scene.js 의 그리기 목록에 들어간다)
+// ------------------------------------------------------------
+function fishEquip(pl) { return G.fish && pl.id === G.pid ? Object.assign({}, pl.data.equip, { weapon: null, shield: false }) : pl.data.equip; }
+function fishDraw(list, g, cx, cy) {
+  const F = G.fish, p = G.world.players.get(G.pid); if (!F || !p) return;
+  const R = ROD_INFO[F.rod];
+  const hand = { right: [6, -17], left: [-6, -17], down: [7, -15], up: [-7, -19] }[F.dir];
+  const hx = p.x + hand[0], hy = p.y + hand[1];
+  // 낚싯대 끝: 던질 때는 뒤에서 앞으로 휘두르고, 물고기가 물면 휘어진다
+  const base = { right: [18, -16], left: [-18, -16], down: [14, -10], up: [-8, -24] }[F.dir];
+  let tx = base[0], ty = base[1];
+  if (F.st === 'cast') { const k = Math.min(1, F.t / 0.3); const bx = { right: -10, left: 10, down: -4, up: 4 }[F.dir]; tx = bx + (base[0] - bx) * k; ty = -24 + (base[1] + 24) * k; }
+  const bend = F.st === 'reel' ? 0.55 + 0.2 * Math.sin(G.t * 18) : F.st === 'bite' ? 0.5 : 0;
+  const tipX = hx + tx + (F.x - hx) * 0.08 * bend, tipY = hy + ty + 10 * bend;
+  // 찌 위치: 던지는 중이면 낚싯대 끝에서 포물선으로 날아간다
+  let bx = F.x, by = F.y, air = 0;
+  if (F.st === 'cast') { const k = Math.max(0, Math.min(1, (F.t - 0.15) / 0.3)); bx = tipX + (F.x - tipX) * k; by = tipY + (F.y - tipY) * k; air = Math.sin(Math.PI * k) * 26; }
+  const bob = F.st === 'wait' ? (F.nibT > 0 ? 1.5 : Math.sin(G.t * 3) * 0.6) : F.st === 'bite' ? 2.5 : F.st === 'reel' ? 1.5 + Math.sin(G.t * 25) : 0;
+  const rodKey = F.dir === 'up' ? p.y - 0.4 : p.y + 0.4;
+  // 1) 찌 (물 위, 평면)
+  if (F.st !== 'reel' && !(F.st === 'bite' && Math.floor(G.t * 10) & 1)) list.push([F.st === 'cast' ? by + 100 : -1e6 + by, () => {
+    const x = Math.round(bx - cx), y = Math.round(by - air + bob - cy);
+    if (F.st !== 'cast') { g.fillStyle = 'rgba(200,236,255,.55)'; g.fillRect(x - 3, y + 2, 7, 1); }
+    g.fillStyle = '#101018'; g.fillRect(x - 2, y - 4, 5, 6);
+    g.fillStyle = '#e83a3a'; g.fillRect(x - 1, y - 3, 3, 2); g.fillStyle = '#ffffff'; g.fillRect(x - 1, y - 1, 3, 2);
+    g.fillStyle = '#ff8a8a'; g.fillRect(x - 1, y - 3, 1, 1);
+  }]);
+  // 2) 낚싯줄: 기다릴 땐 살짝 처지고, 감을 땐 팽팽하게 떤다
+  list.push([rodKey + 0.1, () => {
+    const ex = bx, ey = by - air + bob - 2;
+    const sag = F.st === 'reel' ? 0 : F.st === 'cast' ? -8 : 7;
+    const mx = (tipX + ex) / 2 + (F.st === 'reel' ? Math.sin(G.t * 40) * 1.2 : 0), my = (tipY + ey) / 2 + sag;
+    g.fillStyle = R.glow ? R.glow : 'rgba(236,244,255,.85)';
+    let lx = null, ly = null;
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40, x = (1 - t) * (1 - t) * tipX + 2 * (1 - t) * t * mx + t * t * ex, y = (1 - t) * (1 - t) * tipY + 2 * (1 - t) * t * my + t * t * ey;
+      const X = Math.round(x - cx), Y = Math.round(y - cy);
+      if (X !== lx || Y !== ly) g.fillRect(X, Y, 1, 1);
+      lx = X; ly = Y;
+    }
+    if (R.glow && Math.random() < 0.15) G.fx.pix.sparks(mx, my, 1, 'nature', 10, { g: 0, life: 0.4 });
+  }]);
+  // 3) 낚싯대: 손잡이(굵게) → 끝(가늘게), 휘면 곡선
+  list.push([rodKey, () => {
+    const mx = (hx + tipX) / 2 + (F.x > hx ? 1 : -1) * 0, my = (hy + tipY) / 2 + 4 * bend;
+    let lx = null, ly = null;
+    for (let i = 0; i <= 30; i++) {
+      const t = i / 30, x = (1 - t) * (1 - t) * hx + 2 * (1 - t) * t * mx + t * t * tipX, y = (1 - t) * (1 - t) * hy + 2 * (1 - t) * t * my + t * t * tipY;
+      const X = Math.round(x - cx), Y = Math.round(y - cy);
+      if (X === lx && Y === ly) continue; lx = X; ly = Y;
+      const thick = t < 0.3 ? 2 : 1;
+      g.fillStyle = 'rgba(12,10,8,.75)'; g.fillRect(X, Y + thick, thick, 1);   // 아래쪽 그림자 한 줄
+      g.fillStyle = t < 0.22 ? R.col[2] : (i % 5 === 0 && F.rod === 'rod_bamboo') ? R.col[2] : R.col[1]; g.fillRect(X, Y, thick, thick);
+      if (t > 0.25 && t < 0.92 && i % 2) { g.fillStyle = R.col[0]; g.fillRect(X, Y, 1, 1); }
+    }
+    g.fillStyle = '#c8ccd8'; g.fillRect(Math.round(hx - cx) - 1, Math.round(hy - cy) + 2, 2, 2);   // 릴
+    if (R.glow) { g.fillStyle = R.glow; g.fillRect(Math.round(tipX - cx), Math.round(tipY - cy) - 1, 1, 1); }
+  }]);
+}
+
+// ------------------------------------------------------------
+//  물고기 도감
+// ------------------------------------------------------------
+WINDOWS.fishdex = {
+  html({ d }) {
+    const rec = (d.rec && d.rec.fish) || {};
+    const ids = Object.keys(FISH), got = ids.filter(id => rec[id] && rec[id].n).length;
+    const rod = fishRod(d);
+    const rods = fishRods(d).map(r => `<div class="irow ${r === rod ? 'on' : ''}"><div><b>${ROD_INFO[r].name}</b><small>${ROD_INFO[r].desc}</small></div><button onclick="useRod('${r}')">${r === rod ? '쓰는 중' : '쓰기'}</button></div>`).join('') || '<div class="irow"><div><small>낚싯대가 없다. 마을 잡화점에서 대나무 낚싯대를 살 수 있다</small></div></div>';
+    return `<h2>물고기 도감 <small>${got} / ${ids.length}</small></h2>
+      <h3>낚싯대</h3>${rods}
+      <div style="font-size:12px;color:#9aa8c0;margin:8px 0">물가에서 <b>E</b>(폰: 상호작용 버튼) → 찌가 내려앉으면 기다리기 → <b style="color:#ffe04a">!</b> 가 뜨면 바로 누르기 → 누르고 있으면 초록 칸이 올라간다. 물고기를 초록 칸 안에 붙잡아 두면 끌려온다.</div>
+      <div class="fdex">${ids.map(id => {
+        const f = FISH[id], r = rec[id], R = FISH_RARITY[f.rar];
+        return `<div class="fc"><canvas data-fish="${id}" data-got="${r && r.n ? 1 : 0}" width="72" height="36"></canvas><b style="color:${r && r.n ? R.col : '#6a7488'}">${r && r.n ? f.name : '???'}</b><small>${R.name}${r && r.n ? ` · ${r.n}마리${r.max ? ` · 최고 ${r.max}cm` : ''}` : ''}</small><small>${f.hint}</small></div>`;
+      }).join('')}</div>`;
+  },
+  after() {
+    for (const c of document.querySelectorAll('#win canvas[data-fish]')) {
+      const g = c.getContext('2d'), s = fishSprite(c.dataset.fish, false); g.imageSmoothingEnabled = false;
+      const k = Math.max(1, Math.min(2, Math.floor(70 / s.width)));
+      g.drawImage(s, (72 - s.width * k) / 2 | 0, (36 - s.height * k) / 2 | 0, s.width * k, s.height * k);
+      if (c.dataset.got !== '1') { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1a2234'; g.fillRect(0, 0, 72, 36); }
+    }
+  },
+};
 
 // 속삭이는 숲 남서쪽 구석의 떠돌이 검객 「무영」: 이야기 → 시험(검영의 공터에서 보스전) → 이기면 일섬 각성
 //  플래그: hermitMet 만남 · trialBlade 시험 중(보스가 나옴) · trialTries 진 횟수 · ilseomAwake 일섬 각성
