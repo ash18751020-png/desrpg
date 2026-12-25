@@ -12922,6 +12922,7 @@ WINDOWS.craft = {
   html({ p, d, st }) {
     const have = id => (d.mats && d.mats[id]) || 0;
     return `<h2>대장장이 브론의 대장간</h2><div class="gold">보유: ${d.gold.toLocaleString()} G</div><div class="shoplist">${RECIPES.map((r, i) => {
+      if (r.seen && (!d.mats || d.mats[r.seen] == null)) return '';   // 재료를 얻어 본 적이 없으면 숨긴다
       const owned = r.slot === 'weapon' ? d.owned.weapons.includes(r.out) : r.slot === 'armor' ? d.owned.armors.includes(r.out) : r.slot === 'rod' ? fishRods(d).includes(r.out) : false;
       const ok = !owned && d.gold >= r.gold && Object.entries(r.need).every(([m, n]) => have(m) >= n);
       const nm = r.name || (r.slot === 'weapon' ? WEAPON_INFO[r.out].name : r.slot === 'rod' ? ROD_INFO[r.out].name : ARMOR_INFO[r.out].name);
@@ -12958,6 +12959,7 @@ function buy(id) {
   else if (it.slot === 'armor') d.owned.armors.push(id);
   else if (it.slot === 'boots') d.owned.boots = true;
   else if (it.slot === 'rod') giveRod(d, id);
+  else if (it.slot === 'mat') { d.mats = d.mats || {}; d.mats[id] = (d.mats[id] || 0) + 1; }
   toast(`${it.name} 구매!`);
   renderWin(); refreshHud(true); saveGame();
 }
@@ -12966,6 +12968,7 @@ function buy(id) {
 WINDOWS.shop = {
   html({ p, d, st }) {
     return `<h2>상인 토비의 잡화점</h2><div class="gold">보유: ${d.gold.toLocaleString()} G</div><button class="tabbtn" onclick="openWin('sell')">재료 팔기 →</button><div class="shoplist">${SHOP.map(it => {
+      if (it.when && !d.flags[it.when]) return '';
       const owned = it.slot === 'weapon' ? d.owned.weapons.includes(it.id) : it.slot === 'armor' ? d.owned.armors.includes(it.id) : it.slot === 'boots' ? d.owned.boots : it.slot === 'rod' ? fishRods(d).includes(it.id) : false;
       const pr = Math.round(it.price * st.shopMul);
       return `<div class="irow">${rowIcon(it.id)}<div><b>${it.name}</b><small>${it.desc}</small></div><span class="price">${pr < it.price ? `<s>${it.price}</s> ` : ''}${pr}G</span><button ${owned || d.gold < pr ? 'disabled' : ''} onclick="buy('${it.id}')">${owned ? '보유' : '구매'}</button></div>`;
@@ -14095,7 +14098,7 @@ WINDOWS.fishdex = {
 function invSel(id) { G.ui.invSel = id; renderWin(); }
 
 // 무기 종류 이름 (같은 '검' 계열이라도 생김새대로)
-const WEAPON_TYPE = { wood_club: '몽둥이', dagger: '단검', spear: '창', halberd: '도끼창', waraxe: '전투 도끼', scythe: '낫', mg_katana: '태도' };
+const WEAPON_TYPE = { wood_club: '몽둥이', dagger: '단검', spear: '창', halberd: '도끼창', waraxe: '전투 도끼', scythe: '낫', mg_katana: '태도', hollow_bow: '쇠뇌', hour_sword: '세검', hollow_pole: '빗장', hour_mace: '추' };
 function weaponTypeName(id) {
   const I = WEAPON_INFO[id];
   return WEAPON_TYPE[id] || { sword: '검', pole: '봉', mace: '둔기', staff: '지팡이', bow: '활' }[I.kind] || '무기';
@@ -16020,6 +16023,196 @@ function finishStats() {
   transition(() => startPlay(d));
 }
 
+// 새 재료와 무기: 「울림쇠」(아르텔 성의 빈 갑옷) 5종 · 「시간의 모래」(시간이 잊혀진 유적) 5종 + 제작법
+//   수치·이름·효과는 전부 여기서 고친다. 효과 동작은 world/weapon_traits.js, 그림은 render/arms_new_art.js
+//   제작법의 seen: 그 재료를 한 번이라도 얻어야 대장간에 보인다
+
+Object.assign(MATS, {
+  hollow_iron: { name: '울림쇠', price: 28, col: ['#5a7098', '#d8e8ff'] },
+  time_sand: { name: '시간의 모래', price: 60, col: ['#c8902c', '#fff2b8'] },
+  clock_gear: { name: '멎은 톱니', price: 220, col: ['#94621a', '#ffe48a'] },
+});
+MON_DROPS.hollow = MON_DROPS.hollow.concat([['hollow_iron', 0.65]]);
+
+const TRAITS = {   // 무기 효과 (WEAPON_INFO.trait)
+  ring: { name: '울림', every: 5, r: 66, mul: 0.6, note: '울림: 5번 맞힐 때마다 쇳소리가 퍼져 주변 적에게 60% 피해' },
+  again: { name: '되풀이', chance: 0.25, delay: 0.45, mul: 0.45, note: '되풀이: 25% 확률로 잠시 뒤 같은 상처가 45% 피해로 한 번 더 벌어진다' },
+};
+const _ringNote = s => `${s}<br>${TRAITS.ring.note}`, _againNote = s => `${s}<br>${TRAITS.again.note}`;
+
+Object.assign(WEAPON_INFO, {
+  // ── 울림쇠 ──
+  hollow_sword: { name: '메아리 검', kind: 'sword', atk: 46, reach: 42, spr: 'x_hollow_sword', trait: 'ring', note: _ringNote('속이 빈 칼날') },
+  hollow_pole: { name: '성문 빗장', kind: 'pole', atk: 40, aspd: 1.0, reach: 56, kb: 1.7, anim: 'thrust', spr: 'x_hollow_pole', trait: 'ring', note: _ringNote('무겁고 강한 넉백') },
+  hollow_mace: { name: '울림 철퇴', kind: 'mace', atk: 28, matk: 25, kb: 1.2, spr: 'x_hollow_mace', trait: 'ring', note: _ringNote('종을 거꾸로 단 철퇴') },
+  hollow_staff: { name: '빈 성의 촛대', kind: 'staff', atk: 0, matk: 46, spr: 'x_hollow_staff', anim: 'thrust', trait: 'ring', note: _ringNote('꺼지지 않는 푸른 촛불') },
+  hollow_bow: { name: '성벽 쇠뇌', kind: 'bow', atk: 44, aspd: 0.75, anim: 'thrust', spr: 'x_hollow_bow', trait: 'ring', note: _ringNote('느리지만 강한 한 발') },
+  // ── 시간의 모래 ──
+  hour_sword: { name: '초침', kind: 'sword', atk: 50, aspd: 1.3, crit: 0.08, reach: 42, spr: 'x_hour_sword', trait: 'again', note: _againNote('아주 빠르다 · 치명타 +8%') },
+  hour_pole: { name: '분침', kind: 'pole', atk: 50, aspd: 1.1, reach: 60, kb: 1.2, anim: 'thrust', spr: 'x_hour_pole', trait: 'again', note: _againNote('가장 긴 봉') },
+  hour_mace: { name: '괘종추', kind: 'mace', atk: 36, matk: 34, aspd: 0.92, kb: 1.5, spr: 'x_hour_mace', trait: 'again', note: _againNote('묵직한 시계추') },
+  hour_staff: { name: '모래시계 지팡이', kind: 'staff', atk: 0, matk: 57, spr: 'x_hour_staff', anim: 'thrust', trait: 'again', note: _againNote('흐르지 않는 모래') },
+  hour_bow: { name: '자정의 활', kind: 'bow', atk: 50, aspd: 1.05, crit: 0.05, spr: 'x_hour_bow', trait: 'again', note: _againNote('치명타 +5%') },
+});
+
+{ const H = (out, desc, extra) => ({ out, slot: 'weapon', gold: 1300, need: Object.assign({ hollow_iron: 8, binding: 2 }, extra), desc: desc + ' · 울림', seen: 'hollow_iron' });
+  const S = (out, desc, extra) => ({ out, slot: 'weapon', gold: 2800, need: Object.assign({ time_sand: 8, clock_gear: 1 }, extra), desc: desc + ' · 되풀이', seen: 'time_sand' });
+  RECIPES.push(
+    H('hollow_sword', '물리 공격 +46', { fang: 3 }), H('hollow_pole', '물리 공격 +40 · 강한 넉백', { bark: 4 }), H('hollow_mace', '물리 +28 · 마법 +25', { king_core: 1 }), H('hollow_staff', '마법 공격 +46', { ink: 4 }), H('hollow_bow', '물리 공격 +44 · 화살 · 느림', { silk: 4 }),
+    S('hour_sword', '물리 공격 +50 · 아주 빠름', { binding: 3 }), S('hour_pole', '물리 공격 +50 · 가장 긴 봉', { hollow_iron: 4 }), S('hour_mace', '물리 +36 · 마법 +34', { hollow_iron: 4 }), S('hour_staff', '마법 공격 +57', { ink: 5 }), S('hour_bow', '물리 공격 +50 · 화살', { silk: 6 }));
+}
+// 영주가 깨어난 뒤에는 빈 갑옷이 더 나오지 않는다 → 토비가 성에서 나온 고철을 판다
+SHOP.push({ id: 'hollow_iron', name: '울림쇠', price: 150, desc: '성에서 나온 빈 갑옷 조각 · 대장간 재료', slot: 'mat', when: 'casLord' });
+
+Object.assign(WEAPON_FX, {
+  hollow_sword: { swing: 'arc', pal: '#9ab8f0', r: 39, w: 11, deco: 'after', hit: 'cut', hpal: 'blue' },
+  hollow_pole: { swing: 'thrust', pal: '#8aa0c8', deco: 'dust', hit: 'smash', hpal: 'steel' },
+  hollow_mace: { swing: 'heavy', pal: '#a8c0f0', r: 32, deco: 'dust', hit: 'smash', hpal: 'blue' },
+  hollow_staff: { bolt: 'orb', pal: 'blue', hit: 'magic', hpal: 'blue' },
+  hollow_bow: { trail: 'heavy', pal: '#9ab8f0', hit: 'pierce', hpal: 'blue' },
+  hour_sword: { swing: 'quick', pal: 'gold', r: 40, deco: 'sparkle', hit: 'star', hpal: 'gold' },
+  hour_pole: { swing: 'thrust', pal: 'gold', deco: 'sparkle', hit: 'smash', hpal: 'gold' },
+  hour_mace: { swing: 'heavy', pal: 'gold', r: 34, w: 13, deco: 'after', hit: 'smash', hpal: 'gold' },
+  hour_staff: { bolt: 'drop', pal: 'holy', hit: 'splash', hpal: 'gold' },
+  hour_bow: { trail: 'silk', pal: 'gold', hit: 'pierce', hpal: 'gold' },
+});
+
+// 월드: 무기 고유 효과 (수치는 data/arms_new.js 의 TRAITS)
+(function patchTraits() {
+  const P = World.prototype, hm = P._hitMon;
+  P._hitMon = function (p, m, base, kb, crit, opts) {
+    const live = m.alive, r = hm.call(this, p, m, base, kb, crit, opts), I = p && p.data && WEAPON_INFO[p.data.equip.weapon];
+    if (!live || !I || !I.trait || m.def.passive || (opts && opts.trait)) return r;
+    const T = TRAITS[I.trait], sub = { trait: true, noProc: true };
+    if (I.trait === 'ring') {
+      p.ringN = (p.ringN || 0) + 1; if (p.ringN < T.every) return r; p.ringN = 0; const x = m.x, y = m.y, d = Math.max(p.st.atk, I.matk ? p.st.matk : 0) * T.mul;
+      this.emit({ t: 'fx', kind: 'trait_ring', x, y: y - 10, r: T.r }); for (const o of [...this.monsters]) if (o.alive && !o.def.passive && Math.hypot(o.x - x, o.y - y) < T.r + o.def.r) hm.call(this, p, o, d, 60, false, sub);
+    } else if (I.trait === 'again' && m.alive && this.luck(p, T.chance)) {
+      const map = this.map; this.emit({ t: 'fx', kind: 'trait_mark', x: m.x, y: m.y - 12, d: T.delay });
+      this._later(T.delay, () => { if (this.map !== map || !m.alive || p.dead) return; this.emit({ t: 'fx', kind: 'trait_again', x: m.x, y: m.y - 12 }); hm.call(this, p, m, base * T.mul, 0, false, sub); });
+    }
+    return r;
+  };
+})();
+
+// 새 무기 그림: 손에 든 모습(기존 LPC 무기를 새 색으로) · 장비 창 그림 · 재료 아이콘 · 효과
+//  XARM[그림 이름] = [본뜰 LPC 무기, 쇠 부분 색(어둠→밝음), 나무·장식 부분 색]
+const _XB = ['#10182c', '#2c3c60', '#56709c', '#94b0dc', '#e4f0ff'], _XD = ['#0a0c16', '#1c2236', '#34405e', '#566890', '#8aa0c8'], _XG = ['#3a1a08', '#83480f', '#c8862a', '#f4c04a', '#fff6c8'], _XN = ['#080a1c', '#161c40', '#2c3670', '#5260a8', '#98a8e8'];
+const XARM = {
+  x_hollow_sword: ['longsword', _XB, _XD], x_hollow_pole: ['pole_iron', _XB, _XD], x_hollow_mace: ['mace', _XB, _XD], x_hollow_staff: ['s_staff', _XB, _XD], x_hollow_bow: ['crossbow', _XB, _XD],
+  x_hour_sword: ['rapier', _XG, _XN], x_hour_pole: ['pole_iron', _XG, _XN], x_hour_mace: ['flail', _XG, _XN], x_hour_staff: ['diamond_gold', _XG, _XN], x_hour_bow: ['bow_great', _XG, _XN],
+};
+const XARM_FLIP = { x_hour_mace: 1, x_hollow_staff: 1, x_hour_staff: 1 };   // 원래 그림이 색 있는 재질이라 두 색을 맞바꾸는 것
+const XARM_LIFT = { x_hour_mace: 1.1, x_hollow_staff: 1.1, x_hour_pole: 0.7, x_hollow_pole: 0.5 };   // 어두운 그림을 한 단계 밝게
+function xarmMake(key) {   // 그림이 다 읽힌 뒤 처음 들 때 한 번 만든다
+  const [base, A, B] = XARM[key], src = LPC.weapons[base], out = {}, ra = A.map(pixRGB), rb = B.map(pixRGB); if (!src) return false;
+  // 원래 그림이 어두워도 새 색은 밝게: 가장 밝은 쪽을 기준으로 밝기를 맞춘다
+  const L = [[], []], lum = (d, i) => (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, isWarm = (d, i) => { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); return mx > 24 && (mx - mn) / mx > 0.32; };
+  for (const p of [...(src.walk.bg || []), ...(src.walk.fg || [])]) { const im = IMG[p]; if (!im) continue; const c = mkCanvas(im.width, im.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) L[isWarm(d, i) ? 1 : 0].push(lum(d, i)); }
+  const gain = L.map(a => { if (a.length < 12) return 4.6; a.sort((x, y) => x - y); return 3.7 / Math.max(0.12, a[Math.floor(a.length * 0.94)]); });
+  for (const an in src) { const s = src[an], q = out[an] = { size: s.size }; for (const k of ['bg', 'fg']) q[k] = (s[k] || []).map(p => {
+    const im = IMG[p]; if (!im) return p; const id = key + '/' + p; if (IMG[id]) return id; const c = mkCanvas(im.width, im.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, c.width, c.height), d = D.data;
+    for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const warm = isWarm(d, i), R = warm !== !!XARM_FLIP[key] ? rb : ra, l0 = lum(d, i), up = l0 < 0.09 ? 0 : XARM_LIFT[key] || 0, v = Math.min(3.999, up + l0 * gain[warm ? 1 : 0] * (1 - up / 4)), j = v | 0, f = Math.round((v - j) * 2) / 2; for (let n = 0; n < 3; n++) d[i + n] = R[j][n] + (R[j + 1][n] - R[j][n]) * f; }
+    g.putImageData(D, 0, 0); IMG[id] = c; return id; }); }
+  LPC.weapons[key] = out; for (const T of [SWING_CLEAN, REST_CLEAN, REST_PATH]) if (T[base] != null) T[key] = T[base]; if (base === 'rapier') SWING_CLEAN[key] = SWING_CLEAN.rapier_thorn; return true;
+}
+{ const cc = composeCharacter; composeCharacter = function (look, eq) { const k = eq.weapon && WEAPON_INFO[eq.weapon] && WEAPON_INFO[eq.weapon].spr; if (k && XARM[k] && !LPC.weapons[k]) xarmMake(k); return cc(look, eq); }; }
+
+Object.assign(GA_RAMP, { hollow: ['#0c1222', '#1e2a46', '#3a4e78', '#6480b0', '#98b4e0', '#d0e2fc', '#ffffff'], night: ['#060818', '#10163a', '#1e285c', '#344084', '#5a68b4', '#94a2e4', '#dce4ff'] });
+Object.assign(GEAR_ART, {
+  // ── 메아리 검: 속이 빈 칼날(가운데가 뚫려 있다) · 투구 모양 코등이
+  hollow_sword(A) {
+    A.disc(7, 24, 3.2, 'hollow'); A.col(7, 24, '#0a0c16'); A.grip({ x0: 10, x1: 27, cy: 24, h: 2, mat: 'dark', style: 'spiral' });
+    A.blade({ x0: 34, x1: 108, cy: 24, w: 5, edge: 'both', tip: 0.17, mat: 'hollow', taper: 0.1, ridge: false });
+    for (let x = 42; x < 94; x++) for (let y = 23; y <= 25; y++) if (!(x % 13 < 2)) A.erase(x, y);   // 뚫린 홈
+    for (let x = 42; x < 94; x += 13) for (let y = 23; y <= 25; y++) A.put(x, y, 'hollow', 0.35);
+    A.stamp(26, 15, ['..HHHH..', '.HHHHHH.', 'HHHHHHHH', 'hHHHHHHH', 'hhHHHHHH', 'hKKKKKKH', 'hhhHHHHH', 'hKhKHKHH', 'hKhKHKHH', 'hKhKHKHH', 'hhHHHHHH', 'hKKKKKKH', 'hhHHHHHH', 'hHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', '.HHHHHH.', '..HHHH..'], { H: ['hollow', 0.66], h: ['hollow', 0.42], K: '#060812' });
+    A.glow('#7aa8ff', 0.5, 2);
+  },
+  // ── 성문 빗장: 굵은 참나무 빗장 + 쇠테 · 못 · 가운데 성 문장
+  hollow_pole(A) {
+    A.shaft({ x0: 4, x1: 108, cy: 24, h: 3.4, mat: 'ash', bands: [[4, 13, 'hollow'], [30, 34, 'hollow'], [78, 82, 'hollow'], [99, 108, 'hollow']] });
+    for (const x of [6, 11, 32, 80, 101, 106]) for (const y of [22, 26]) A.col(x, y, '#e4f0ff');
+    A.stamp(50, 16, ['.HHHHHHHHHHH.', 'HHHHHHHHHHHHH', 'HhhhhhhhhhhhH', 'HhhhhhYhhhhhH', 'HhhhhhYhhhhhH', 'HhhhhhYhhhhhH', 'HhhYYYYYYYhhH', 'HhhhhhYhhhhhH', 'HhhhhhYhhhhhH', 'HhhhhhYhhhhhH', '.HhhhhYhhhhH.', '.HHhhhYhhhHH.', '..HHhhhhhHH..', '...HHHhHHH...', '.....HHH.....'], { H: ['hollow', 0.72], h: ['night', 0.5], Y: ['gold', 0.8] });
+    A.glow('#7aa8ff', 0.3, 2);
+  },
+  // ── 울림 철퇴: 거꾸로 단 종 + 안에서 새는 빛
+  hollow_mace(A) {
+    A.shaft({ x0: 6, x1: 72, cy: 24, h: 1.8, mat: 'dark', grain: false, bands: [[6, 18, 'leather'], [66, 72, 'hollow']] });
+    for (let x = 72; x <= 106; x++) { const t = (x - 72) / 34, h = 4 + Math.pow(t, 0.8) * 7 + (t > 0.88 ? 3 : 0); for (let y = Math.round(24 - h); y <= Math.round(24 + h); y++) { const v = (y - 24) / h; A.put(x, y, 'hollow', 0.6 - v * 0.34 - (t > 0.5 && t < 0.58 ? 0.2 : 0) + (t > 0.9 ? 0.12 : 0)); } }
+    for (let y = 17; y <= 31; y++) { A.col(107, y, '#c4e0ff'); if (y > 18 && y < 30) A.col(108, y, '#ffffff'); } A.disc(109, 24, 2, 'hollow');
+    for (let k = 0; k < 5; k++) { A.col(82 + k * 3, 24, '#0c1222'); A.col(82 + k * 3, 25, '#d0e2fc'); }
+    A.glow('#8ab8ff', 0.7, 3);
+  },
+  // ── 빈 성의 촛대: 세 갈래 은촛대 + 푸른 촛불
+  hollow_staff(A) {
+    A.shaft({ x0: 4, x1: 84, cy: 24, h: 1.7, mat: 'hollow', grain: false, bands: [[4, 8, 'dark'], [38, 42, 'dark'], [60, 62, 'silver']] }); A.disc(84, 24, 3, 'hollow');
+    for (const s of [-1, 1]) for (let k = 0; k <= 16; k++) { const a = k / 16 * Math.PI / 2, x = 84 + Math.sin(a) * 8, y = 24 + s * (1 - Math.cos(a)) * 13; A.put(x, y, 'hollow', 0.7); A.put(x + 1, y, 'hollow', 0.45); }
+    for (const [x, y] of [[88, 24], [92, 11], [92, 37]]) { for (let j = -3; j <= 3; j++) { A.put(x + 1, y + j, 'silver', 0.75); A.put(x + 2, y + j, 'silver', 0.45); } for (let i = 3; i < 9; i++) for (let j = -1; j <= 1; j++) A.put(x + i, y + j, 'bone', 0.8 - j * 0.15); for (let i = 9; i < 18; i++) { const w = Math.round(2.4 * Math.sin((i - 8) / 10 * Math.PI)); for (let j = -w; j <= w; j++) A.col(x + i, y + j, Math.abs(j) < w * 0.5 ? '#ffffff' : i < 14 ? '#8ac8ff' : '#4a7af0'); } }
+    A.glow('#5a9aff', 0.8, 3);
+  },
+  // ── 성벽 쇠뇌: 검은 몸통 + 두꺼운 쇠 활대 + 톱니 감개
+  hollow_bow(A) {
+    A.shaft({ x0: 6, x1: 98, cy: 27, h: 3, mat: 'dark', grain: false, bands: [[6, 13, 'hollow'], [58, 61, 'hollow'], [90, 98, 'hollow']] });
+    for (let y = 5; y <= 47; y++) { const v = (y - 26) / 21, x = 82 - Math.round(v * v * 11); for (let k = 0; k < 5; k++) A.put(x + k, y, 'hollow', 0.78 - k * 0.12 - Math.abs(v) * 0.1); if (Math.abs(y - 26) > 17) A.put(x + 5, y, 'gold', 0.7); }
+    A.line(72, 6, 46, 26, null, 0, '#d8e8ff'); A.line(72, 46, 46, 28, null, 0, '#d8e8ff');
+    A.disc(32, 27, 5.5, 'hollow'); for (let k = 0; k < 8; k++) { const a = k * 0.785; A.put(32 + Math.cos(a) * 7, 27 + Math.sin(a) * 7, 'hollow', 0.6); } A.col(32, 27, '#060812');
+    A.shaft({ x0: 48, x1: 100, cy: 24, h: 0.6, mat: 'silver', grain: false }); A.blade({ x0: 98, x1: 109, cy: 24, w: 3, edge: 'both', tip: 0.8, mat: 'silver', taper: 0 });
+    for (let k = 0; k < 7; k++) A.put(24 - Math.round(k * 0.4), 31 + k, 'dark', 0.6); A.glow('#7aa8ff', 0.4, 2);
+  },
+  // ── 초침: 가늘고 긴 붉은 끝의 바늘 검 · 시계판 코등이
+  hour_sword(A) {
+    A.disc(6, 24, 2.6, 'gold'); A.grip({ x0: 9, x1: 22, cy: 24, h: 1.6, mat: 'night', style: 'ring' });
+    A.blade({ x0: 40, x1: 100, cy: 24, w: 2.2, edge: 'both', tip: 0.04, mat: 'gold', taper: 0.35 }); A.blade({ x0: 92, x1: 110, cy: 24, w: 3, edge: 'both', tip: 0.8, mat: 'crimson', taper: 0 });
+    A.disc(31, 24, 10, 'gold'); A.disc(31, 24, 7.6, 'bone'); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; A.col(Math.round(31 + Math.cos(a) * 6), Math.round(24 + Math.sin(a) * 6), k % 3 ? '#8a7456' : '#1a1206'); } A.line(31, 24, 31, 19, null, 0, '#1a1a3a'); A.line(31, 24, 35, 26, null, 0, '#1a1a3a'); A.col(31, 24, '#d41a2c');
+    A.glow('#ffd84a', 0.55, 2);
+  },
+  // ── 분침: 화려한 시곗바늘 모양의 긴 봉
+  hour_pole(A) {
+    A.shaft({ x0: 14, x1: 88, cy: 24, h: 2, mat: 'night', grain: false, bands: [[14, 18, 'gold'], [46, 50, 'gold'], [60, 64, 'gold'], [84, 88, 'gold']] });
+    for (let k = 0; k < 48; k++) { const a = k / 48 * 6.283; for (const r of [6, 7]) { A.put(94 + Math.cos(a) * r, 24 + Math.sin(a) * r, 'gold', 0.72 - Math.sin(a) * 0.2); A.put(8 + Math.cos(a) * r * 0.75, 24 + Math.sin(a) * r * 0.75, 'gold', 0.7 - Math.sin(a) * 0.2); } }
+    A.gem(94, 24, 2.4, 'ember'); A.blade({ x0: 101, x1: 111, cy: 24, w: 3.4, edge: 'both', tip: 0.9, mat: 'gold', taper: 0 });
+    for (let x = 22; x < 84; x += 6) A.col(x, 23, '#dce4ff'); A.glow('#ffd84a', 0.5, 2);
+  },
+  // ── 괘종추: 사슬에 매단 둥근 금빛 시계추
+  hour_mace(A) {
+    A.shaft({ x0: 4, x1: 46, cy: 24, h: 1.9, mat: 'night', grain: false, bands: [[4, 8, 'gold'], [14, 28, 'leather'], [42, 46, 'gold']] });
+    for (let k = 0; k < 9; k++) A.disc(49 + k * 3.4, 24 + Math.sin(k * 0.6) * 2, 1.4, 'gold');
+    A.disc(91, 24, 15, 'gold'); A.disc(91, 24, 11.4, 'night'); A.disc(91, 24, 9.4, 'gold'); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; A.col(Math.round(91 + Math.cos(a) * 10.6), Math.round(24 + Math.sin(a) * 10.6), '#fff6c8'); } A.gem(91, 24, 3.6, 'ember'); A.blade({ x0: 105, x1: 111, cy: 24, w: 2, edge: 'both', tip: 0.9, mat: 'gold', taper: 0 });
+    A.glow('#ffc84a', 0.6, 3);
+  },
+  // ── 모래시계 지팡이: 금 고리 안에 떠 있는 모래시계
+  hour_staff(A) {
+    A.shaft({ x0: 4, x1: 78, cy: 24, h: 1.8, mat: 'night', grain: false, bands: [[4, 8, 'gold'], [34, 37, 'gold'], [58, 61, 'gold'], [74, 78, 'gold']] });
+    for (let k = 0; k < 90; k++) { const a = k / 90 * 6.283; for (const r of [14.5, 15.5]) A.put(94 + Math.cos(a) * r, 24 + Math.sin(a) * r, 'gold', 0.72 - Math.sin(a) * 0.22); }
+    for (let j = -9; j <= 9; j++) { const w = Math.round(1 + Math.abs(j) * 0.68); for (let i = -w; i <= w; i++) { const edge = Math.abs(i) === w; A.col(94 + i, 24 + j, edge ? '#d8ecff' : j < 0 ? (j > -7 ? '#ffc84a' : '#3a4a80') : (j > 3 ? '#ffb02e' : i === 0 ? '#ffe48a' : '#3a4a80')); } }
+    for (const j of [-10, -11, 10, 11]) for (let i = -8; i <= 8; i++) A.put(94 + i, 24 + j, 'gold', Math.abs(j) === 11 ? 0.8 : 0.5);
+    A.glow('#ffb84a', 0.75, 3);
+  },
+  // ── 자정의 활: 별이 박힌 남색 활대 · 초승달 끝 · 빛으로 된 시위
+  hour_bow(A) {
+    for (let x = 4; x <= 108; x++) { const t = (x - 56) / 52, y = 9 + Math.round(t * t * 24), h = 2.8 - Math.abs(t) * 1.4; for (let k = -1; k <= Math.round(h); k++) A.put(x, y + k, 'night', 0.72 - k * 0.14); if (x % 9 === 0) A.col(x, y, '#fff6c8'); }
+    A.grip({ x0: 48, x1: 64, cy: 10, h: 2, mat: 'gold', style: 'ring' }); A.disc(56, 7, 4, 'gold'); A.disc(56, 7, 2.4, 'bone'); A.col(56, 6, '#1a1a3a'); A.col(56, 5, '#1a1a3a');
+    for (const s of [-1, 1]) for (let k = 0; k < 14; k++) { const a = 0.5 + k / 13 * 2.6; A.put(56 + s * (50 + Math.cos(a) * 5), 35 + Math.sin(a) * 5, 'gold', 0.75); A.put(56 + s * (50 + Math.cos(a) * 4), 35 + Math.sin(a) * 4, 'gold', 0.5); }
+    A.line(7, 34, 105, 34, null, 0, '#ffe9a8'); for (let x = 12; x < 102; x += 7) A.col(x, 34, '#ffffff'); A.glow('#ffd27a', 0.55, 3);
+  },
+});
+{ const N = new Set(Object.keys(WEAPON_INFO).filter(k => /^(hollow|hour)_/.test(k))), ei = enhIconSprite, C = {}; enhIconSprite = function (id) { if (!N.has(id)) return ei(id); if (C[id]) return C[id]; const a = gearArt(id), c = mkCanvas(ENH_ICON_W, ENH_ICON_H), g = c.getContext('2d'), k = Math.min(ENH_ICON_W / GA_W, ENH_ICON_H / GA_H); g.imageSmoothingEnabled = true; g.drawImage(a, (ENH_ICON_W - GA_W * k) / 2, (ENH_ICON_H - GA_H * k) / 2, GA_W * k, GA_H * k); return (C[id] = c); }; }
+
+ITEM_ICON.hollow_iron = t => { t.poly(ICP.steel, [[4, 5], [15, 2], [21, 9], [19, 15], [12, 13], [9, 21], [3, 16]], 1); t.poly(ICP.blue, [[8, 7], [14, 5.5], [17, 9], [11, 10], [8, 15], [6, 13]], 2); for (const r of [4, 7]) t.ring(ICP.blue, 15, 17, r, 1.2, -0.6, 1.9); };
+ITEM_ICON.time_sand = t => { t.poly(ICP.steel, [[7, 3], [17, 3], [13, 12], [17, 21], [7, 21], [11, 12]], 1); t.poly(ICP.gold, [[8.6, 6], [15.4, 6], [12, 12]], 1); t.poly(ICP.gold, [[12, 14], [15.6, 20], [8.4, 20]], 0); t.line(ICP.gold, 12, 11, 12, 16, 1); for (const y of [2.6, 21.4]) t.line(ICP.wood, 5, y, 19, y, 2.4); };
+ITEM_ICON.clock_gear = t => { for (let i = 0; i < 8; i++) { const a = i * 0.785; t.line(ICP.gold, 12 + Math.cos(a) * 5, 12 + Math.sin(a) * 5, 12 + Math.cos(a) * 10.4, 12 + Math.sin(a) * 10.4, 3.8, 3); } t.disc(ICP.gold, 12, 12, 7.6); t.disc(ICP.dark, 12, 12, 3); t.line(ICP.dark, 15, 5, 19, 10, 1); };
+
+SFX.trait_ring = () => { auTone({ type: 'sine', f: 740, f2: 730, dur: 0.9, a: 0.002, v: 0.1, verb: 0.7 }); auTone({ type: 'triangle', f: 1110, dur: 0.5, a: 0.002, v: 0.05, verb: 0.7 }); };
+SFX.trait_again = () => { auTone({ type: 'square', f: 1900, f2: 1300, dur: 0.03, v: 0.03 }); auNoise({ f: 4200, f2: 2200, q: 4, dur: 0.1, v: 0.07 }); };
+{ const fk = fxKind; fxKind = function (e) {
+  const X = G.fx.pix;
+  if (e.kind === 'trait_ring') { sfx('trait_ring', 0.1); X.ring(e.x, e.y, e.r, '#9ab8f0', { life: 0.38, th: 2, from: 0.25 }); X.ring(e.x, e.y, e.r * 0.66, 'blue', { life: 0.3, th: 1, from: 0.2 }); X.sparks(e.x, e.y, 9, 'blue', 100, { life: 0.35 }); return; }
+  if (e.kind === 'trait_mark') { X.ring(e.x, e.y, 9, 'gold', { life: e.d, th: 1, from: 2.4 }); return; }
+  if (e.kind === 'trait_again') { sfx('trait_again', 0.1); X.cross(e.x, e.y, Math.random() * 3.14, 15, 'gold', { w: 2.4, star: 6 }); return; }
+  return fk(e);
+}; }
+
 // 부팅: 모든 준비를 마치고 타이틀 화면을 띄운다 (항상 마지막에 로드)
 
 // ------------------------------------------------------------
@@ -17345,6 +17538,7 @@ NPC_EQUIP.ruin_guard = { weapon: 'sword_gold', armor: 'plate', boots: true, shie
 MON.stillguard = { name: '멎은 파수병', spr: 'bladeshade', look: 'ruin_guard', tint: 'rgba(206,160,82,0.62)', hp: 900, atk: 46, def: 14, exp: 420, gold: [30, 50], speed: 50, r: 10, lvl: 28, respawn: 1e9, aggro: 500, noLeash: true };
 MON.timekeeper = { name: '마지막 시계지기', spr: 'bladeshade', look: 'timekeeper', plain: true, hp: 17000, atk: 64, def: 18, exp: 14000, gold: [1200, 1600], speed: 58, r: 13, lvl: 30, boss: true, respawn: 1e9, aggro: 2000, noLeash: true, ai: 'keeper', onDmg: '_keeperDmg' };
 MON.timering = { name: '되감는 고리', spr: 'timering', hp: 1400, atk: 0, def: 6, exp: 0, gold: [0, 0], speed: 0, r: 15, lvl: 30, respawn: 1e9, aggro: 0, noLeash: true, still: true };
+MON_DROPS.stillguard = [['time_sand', 0.85], ['clock_gear', 0.15]]; MON_DROPS.timekeeper = [['clock_gear', 1], ['time_sand', 1], ['time_sand', 1], ['time_sand', 1]];   // 재료 → 무기는 data/arms_new.js
 const RU_STONE = '「하루가 하루를 넘어설 때, 걸음을 멈춘 자에게만 그림자가 돌아온다.」';
 const RU_SAY = {
   intro: [ACT('(멈춘 톱니들 사이에 한 사람이 서 있다. 등 뒤에는 빛나는 고리가 떠 있다)'), '…발소리. 오랜만이군. 오랜만이라는 말도, 여기서는 뜻이 없지만.', '나는 이 유적의 시계지기다. 내가 저 고리를 놓으면 멈춘 시간이 흐르고, 유적도 나도 처음부터 없던 것이 된다.', '모두가 이곳을 잊었다. 그래도 나 하나가 붙들고 있는 동안은, 아직 사라지지 않았어.', '그러니 돌아가라. …돌아가지 않겠다면, 네 시간도 여기 두고 가라.'],
@@ -17475,7 +17669,7 @@ function ruDial(i) {   // 0: 바깥+가운데 · 1: 가운데+안쪽 · 2: 안�
 }
 function ruGlass(k) {
   if (RU.glass[k]) return; RU.glass[k] = 1; const p = G.world.players.get(G.pid), W = G.world; for (const c in p.cds) if (igniIsSkill(c)) p.cds[c] = 0; if (p.igniCd) p.igniCd = Object.assign({}, p.cds); p.mp = Math.min(p.st.maxMp, p.mp + p.st.maxMp * 0.35);
-  sfx('ru_glass'); const o = ruGlassAt(k); G.fx.pix.sparks(o.x, o.y - 14, 34, 'gold', 130, { life: 0.8, g: 160, up: 40 }); G.fx.pix.ring(p.x, p.y - 14, 46, 'gold', { life: 0.45, th: 2 }); G.fx.text(p.x, p.y - 62, '쿨타임이 돌아왔다', { col: '#ffe884', size: 14, life: 1.4, stroke: '#4a1408', pop: 0.6 }); refreshHud(true);
+  sfx('ru_glass'); const o = ruGlassAt(k); W._drop(o.x, o.y + 10, 'mat', 1, 'time_sand'); G.fx.pix.sparks(o.x, o.y - 14, 34, 'gold', 130, { life: 0.8, g: 160, up: 40 }); G.fx.pix.ring(p.x, p.y - 14, 46, 'gold', { life: 0.45, th: 2 }); G.fx.text(p.x, p.y - 62, '쿨타임이 돌아왔다', { col: '#ffe884', size: 14, life: 1.4, stroke: '#4a1408', pop: 0.6 }); refreshHud(true);
 }
 const ruGlassAt = k => { const m = G.world.map, i = +k.split(':')[1]; return m.glass || m.glasses[i]; };
 function ruTrap(p, x, y) { const h = p.hp; G.world._hitPlayer({ x, y, type: null, kx: 0, ky: 0, def: {} }, p, p.st.maxHp * RUIN.trapHurt + p.st.def * 0.7); return p.hp < h; }
