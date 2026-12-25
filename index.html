@@ -2126,13 +2126,13 @@ const BASE_SKILLS = [
       chainN: 3, chainWin: 0.4, chainBuf: 0.25 },
     // 2차 각성: 보름달 밤, 무영의 공터에서 명상 → 자기 그림자를 넘는다 (systems/hermit.js · world/self_boss.js)
     //  극의: 붉은 일섬 · A 합(合) 반격 · B 그림자 분신 · C 종(終)섬 · D 5연속
-    awake2: { flag: 'ilseomAwake2', name: '일섬 · 극의', mp: 16, cd: 4, charge: 0.3, dist: 255, power: 4.8, width: 34,
-      twin: 0, clone: 0.7,          // B: 한 박자 뒤 그림자 분신이 같은 길을 한 번 더 긋는다 (70%)
-      counter: 2.5, counterStun: 2, // A: 공격하려던 적을 베면 합(合) — 피해 2.5배 + 2초 기절 + 내 화면만 잠깐 멈춤
+    awake2: { flag: 'ilseomAwake2', name: '일섬 · 극의', mp: 16, cd: 6, charge: 0.3, dist: 255, power: 4.8, width: 34,
+      twin: 0, clone: 0.5,          // B: 한 박자 뒤 그림자 분신이 같은 길을 한 번 더 긋는다 (50%)
+      counter: 2, counterStun: 2,   // A: 공격하려던 적을 베면 합(合) — 피해 2배 + 2초 기절 + 내 화면만 잠깐 멈춤
       counterPvp: 1.6, counterStunPvp: 0.7,   //    PvP(사람끼리)일 때: 피해 1.6배 · 기절 0.7초 (PvP 넣을 때 사용)
-      finale: 2.2, finaleR: 58,     // C: 3연속 이상 끝나면 일섬이 엇갈린 자리마다 종섬이 터진다
-      chainN: 5,                    // D: 5연속
-      desc: '자기 그림자를 넘어 닿은 일섬의 끝. 붉게 꿰뚫고, 그림자 분신이 뒤따라 한 번 더 벤다. 공격하려던 적을 베면 「합(合)」으로 끊어 내고, 최대 5연속 — 3연속 이상이면 마지막에 엇갈린 자리마다 종섬이 터진다.' } },   // 연속 일섬: 도착 후 0.4초 안에 또 누르면 모으기 없이 바로 (최대 3연속), 쿨타임 = cd × 쓴 횟수
+      finale: 1.6, finaleR: 58,     // C: 3연속 이상 끝나면 일섬이 엇갈린 자리마다 종섬이 터진다
+      chainN: 5, chainFall: 0.1,    // D: 5연속 (이을 때마다 피해 10%씩 감소: 100 → 60%)
+      desc: '자기 그림자를 넘어 닿은 일섬의 끝. 붉게 꿰뚫고, 그림자 분신이 뒤따라 한 번 더 벤다. 공격하려던 적을 베면 「합(合)」으로 끊어 내고, 최대 5연속 — 이을수록 조금씩 약해지지만, 3연속 이상이면 마지막에 엇갈린 자리마다 종섬이 터진다.' } },   // 연속 일섬: 도착 후 0.4초 안에 또 누르면 모으기 없이 바로 (최대 3연속), 쿨타임 = cd × 쓴 횟수
 ];
 
 // 월드 본체: 맵 불러오기, 플레이어 추가, 행동 처리, 매 틱 갱신
@@ -2966,7 +2966,7 @@ worldMethods(function () {
       }
     }
     this.emit({ t: 'shake', a: 4 });
-    const dmg = p.st.atk * this._buffMul(p) * sk.power;
+    const dmg = p.st.atk * this._buffMul(p) * sk.power * (1 - (sk.chainFall || 0) * (chainI - 1));   // 연속으로 이을수록 약해진다 (극의)
     // 합: 상대를 그 자리에 묶고, 내 화면만 잠깐 멈춘 듯 느려진다 (다른 사람의 세상은 멈추지 않는다 — 온라인 안전)
     for (const m of countered) {
       m.windup = 0; m.lungeT = 0; if (m.bc) { m.bc = null; m.bladeRec = 0; }
