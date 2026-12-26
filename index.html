@@ -8314,7 +8314,7 @@ function playDraw() {
       g.fillRect(Math.round(x), Math.round(y), 1, 1);
     }
   } else { g.fillStyle = m.theme === 'indoor' || m.theme === 'archive' ? '#0a0810' : m.theme === 'deep' ? '#0c160e' : '#1a2a1a'; g.fillRect(0, 0, VW, VH); }
-  g.drawImage(G.ground[m.id], -cx, -cy);
+  if (G.ground[m.id].draw) G.ground[m.id].draw(g, cx, cy); else g.drawImage(G.ground[m.id], -cx, -cy);   // 큰 맵은 조각으로 그린다 (render/land_terrain.js)
   // 물 반짝임
   if (m.theme !== 'void') {
     const t0 = Math.floor(G.t * 3);
@@ -8360,7 +8360,7 @@ function playDraw() {
     list.push([mz.y, () => drawMascot(g, mz, cx, cy)]);
   }
   for (const mo of W.monsters) {
-    if (!mo.alive || mo.type === 'wyvern') continue;   // 와이번은 render/wyvern_art.js 가 그린다
+    if (!mo.alive || mo.type === 'wyvern' || m.big && (mo.x < cx - 160 || mo.x > cx + VW + 160 || mo.y < cy - 60 || mo.y > cy + VH + 200)) continue;   // 와이번은 render/wyvern_art.js 가 그린다
     if (mo.def.castle) { g.drawImage(shadowSpr(16), Math.round(mo.x - cx - 8), Math.round(mo.y - cy - 3)); list.push([mo.y, () => drawCastleMon(g, mo, cx, cy)]); continue; }
     if (mo.def.look) { g.drawImage(shadowSpr(16), Math.round(mo.x - cx - 8), Math.round(mo.y - cy - 3)); list.push([mo.y, () => drawHumanMon(g, mo, cx, cy)]); continue; }   // 사람 모양 보스
     const spr = MON_SPR[mo.def.spr];
@@ -11704,7 +11704,7 @@ function drawMinimap(p) {
   g.fillStyle = '#08061a'; g.fillRect(0, 0, mc.width, mc.height);
   if (m.id === 'taletut') return;   // 검은 첫 페이지: 지도에도 아무것도 없다
   const ox = Math.round(mc.width / 2 - p.x / TS * s), oy = Math.round(mc.height / 2 - p.y / TS * s);
-  g.drawImage(src, ox, oy);
+  if (m.big) g.drawImage(src, -ox, -oy, mc.width, mc.height, 0, 0, mc.width, mc.height); else g.drawImage(src, ox, oy);
   for (const mo of G.world.monsters) if (mo.alive && !mo.def.passive) { g.fillStyle = mo.def.boss ? '#ff7a3a' : '#e84a5a'; g.fillRect(ox + mo.x / TS * s - 1, oy + mo.y / TS * s - 1, mo.def.boss ? 4 : 2, mo.def.boss ? 4 : 2); }
   for (const n of m.npcs) { g.fillStyle = '#ffd84a'; g.fillRect(ox + n.x / TS * s - 1, oy + n.y / TS * s - 1, 3, 3); }
   for (const q of misSpots()) { g.fillStyle = q.look === 'mana' ? '#8ad8ff' : '#a8ff7a'; g.fillRect(ox + q.x / TS * s - 2, oy + q.y / TS * s - 2, 4, 4); }
@@ -18134,6 +18134,500 @@ SFX.lord_beat = () => { auTone({ type: 'sine', f: 62, f2: 40, dur: 0.22, v: 0.5 
   if (e.k === 'go') { sfx('roar'); G.shake = 12; flashScreen('rgba(255,255,255,0.35)'); G.fx.burst(e.x, y, pal, 60, 260, { g: 40, life: 1.1, size: 3 }); banner(LORD2.name, true); }
 }; }
 
+// 아르텔 대륙 (첫 번째 큰 섬): 지형·지역·장소·사람·몬스터 자료
+//   지역(LAND_REG)마다 몬스터 세기(lv)와 규칙(rule)이 다르다. 장소(LAND_PLACES)는 걸어서 찾아내는 곳
+//   맵은 maps/land.js, 땅 그림은 render/land_terrain.js, 진행은 systems/land.js
+const LAND_W = 400, LAND_H = 300;
+// 새 땅: 눈 · 얼음 · 진창 · 붉은 땅 · 절벽(못 지나감) · 나무다리 · 밀밭 · 단풍 바닥 · 솔잎 바닥 · 옛 돌길 · 얕은 물
+const LT = { SNOW: 30, ICE: 31, MUD: 32, RED: 33, CLIFF: 34, PLANK: 35, WHEAT: 36, MAPLE: 37, PINE: 38, RUIN: 39, SHOAL: 40 };
+
+// rule: cold 추위 · heat 한낮 더위 (불가·물가·마을에서 풀린다) / 진창은 땅 종류가 느리게 한다
+const LAND_REG = [
+  { id: 'grass', n: '바람들', d: '바람이 풀을 눕히며 지나가는 너른 들', x: 172, y: 222, g: T.GRASS, lv: [6, 9], mons: ['l_slime', 'l_dog', 'l_moth'], tree: 'tree', dens: 0.012 },
+  { id: 'farm', n: '보리골 들녘', d: '누렇게 익은 보리가 물결친다', x: 236, y: 238, g: T.GRASS, lv: [6, 8], mons: ['l_slime', 'l_moth'], tree: 'tree', dens: 0.008 },
+  { id: 'coast', n: '물새 바닷가', d: '하얀 모래 위로 물새 발자국이 이어진다', x: 322, y: 246, g: T.SAND, lv: [8, 11], mons: ['l_crab', 'l_jelly'], tree: 'palm', dens: 0.012 },
+  { id: 'maple', n: '붉은 단풍숲', d: '일 년 내내 가을인 숲', x: 104, y: 186, g: LT.MAPLE, lv: [11, 14], mons: ['l_mush', 'l_spider', 'l_mtreant'], tree: 'maple', dens: 0.1 },
+  { id: 'swamp', n: '안개늪', d: '발밑이 푹푹 꺼지는 축축한 땅', x: 52, y: 232, g: T.FOREST, lv: [14, 17], mons: ['l_bogcap', 'l_mud', 'l_bogjelly'], tree: 'willow', dens: 0.045 },
+  { id: 'canyon', n: '붉은 협곡', d: '한낮이면 돌이 손을 데게 할 만큼 달아오른다', x: 334, y: 172, g: LT.RED, lv: [17, 20], mons: ['l_scorp', 'l_dust'], tree: 'cactus', dens: 0.012, cliff: 0.63, rule: 'heat' },
+  { id: 'pine', n: '검은 솔숲', d: '한낮에도 어두운 바늘잎나무 숲', x: 92, y: 116, g: LT.PINE, lv: [19, 22], mons: ['l_bwolf', 'l_ptreant'], tree: 'pine', dens: 0.12, cliff: 0.74 },
+  { id: 'ruin', n: '잊힌 싸움터', d: '이름 모를 병사들의 창이 아직 꽂혀 있다', x: 262, y: 132, g: T.GRASS, lv: [21, 24], mons: ['l_rust', 'l_statue'], tree: 'deadtree', dens: 0.012 },
+  { id: 'snow', n: '눈마루', d: '발소리마저 눈에 묻히는 높은 땅', x: 176, y: 62, g: LT.SNOW, lv: [25, 28], mons: ['l_wisp', 'l_swolf', 'l_golem'], tree: 'spine', dens: 0.04, cliff: 0.66, rule: 'cold' },
+  { id: 'ice', n: '푸른 빙하', d: '얼음 속에서 오래된 숨소리가 들린다', x: 306, y: 62, g: LT.SNOW, lv: [30, 33], mons: ['l_iwisp', 'l_igolem'], tree: 'icerock', dens: 0.03, cliff: 0.6, rule: 'cold' },
+];
+{ const A = { grass: [162, 240], farm: [262, 230], coast: [318, 236], maple: [128, 174], swamp: [48, 234], canyon: [360, 172], pine: [66, 128], ruin: [274, 154], snow: [176, 64], ice: [334, 42] }; for (const r of LAND_REG) r.at = A[r.id]; }   // 큰 지도에서 이름을 쓸 자리
+const landReg = id => LAND_REG.findIndex(r => r.id === id);
+
+// 장소: k 종류(town 마을 · camp 몬스터 야영지+상자 · sight 볼거리 · secret 지도에 안 뜨는 곳) · r 비워 둘 넓이(칸) · road 길이 닿는가
+const LAND_PLACES = [
+  { id: 'gate', n: '들판 고개', d: '아르텔 남쪽 들판으로 이어지는 고갯길', x: 150, y: 264, r: 6, k: 'sight', road: 1 },
+  { id: 'bori', n: '보리골', d: '보리밭 한가운데 자리한 농부들의 마을', x: 226, y: 246, r: 13, k: 'town', road: 1 },
+  { id: 'port', n: '물새 포구', d: '갈매기와 그물과 낡은 배들의 마을', x: 344, y: 254, r: 13, k: 'town', road: 1 },
+  { id: 'lodge', n: '눈마루 산장', d: '눈 속에서 불빛이 꺼지지 않는 산장 마을', x: 176, y: 78, r: 12, k: 'town', road: 1 },
+  { id: 'mill', n: '바람개비 언덕', d: '들에서 바람이 가장 먼저 닿는 언덕', x: 182, y: 204, r: 6, k: 'sight', road: 1 },
+  { id: 'stones', n: '둘러앉은 돌', d: '누가 세웠는지 모르는 돌들이 둥글게 앉아 있다', x: 130, y: 226, r: 6, k: 'sight', road: 1 },
+  { id: 'dogden', n: '들개 소굴', d: '훔쳐 온 물건이 굴 앞에 쌓여 있다', x: 202, y: 226, r: 6, k: 'camp', mon: 'l_dog', num: 5 },
+  { id: 'light', n: '바다 끝 등대', d: '바다로 튀어나온 땅 끝에 홀로 선 등대', x: 372, y: 232, r: 5, k: 'sight', road: 1 },
+  { id: 'wreck', n: '모래에 묻힌 배', d: '파도가 돌려주지 않은 배 한 척', x: 300, y: 266, r: 6, k: 'camp', mon: 'l_crab', num: 5 },
+  { id: 'lake', n: '거울못', d: '바람이 없는 날이면 하늘이 하나 더 생기는 호수', x: 206, y: 188, r: 4, k: 'sight', road: 1 },
+  { id: 'mapleking', n: '천 년 단풍', d: '숲이 생기기 전부터 서 있었다는 나무', x: 98, y: 182, r: 6, k: 'sight', road: 1 },
+  { id: 'web', n: '거미줄 골짜기', d: '나무와 나무 사이가 하얗게 막혀 있다', x: 76, y: 166, r: 6, k: 'camp', mon: 'l_spider', num: 5 },
+  { id: 'bogrest', n: '늪지기의 널다리', d: '늪을 건너는 사람들이 잠시 쉬어 가던 곳', x: 62, y: 222, r: 5, k: 'sight', road: 1 },
+  { id: 'bogden', n: '가라앉은 사당', d: '지붕만 진흙 위로 나와 있다', x: 40, y: 246, r: 6, k: 'camp', mon: 'l_mud', num: 5 },
+  { id: 'oasis', n: '숨은 샘', d: '붉은 바위 사이에 고인 차가운 물', x: 318, y: 184, r: 7, k: 'sight', road: 1, water: 1 },
+  { id: 'arch', n: '하늘 문', d: '바람이 깎아 만든 커다란 돌문', x: 344, y: 158, r: 6, k: 'sight', road: 1 },
+  { id: 'scorpden', n: '전갈 굴', d: '모래 위에 꼬리 자국이 어지럽다', x: 362, y: 184, r: 6, k: 'camp', mon: 'l_scorp', num: 5 },
+  { id: 'hut', n: '나무꾼의 빈 오두막', d: '도끼는 있는데 사람은 돌아오지 않았다', x: 108, y: 126, r: 6, k: 'sight', road: 1 },
+  { id: 'wolfden', n: '검은 늑대 굴', d: '굴 안에서 눈동자들이 빛난다', x: 74, y: 100, r: 6, k: 'camp', mon: 'l_bwolf', num: 5 },
+  { id: 'field', n: '창이 꽂힌 언덕', d: '녹슨 창들이 비석처럼 늘어서 있다', x: 262, y: 138, r: 7, k: 'sight', road: 1 },
+  { id: 'fort', n: '무너진 요새', d: '깃발은 삭았고 문은 안쪽에서 잠겨 있었다', x: 288, y: 114, r: 8, k: 'camp', mon: 'l_rust', num: 6, road: 1 },
+  { id: 'spring', n: '김이 나는 샘', d: '눈밭 한가운데서 하얀 김이 오른다', x: 140, y: 58, r: 6, k: 'sight', road: 1, water: 1, warm: 1 },
+  { id: 'peak', n: '구름 위 봉우리', d: '여기보다 높은 곳은 하늘뿐이다', x: 206, y: 38, r: 6, k: 'sight', road: 1 },
+  { id: 'golemden', n: '눈덩이 무덤', d: '무덤인 줄 알았던 눈덩이들이 돌아본다', x: 228, y: 74, r: 6, k: 'camp', mon: 'l_golem', num: 4 },
+  { id: 'throat', n: '빙하의 목구멍', d: '깊은 틈에서 푸른 바람이 올라온다', x: 312, y: 58, r: 7, k: 'camp', mon: 'l_igolem', num: 4, road: 1 },
+  { id: 'moonpond', n: '달이 빠진 웅덩이', d: '밤이 아닌데도 물속에 달이 떠 있다', x: 132, y: 154, r: 4, k: 'secret' },
+  { id: 'nest', n: '빈 둥지', d: '집채만 한 둥지. 주인은 아직 돌아오지 않았다', x: 356, y: 118, r: 5, k: 'secret' },
+  { id: 'grave', n: '이름 없는 무덤', d: '누군가 해마다 새 꽃을 놓고 간다', x: 246, y: 92, r: 4, k: 'secret' },
+];
+const LANDP = Object.fromEntries(LAND_PLACES.map(p => [p.id, p]));
+const LAND_ROADS = [['gate', 'stones'], ['gate', 'mill'], ['gate', 'bori'], ['bori', 'mill'], ['bori', 'port'], ['port', 'light'], ['mill', 'lake'], ['stones', 'mapleking'], ['stones', 'bogrest'], ['mapleking', 'bogrest'], ['mapleking', 'hut'], ['hut', 'lodge'], ['lake', 'field'], ['bori', 'oasis'], ['port', 'oasis'], ['oasis', 'arch'], ['arch', 'field'], ['field', 'fort'], ['fort', 'throat'], ['field', 'lodge'], ['lodge', 'spring'], ['lodge', 'peak'], ['hut', 'lake']];
+const LAND_RIVERS = [[[196, 30], [214, 84], [196, 120], [206, 158]], [[208, 170], [226, 206], [262, 222], [276, 288]], [[196, 168], [150, 186], [140, 208], [98, 238], [80, 292]], [[320, 40], [330, 100], [300, 150], [376, 206]]];
+
+// ── 몬스터 ── 기본 그림(from)에 색(hue)을 새로 입힌다. 능력치는 레벨로 계산 (군도와 같은 식)
+const LAND_MON = {
+  l_slime: [6, { name: '바람 슬라임', from: 'slime', hue: ['#0c4650', '#309c9c', '#64c8c0', '#d8fff8'], ai: null, hop: true, r: 8, hk: 0.7, speed: 36, aggro: 80 }, [['jelly', 0.6]]],
+  l_dog: [8, { name: '들개', from: 'wolf', hue: ['#3a2212', '#7c5430', '#b8854c', '#f0d8a8'], ai: 'lunge', hk: 0.75, speed: 70, pack: 160, r: 9, aggro: 120 }, [['pelt', 0.4], ['fang', 0.15]]],
+  l_moth: [7, { name: '꽃가루 나방', from: 'moonmoth', hue: ['#6a4a10', '#c89a2a', '#f4d860', '#fffbe0'], hk: 0.55, fly: true, keep: 95, speed: 50, pat: [['fan', 3.2, { n: 3, el: 'spore', sp: 130, spread: 0.5 }]] }, [['spore', 0.4]]],
+  l_crab: [9, { name: '집게발 게', from: 'shellcrab', hue: ['#5a1a12', '#b84a30', '#ec8a5a', '#ffe0c0'], hk: 0.9, dk: 1.4, speed: 30, r: 11, pat: [['swipe', 2.2, { r: 34 }]] }, [['jelly', 0.3], ['fang', 0.2]]],
+  l_jelly: [11, { name: '물가 해파리', from: 'voltjelly', hue: ['#2a2a6a', '#5a6ac8', '#9ab0f4', '#f0f4ff'], hk: 0.65, fly: true, keep: 100, speed: 34, pat: [['shot', 2.8, { el: 'volt', sp: 140 }]] }, [['jelly', 0.6]]],
+  l_mush: [11, { name: '단풍갓 버섯', from: 'mushroom', hue: ['#4a1a0a', '#b8501c', '#f09040', '#fff0c8'], ai: null, hk: 0.9, speed: 30, r: 8, aggro: 90 }, [['spore', 0.6]]],
+  l_spider: [13, { name: '붉은 숲거미', from: 'spider', hue: ['#2a0a10', '#7a1c24', '#c84a44', '#ffc8a8'], ai: 'ranged', hk: 0.75, keep: 95, speed: 48, aggro: 150 }, [['silk', 0.5], ['venom', 0.25]]],
+  l_mtreant: [14, { name: '단풍 정령', from: 'treant', hue: ['#3a1408', '#8a3a18', '#e07a30', '#ffd070'], ai: 'slam', hk: 1.5, dk: 1.2, speed: 23, r: 12, slamR: 42, aggro: 110 }, [['bark', 0.55], ['sap', 0.25]]],
+  l_bogcap: [15, { name: '늪갓 버섯', from: 'sleepcap', hue: ['#14281a', '#3a6a3a', '#7aa84a', '#e4f0a0'], hk: 1, speed: 28, r: 11, pat: [['pulse', 4.4, { r: 54, el: 'spore', slow: 1.2 }], ['swipe', 2.2, { r: 30 }]] }, [['spore', 0.6], ['venom', 0.2]]],
+  l_mud: [16, { name: '진흙 덩이', from: 'inkling', hue: ['#1c120c', '#4a3222', '#7c5a3c', '#c8a878'], ai: null, hop: true, hk: 1.1, speed: 38, r: 9, aggro: 100 }, [['ink', 0.35], ['jelly', 0.4]]],
+  l_bogjelly: [17, { name: '도깨비불 해파리', from: 'voltjelly', hue: ['#0a3a2a', '#1c8a5a', '#6ae8a0', '#f0ffe0'], active: 'night', hk: 0.7, fly: true, keep: 110, speed: 36, pat: [['shot', 2.6, { el: 'volt', sp: 160 }], ['pulse', 7, { r: 52, el: 'volt' }]] }, [['ink', 0.4]]],
+  l_scorp: [18, { name: '붉은 전갈', from: 'sandscorp', hue: ['#2a0808', '#7a2418', '#d0582c', '#ffcc88'], active: 'day', speed: 54, r: 11, pat: [['stab', 1.9, { len: 58, el: 'sting' }]] }, [['venom', 0.45], ['fang', 0.3]]],
+  l_dust: [20, { name: '회오리 정령', from: 'sandjinn', hue: ['#4a2418', '#a05a34', '#e0a064', '#fff0d0'], hk: 0.8, fly: true, keep: 105, pat: [['fan', 3, { n: 3, el: 'sand', sp: 170, spread: 0.5 }]] }, [['page_scrap', 0.3], ['sap', 0.15]]],
+  l_bwolf: [20, { name: '검은 늑대', from: 'wolf', hue: ['#08080e', '#1e2230', '#3e4860', '#a8b8d8'], active: 'night', ai: 'lunge', hk: 0.95, speed: 78, pack: 190, r: 9, aggro: 150 }, [['pelt', 0.55], ['fang', 0.4]]],
+  l_ptreant: [22, { name: '늙은 소나무', from: 'treant', hue: ['#0a1a18', '#1c3a34', '#3a6a54', '#a8d8a8'], ai: 'slam', hk: 1.6, dk: 1.3, speed: 22, r: 12, slamR: 46, aggro: 110 }, [['bark', 0.6], ['sap', 0.35]]],
+  l_rust: [22, { name: '녹슨 병사', spr: 'isle_h', look: 'l_rust', tint: 'rgba(150,78,40,0.42)', active: 'night', r: 10, speed: 50, pat: [['stab', 1.9, { len: 58 }]] }, [['binding', 0.35], ['page_scrap', 0.25]]],
+  l_statue: [24, { name: '이끼 석상', from: 'stonegriff', hue: ['#1c2620', '#46584a', '#849a7c', '#dce8c8'], hk: 1.5, dk: 1.4, speed: 44, r: 14, ek: 1.4, pat: [['pounce', 3, { len: 120, quake: 1 }], ['swipe', 2.1, { r: 44 }]] }, [['binding', 0.5]]],
+  l_wisp: [26, { name: '눈꽃 정령', from: 'icewisp', hue: ['#3a5a9a', '#7ab0e8', '#c8e8ff', '#ffffff'], hk: 0.7, fly: true, keep: 115, pat: [['shot', 2.4, { el: 'icicle', sp: 190, slow: 1 }]] }, [['page_scrap', 0.35]]],
+  l_swolf: [26, { name: '눈늑대', from: 'frostwolf', hue: ['#3a4660', '#8a9ab8', '#d8e4f4', '#ffffff'], speed: 78, pack: 170, pat: [['pounce', 2, { len: 100 }]] }, [['pelt', 0.6], ['fang', 0.4]]],
+  l_golem: [28, { name: '눈덩이 거인', from: 'snowgolem', hue: ['#4a5a80', '#98aed0', '#dce8f8', '#ffffff'], hk: 1.6, dk: 1.3, speed: 24, r: 14, ek: 1.4, pat: [['slam', 2.8, { r: 50, el: 'snow' }], ['shot', 5.5, { el: 'snowball', sp: 160, big: 1 }]] }, [['binding', 0.4], ['sap', 0.3]]],
+  l_iwisp: [31, { name: '빙하의 숨결', from: 'icewisp', hue: ['#08184a', '#1c4ab0', '#4a9af4', '#d8f4ff'], hk: 0.8, fly: true, keep: 120, pat: [['shot', 2.2, { el: 'icicle', sp: 220, slow: 1.4 }], ['pillars', 8, { n: 2, el: 'icicle' }]] }, [['page_scrap', 0.45], ['binding', 0.2]]],
+  l_igolem: [33, { name: '빙하 거인', from: 'snowgolem', hue: ['#0a2a5a', '#2464a8', '#72c0f4', '#f0fcff'], hk: 1.8, dk: 1.4, ak: 1.1, speed: 26, r: 14, ek: 1.5, pat: [['slam', 2.6, { r: 54, el: 'icicle' }], ['shot', 5, { el: 'icicle', sp: 190, big: 1 }]] }, [['binding', 0.6], ['sap', 0.4]]],
+};
+for (const k in LAND_MON) { const [lv, o, drops] = LAND_MON[k], q = Object.assign({}, o, { land: 1 }); if (q.from) q.spr = k; const m = isleMon(lv, q); delete m.isle; m.gold = [Math.round(lv * 1.3), Math.round(lv * 2.1)]; if (o.ai === null) delete m.ai; m.respawn = 40; MON[k] = m; MON_DROPS[k] = drops; }
+
+// ── 사람 ── at: 장소에서 떨어진 칸 · role: shop 잡화 · inn 여관 · cart 마차 · 없으면 이야기만
+Object.assign(NPC_LOOKS, {
+  l_mori: { sex: 'male', skin: 'bronze', hair: 'buzzcut', hairColor: 'gray', eye: 'brown', shirt: 'tan', pants: 'brown', face: 'm_old', beard: 'medium', top: 'sleeveless', width: 1 },
+  l_deok: { sex: 'female', skin: 'olive', hair: 'bangs_bun', hairColor: 'chestnut', eye: 'brown', shirt: 'maroon', pants: 'charcoal', top: 'cardigan', expr: 'happy', width: 1 },
+  l_dun: { sex: 'male', skin: 'light', hair: 'bedhead', hairColor: 'orange', eye: 'green', shirt: 'forest', pants: 'tan', expr: 'happy', height: -1 },
+  l_haru: { sex: 'female', skin: 'light', hair: 'pigtails', hairColor: 'redhead', eye: 'green', shirt: 'sky', pants: 'navy', face: 'f_small', expr: 'happy', legs: 'skirt', height: -2 },
+  l_sora: { sex: 'female', skin: 'bronze', hair: 'ponytail', hairColor: 'black', eye: 'blue', shirt: 'navy', pants: 'tan', top: 'tshirt' },
+  l_baek: { sex: 'male', skin: 'amber', hair: 'parted', hairColor: 'white', eye: 'gray', shirt: 'teal', pants: 'charcoal', face: 'm_gaunt', beard: 'trimmed' },
+  l_gan: { sex: 'male', skin: 'bronze', hair: 'shorthawk', hairColor: 'black', eye: 'brown', shirt: 'white', pants: 'navy', top: 'sleeveless', width: 2 },
+  l_nun: { sex: 'female', skin: 'light', hair: 'braid', hairColor: 'platinum', eye: 'blue', shirt: 'white', pants: 'charcoal', top: 'cardigan', cape: 'solid', capeColor: 'maroon' },
+  l_kol: { sex: 'male', skin: 'light', hair: 'long_messy', hairColor: 'gray', eye: 'brown', shirt: 'charcoal', pants: 'brown', face: 'm_old', beard: 'medium', cape: 'solid', capeColor: 'charcoal', width: 2 },
+  l_bin: { sex: 'male', skin: 'olive', hair: 'parted', hairColor: 'chestnut', eye: 'green', shirt: 'maroon', pants: 'black', cape: 'solid', capeColor: 'brown' },
+});
+Object.assign(NPC_LOOKS, { l_rust: { sex: 'male', skin: 'olive', hair: 'long_messy', hairColor: 'gray', eye: 'gray', shirt: 'charcoal', pants: 'brown', face: 'm_gaunt' } }); NPC_EQUIP.l_rust = { weapon: 'sword_steel', armor: 'plate', boots: true };
+const LAND_NPC = {
+  l_mori: { n: '촌장 모리', p: 'bori', x: 1.6, y: -1.8, talk: [['여긴 보리골일세. 성 사람들은 여길 그냥 「바깥」이라 부르지.', '바깥이 얼마나 넓은지 알면 그렇게는 못 부를 텐데 말이야.'], ['북쪽으로 갈수록 추워지고, 동쪽으로 갈수록 더워진다네. 짐승들도 그만큼 사나워지지.'], ['길을 잃으면 강을 따라가게. 강은 꼭 바다로 간다네.']] },
+  l_deok: { n: '여관 주인 덕이', p: 'bori', x: -4.4, y: -2.2, role: 'inn', talk: [['먼 길 오셨네! 보리밥이랑 따뜻한 이불 있어요.']] },
+  l_dun: { n: '잡화상 둔', p: 'bori', x: 5.4, y: 1.6, role: 'shop', talk: [['필요한 건 다 있어요. 없는 건... 음, 필요 없는 거예요!']] },
+  l_haru: { n: '마부 하루', p: 'bori', x: 0.6, y: 5.2, role: 'cart', talk: [['마차 타실래요? 한 번이라도 가 본 마을이면 어디든 모셔다드려요!']] },
+  l_gan: { n: '뱃사람 간', p: 'port', x: 1.8, y: -1.6, talk: [['저 바다 너머에 섬이 얼마나 많은지 아나? 나도 다는 몰라.', '언젠가 자네도 제 배를 몰고 나가 보게. 남이 태워 주는 배랑은 다르거든.'], ['모래에 묻힌 배를 봤나? 서쪽 바닷가에 있네. 게들이 제 집인 줄 알지.']] },
+  l_sora: { n: '여관 주인 소라', p: 'port', x: -4.4, y: -2.2, role: 'inn', talk: [['파도 소리 들리는 방이에요. 시끄럽다는 사람도 있긴 한데요.']] },
+  l_baek: { n: '잡화상 백', p: 'port', x: 5.4, y: 1.6, role: 'shop', talk: [['협곡에 가려거든 물주머니를 챙기게. 낮의 붉은 땅은 사람을 말린다네.']] },
+  l_pmabu: { n: '마부 두루', look: 'l_dun', p: 'port', x: 0.6, y: 5.2, role: 'cart', talk: [['바닷바람 맞으면서 마차 타 보셨어요? 끝내줘요.']] },
+  l_nun: { n: '산장 주인 눈이', p: 'lodge', x: -4.4, y: -2.2, role: 'inn', talk: [['문 닫아요, 찬바람 들어와요! ...아, 손님이네. 어서 와요.']] },
+  l_kol: { n: '사냥꾼 콜', p: 'lodge', x: 1.8, y: -1.6, talk: [['추위는 짐승보다 조용히 온다. 화톳불이 보이면 꼭 쉬었다 가라.'], ['동쪽 빙하에는 가지 마라. ...간다고? 그럼 손난로라도 챙겨.'], ['저 눈덩이들 말이다. 가끔 숫자가 안 맞아. 어제보다 하나 많거든.']] },
+  l_bin: { n: '행상 빈', p: 'lodge', x: 5.4, y: 1.6, role: 'shop', talk: [['산장까지 짐 지고 올라오느라 무릎이 나갔어요. 그러니까 비싸도 이해해 줘요.']] },
+  l_lmabu: { n: '썰매꾼 한결', look: 'l_mori', p: 'lodge', x: 0.6, y: 5.2, role: 'cart', talk: [['썰매로 산 아래까지 내려다 주지. 올라오는 건 두 배로 힘들지만.']] },
+};
+// 길 위의 소문: 안 가 본 곳을 하나 귀띔한다
+const LAND_RUMOR = { secret: '지도에도 없는 곳이 있다더군. {방향} 어딘가라는데, 길은 없네.', camp: '{방향}에 있는 {이름}에는 상자가 하나 있다던데. 지키는 놈들이 만만치 않대.', sight: '{방향}으로 가면 {이름}{이가} 있지. 한 번쯤 볼 만해.', town: '{방향}으로 한참 가면 {이름}{이가} 나온다네.' };
+// 마을 잡화 (먼 마을일수록 조금 비싸다)
+const LAND_SHOP = [
+  { id: 'potion_hp', name: 'HP 물약', price: 14, desc: 'Q' }, { id: 'potion_mp', name: 'MP 물약', price: 14, desc: 'R' }, { id: 'recall', name: '귀환 마법서', price: 40, desc: '10초 동안 남쪽 마을과 오가는 포탈' },
+  { id: 'warmer', name: '손난로', price: 60, desc: '4분 동안 추위를 막아 준다', land: 1 }, { id: 'flask', name: '물주머니', price: 50, desc: '4분 동안 더위를 막아 준다', land: 1 },
+];
+const LAND_RULE = { chill: 75, thaw: 6, itemT: 240, hurt: 0.012, slow: 0.82, mud: 0.58, shoal: 0.75, night: 1.6, storm: 1.5 };   // 추위·더위가 가득 차는 시간(초) 등
+const LAND_FIND = { town: 0.12, sight: 0.08, camp: 0.05, secret: 0.2, chest: 0.16 };   // 발견·상자 경험치 (그 지역 레벨의 필요 경험치에 대한 비율)
+const MAP_DESC_LAND = '걸어도 걸어도 끝나지 않는 땅';
+
+// 맵: 아르텔 대륙 (400×300칸). data/land.js 의 지역·장소·길·강으로 만들어 낸다
+//   m.big = true: 땅 그림을 조각으로 그리고(render/land_terrain.js), 물건·몬스터는 가까운 것만 다룬다(systems/land.js)
+//   m.all = 물건 전체, m.objects = 지금 가까이 있는 물건
+for (const t of [LT.CLIFF]) SOLID_TILE.add(t);
+Object.assign(ISLE_BOX, { maple: [-7, 0, 7, 8], pine: [-7, 0, 7, 8], spine: [-7, 0, 7, 8], willow: [-7, 0, 7, 8], deadtree: [-6, 0, 6, 7], chest: [-11, -3, 11, 7], windmill: [-26, -8, 26, 10], menhir: [-9, 0, 9, 8], spear: null, scare: [-4, 0, 4, 6], bigmaple: [-20, -4, 20, 11], cart: [-24, -4, 24, 8], web: null, grave: [-9, 0, 9, 8], tent2: [-18, -4, 18, 8], hutw: [-38, -30, 38, 6], brokenwall: [-26, -4, 26, 8], fence: [-16, 0, 16, 6] });
+
+function buildLand() {
+  const W = LAND_W, H = LAND_H, m = _isleTools(makeMap('land', W, H, T.WATER)), R = LAND_REG, reg = new Uint8Array(W * H).fill(255), sn = smoothNoise;
+  Object.assign(m, { name: '아르텔 대륙', theme: 'day', big: true, reg });
+  const P = LANDP, near2 = (p, x, y) => ((x + 0.5 - p.x) ** 2 + ((y + 0.5 - p.y) * 1.15) ** 2);
+  // 1. 땅 모양: 여러 덩이를 이어 붙인 해안선
+  const blob = [[190, 206, 118, 74], [200, 100, 130, 82], [84, 206, 68, 66], [318, 214, 66, 58], [318, 92, 58, 72], [80, 120, 54, 56], [358, 226, 26, 20]];
+  for (let y = 5; y < H - 5; y++) for (let x = 5; x < W - 5; x++) {
+    let q = 9; for (const [bx, by, rx, ry] of blob) q = Math.min(q, ((x - bx) / rx) ** 2 + ((y - by) / ry) ** 2);
+    q += (sn(x * 0.045, y * 0.045, 801) - 0.5) * 0.62 + (sn(x * 0.14, y * 0.14, 802) - 0.5) * 0.24; if (q > 0.94) continue;
+    // 2. 지역: 흔들린 거리로 가장 가까운 것
+    const wx = x + (sn(x * 0.05, y * 0.05, 803) - 0.5) * 44, wy = y + (sn(x * 0.05, y * 0.05, 804) - 0.5) * 44; let b = 0, bd = 1e9; R.forEach((r, i) => { const d = Math.hypot((wx - r.x) * 0.9, wy - r.y); if (d < bd) { bd = d; b = i; } });
+    reg[y * W + x] = b; m.set(x, y, R[b].g);
+  }
+  // 3. 지역마다 다른 땅 무늬와 절벽
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = reg[y * W + x]; if (i === 255) continue; const r = R[i], a = sn(x * 0.09, y * 0.09, 810 + i), b = sn(x * 0.2, y * 0.2, 830 + i);
+    if (r.id === 'grass') { if (a > 0.68) m.set(x, y, T.FLOWER); else if (a < 0.2) m.set(x, y, T.FOREST); }
+    else if (r.id === 'farm') { if (a > 0.5 && b > 0.3) m.set(x, y, LT.WHEAT); }
+    else if (r.id === 'coast') { if (a > 0.6) m.set(x, y, T.GRASS); }
+    else if (r.id === 'swamp') { if (a > 0.6) m.set(x, y, T.WATER); else if (a > 0.42) m.set(x, y, LT.MUD); }
+    else if (r.id === 'ruin') { if (a > 0.66) m.set(x, y, LT.RUIN); else if (b < 0.22) m.set(x, y, T.DIRT); }
+    else if (r.id === 'snow') { if (a < 0.16) m.set(x, y, LT.PINE); }
+    else if (r.id === 'ice') { if (a > 0.52) m.set(x, y, LT.ICE); }
+    else if (r.id === 'canyon') { if (b < 0.2) m.set(x, y, T.SAND); }
+    if (r.cliff) { const c = sn(x * 0.075, y * 0.1, 850) * 0.72 + sn(x * 0.19, y * 0.22, 851) * 0.28; if (c > r.cliff) m.set(x, y, LT.CLIFF); }
+  }
+  // 4. 거울못과 강
+  for (let y = 150; y < 186; y++) for (let x = 180; x < 236; x++) if (((x - 206) / 22) ** 2 + ((y - 168) / 12) ** 2 + (sn(x * 0.16, y * 0.16, 860) - 0.5) * 0.5 < 1) m.set(x, y, T.WATER);
+  LAND_RIVERS.forEach((L, s) => { for (let i = 0; i + 1 < L.length; i++) { const [x0, y0] = L[i], [x1, y1] = L[i + 1], len = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / len, ny = (x1 - x0) / len; for (let k = 0; k <= len * 2; k++) { const t = k / len / 2, px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t, o = (sn(px * 0.06, py * 0.06, 870 + s) - 0.5) * 22 * Math.sin(Math.PI * t) + (sn(px * 0.2, py * 0.2, 880) - 0.5) * 3, w = 1.5 + sn(px * 0.1, py * 0.1, 890) * 1.3 + (i ? 0.5 : 0); for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (Math.hypot(a, b) < w) { const X = Math.round(px + nx * o + a), Y = Math.round(py + ny * o + b); if (reg[Y * W + X] !== 255) m.set(X, Y, T.WATER); } } } });
+  // 5. 장소 자리 고르기: 막힌 것을 치운다
+  for (const p of LAND_PLACES) { const ri = reg[p.y * W + p.x]; for (let y = p.y - p.r - 3; y <= p.y + p.r + 3; y++) for (let x = p.x - p.r - 3; x <= p.x + p.r + 3; x++) { const d = Math.sqrt(near2(p, x, y)) + (sn(x * 0.3, y * 0.3, 900) - 0.5) * 2.4; if (d > p.r + 1) continue; const i = y * W + x; if (reg[i] === 255) reg[i] = ri === 255 ? 0 : ri; const g = R[reg[i]].g; m.set(x, y, p.k === 'town' && d < p.r * 0.55 ? (R[reg[i]].id === 'snow' ? LT.RUIN : T.DIRT) : g); } }
+  for (let y = -2; y <= 2; y++) for (let x = -3; x <= 3; x++) if ((x / 2.8) ** 2 + (y / 1.7) ** 2 < 1) m.set(P.moonpond.x + x, P.moonpond.y - 1 + y, T.WATER);
+  // 6. 길: 구불구불 잇고, 물 위는 다리, 늪은 널길
+  const roadT = i => i === landReg('ruin') ? LT.RUIN : i === landReg('swamp') ? LT.PLANK : T.DIRT;
+  LAND_ROADS.forEach(([a, b], s) => { const A = P[a], B = P[b], len = Math.hypot(B.x - A.x, B.y - A.y), nx = -(B.y - A.y) / len, ny = (B.x - A.x) / len; for (let k = 0; k <= len * 2; k++) { const t = k / len / 2, px = A.x + (B.x - A.x) * t, py = A.y + (B.y - A.y) * t, e = Math.sin(Math.PI * t), o = ((sn(t * 5, s * 9.7, 910) - 0.5) * len * 0.3 + (sn(px * 0.13, py * 0.13, 911) - 0.5) * 7) * e, X = Math.round(px + nx * o), Y = Math.round(py + ny * o); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const x = X + i, y = Y + j, g = m.get(x, y), q = y * W + x; if (g === -1) continue; const core = i >= -1 && i <= 0 && j >= -1 && j <= 0; if (core) { if (g === T.WATER || g === LT.PLANK) m.set(x, y, LT.PLANK); else m.set(x, y, roadT(reg[q])); if (reg[q] === 255) reg[q] = reg[A.y * W + A.x]; } else if (g === LT.CLIFF) m.set(x, y, R[reg[q]].g); else if (Math.abs(i) < 2 && Math.abs(j) < 2 && g === T.WATER && m.get(x, y) === T.WATER && reg[q] !== 255) m.set(x, y, LT.PLANK); } } });
+  // 샘 둘: 길보다 나중에 파서 다리가 놓이지 않게 한다
+  for (let y = -4; y <= 4; y++) for (let x = -5; x <= 5; x++) { const q = (x / 4.4) ** 2 + (y / 2.8) ** 2; if (q < 1.9) m.set(P.oasis.x + x, P.oasis.y - 4 + y, q < 1 ? T.WATER : T.GRASS); }
+  for (let y = -3; y <= 3; y++) for (let x = -4; x <= 4; x++) if ((x / 3.6) ** 2 + (y / 2.3) ** 2 < 1) m.set(P.spring.x + x, P.spring.y - 4 + y, T.WATER);
+  // 7. 얕은 여울 몇 군데 (다리가 없어도 건널 수 있는 곳)
+  for (const [fx, fy, r] of [[206, 100, 4], [232, 212, 4], [122, 214, 5], [330, 112, 5], [272, 252, 4]]) for (let y = fy - r - 8; y <= fy + r + 8; y++) for (let x = fx - 24; x <= fx + 24; x++) if (Math.abs(y - fy) < r && m.get(x, y) === T.WATER && reg[y * W + x] !== 255) m.set(x, y, LT.SHOAL);
+  // 8. 아르텔 성벽: 남서쪽. 안쪽(마을·들판)은 따로 있는 맵이다
+  m.wallAt = [100, 262, 146, 284]; for (let y = 262; y <= 284; y++) for (let x = 100; x <= 146; x++) { if (reg[y * W + x] === 255) reg[y * W + x] = 0; m.set(x, y, x < 102 || x > 144 || y < 264 || y > 282 ? T.WALL : T.COBBLE); } m.rect(147, 270, 156, 276, LT.CLIFF); for (let y = 270; y <= 276; y++) for (let x = 147; x <= 156; x++) reg[y * W + x] = 0; m.rect(149, 264, 150, 271, T.DIRT);
+  // 9. 바닷가: 바다와 맞닿은 땅은 모래(추운 곳은 눈), 너무 작은 자투리 물·땅 정리
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (reg[i] === 255) continue; const g = m.tiles[i]; if ([T.WATER, LT.PLANK, LT.CLIFF, T.DIRT, LT.SHOAL, T.WALL, T.COBBLE].includes(g)) continue; let sea = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (reg[i + b * W + a] === 255) sea = 1; if (sea && !['snow', 'ice'].includes(R[reg[i]].id)) m.set(x, y, T.SAND); }
+  _landPeople(m); _landThings(m); buildCollision(Object.assign(m, { objects: m.all = m.objects }));
+  { const [ax, ay] = m.block2; for (const [a, b] of [[-82, -42], [44, 82]]) for (let y = ay - 4; y < ay + 10; y += 4) for (let x = ax + a; x < ax + b; x += 4) m.col[(y >> 3) * m.cw + (x >> 3)] = 1; }   // 하늘 문은 두 기둥만 막힌다
+  _landSpawns(m); m.objects = []; m.zones = [...LAND_PLACES.map(p => ({ n: p.n, d: p.d, e: [p.x + 0.5, p.y + 0.5, p.r + 1, p.r + 1], pl: p.id })), ...R.map((r, i) => ({ n: r.n, d: r.d, reg: i }))]; m.zoneDefault = { n: '아르텔 대륙', d: MAP_DESC_LAND };
+  m.fromField = tc(149.5, 265.5); m.arrive = m.fromField; m.playerStart = m.arrive; for (const p of LAND_PLACES) if (p.k === 'town') m['at_' + p.id] = tc(p.x - 0.5, p.y + 3);
+  m.exits.push({ x: 149 * TS, y: 271 * TS, w: 2 * TS, h: 14, to: 'field', at: 'fromLand' });
+  return m;
+}
+const landRegAt = (m, x, y) => { const i = m.reg[(y / TS | 0) * m.w + (x / TS | 0)]; return i === undefined || i === 255 ? null : LAND_REG[i]; };
+
+function _landPeople(m) {
+  for (const id in LAND_NPC) { const N = LAND_NPC[id], p = LANDP[N.p]; m.npcs.push({ id, name: N.n, look: N.look || id, ...tc(p.x + N.x - 0.5, p.y + N.y - 0.5), dir: 'down' }); }
+  for (const p of LAND_PLACES) if (p.k === 'town') m.areas[p.id] = { n: p.n, d: p.d, x: p.x, y: p.y, rx: p.r, ry: p.r, town: 1 };
+}
+function _landThings(m) {
+  const P = LANDP, W = m.w, O = (k, x, y, o) => m.obj(k, x, y, o), sign = (x, y, text) => m.objects.push({ type: 'sign', ...tc(x - 0.5, y - 0.5), solid: true, text });
+  const fire = (x, y) => { m.objects.push({ type: 'campfire', ...tc(x - 0.5, y - 0.5), solid: true, warm: 1 }); (m.fires = m.fires || []).push(tc(x - 0.5, y - 0.5)); };
+  // 마을 셋: 집 다섯 채 · 우물 · 가게 · 마차
+  for (const [id, isle, well] of [['bori', 0, 'fountainS'], ['port', 1, 'anchor'], ['lodge', 3, 'bonfire']]) { const p = P[id], { x, y } = p;
+    [[-7.4, -4, 0], [0.2, -6.6, 1], [7.6, -4.4, 2], [-8, 5.4, 2], [8, 6.4, 0]].forEach(([a, b, v]) => { if (isle) O('house', x + a, y + b, { v, isle }); else m.objects.push({ type: 'house', x: Math.round((x + a - 1.4) * TS), y: Math.round((y + b - 1.9) * TS), w: 88, h: 60, roof: ['#b0483a', '#b08a3a', '#7a5a3a'][v], wall: '#e8dcc0', solid: true }); });
+    O(well, x, y, {}); O('stallS', x + 6, y + 2.8, { v: isle || 2 }); O('cart', x + 3.4, y + 6.2); if (id === 'lodge') m.fires = [{ x: x * TS, y: y * TS }].concat(m.fires || []); else fire(x - 3, y + 3.6); for (const [a, b] of [[-3.6, -3.8], [4.2, -3.6], [-4.4, 4.8], [5, 4.6]]) m.objects.push({ type: 'lamppost', ...tc(x + a - 0.5, y + b - 0.5), solid: true, box: [-4, -3, 4, 3] });
+    for (const [k, a, b] of [['barrel', -5.4, -1.8], ['crate', 7.6, 3], ['logs', -9.6, 1], ['pots', 3, -4.4]]) m.objects.push(prop(k, x + a - 0.5, y + b - 0.5)); }
+  for (const [a, b] of [[-11, 0], [-11, 8], [12, -8], [13, 2]]) O('scare', P.bori.x + a, P.bori.y + b); O('net', P.port.x - 10, P.port.y + 4); O('net', P.port.x + 10, P.port.y - 1); O('crateS', P.port.x + 9, P.port.y + 3);
+  // 성벽 안쪽으로 보이는 아르텔의 지붕들 (들어갈 수는 없다)
+  for (let i = 0; i < 15; i++) { const x = 104 + (i % 5) * 8 + (Math.floor(i / 5) % 2) * 3, y = 266 + Math.floor(i / 5) * 5.4, w = 70 + (i * 7) % 3 * 14; if (x < 139) m.objects.push({ type: 'house', x: Math.round(x * TS), y: Math.round(y * TS), w, h: 56, roof: ['#b0483a', '#3a6ab0', '#b08a3a', '#7a4a6a', '#4a7a5a'][(i * 3) % 5], wall: '#e8dcc0', solid: true }); }
+  sign(147.5, 268, '아르텔 성벽\n이쪽에는 문이 없다. 아래 고갯길로 들판을 지나 들어갈 것');
+  // 볼거리
+  O('windmill', P.mill.x, P.mill.y - 2); O('lighthouse', P.light.x + 0.5, P.light.y - 1); O('wreckship', P.wreck.x, P.wreck.y - 2); O('bigmaple', P.mapleking.x, P.mapleking.y - 2); O('skyarch', P.arch.x, P.arch.y - 2); m.objects[m.objects.length - 1].solid = false; m.block2 = [P.arch.x * TS, (P.arch.y - 2) * TS]; O('steam', P.spring.x + 0.5, P.spring.y - 3.5); O('hutw', P.hut.x, P.hut.y - 2); O('logs2', P.hut.x + 4, P.hut.y); O('icespire', P.peak.x, P.peak.y - 3); O('nestp', P.nest.x, P.nest.y - 1); O('grave', P.grave.x, P.grave.y - 1); O('tent2', P.bogrest.x - 2, P.bogrest.y - 2); O('tent2', P.golemden.x + 4, P.golemden.y + 3);
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + 0.3; O('menhir', P.stones.x + Math.cos(a) * 4.6, P.stones.y + Math.sin(a) * 3.4, { v: i }); }
+  for (let i = 0; i < 26; i++) { const a = hash2(i, 1, 40) * 6.283, r = 2 + hash2(i, 2, 40) * 6; O('spear', P.field.x + Math.cos(a) * r, P.field.y - 1 + Math.sin(a) * r * 0.8, { v: i }); }
+  for (const [a, b, v] of [[-6, -5, 0], [-2, -6, 1], [3, -6, 2], [7, -4, 0], [-8, 1, 1], [8, 2, 2], [-5, 6, 0], [5, 6, 1]]) O('brokenwall', P.fort.x + a, P.fort.y + b, { v }); for (const [a, b] of [[-4, -3], [4, -2], [-3, 3]]) O('ruinpillar', P.fort.x + a, P.fort.y + b);
+  for (const [a, b] of [[-4, -3], [4, -3], [-5, 2], [5, 1], [0, -5]]) O('web', P.web.x + a, P.web.y + b, { v: a & 1 }); for (const [a, b] of [[-3, -4], [3, -4]]) O('ruinpillar', P.bogden.x + a, P.bogden.y + b); for (const [a, b] of [[-6, -4], [6, -3], [-5, 4], [6, 4]]) O('icespire', P.throat.x + a, P.throat.y + b); for (const [a, b] of [[-5, -3], [5, -3], [4, 4]]) { O('bones', P.dogden.x + a, P.dogden.y + b); O('bones', P.wolfden.x + a, P.wolfden.y + b); O('redrock2', P.scorpden.x + a, P.scorpden.y + b); }
+  // 상자: 야영지와 숨은 곳
+  m.chests = []; for (const p of LAND_PLACES) if (p.k === 'camp' || p.k === 'secret') { const c = tc(p.x - 0.5 + (p.k === 'secret' ? 1.4 : 0), p.y + (p.id === 'wreck' ? 1.6 : 0.2)); m.chests.push({ id: p.id, ...c }); m.objects.push({ type: 'isle', k: 'chest', ...c, v: 0, solid: true, box: ISLE_BOX.chest, cid: p.id }); }
+  // 화톳불: 추운 길가에 드문드문
+  for (const [x, y] of [[150, 112], [136, 72], [206, 52], [236, 98], [292, 84], [300, 72]]) { let b = null, bd = 99; for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const t = m.get(x + i, y + j); if (t === T.WATER || SOLID_TILE.has(t) || t === T.DIRT || t === LT.PLANK || t === -1) continue; const d = Math.hypot(i, j); if (d < bd) { bd = d; b = [x + i, y + j]; } } if (b) fire(b[0] + 0.5, b[1] + 0.5); }
+  // 이정표
+  const lvT = id => { const r = LAND_REG[landReg(id)]; return `${r.n} (Lv.${r.lv[0]}~${r.lv[1]})`; };
+  sign(152.5, 263, `↑ ${lvT('grass')}\n→ 보리골 · 물새 포구\n← ${lvT('maple')} · 안개늪\n(길을 벗어나도 막는 사람은 없다)`); sign(P.bori.x - 12, P.bori.y - 1, `보리골\n↑ 바람개비 언덕 · 거울못\n→ 물새 포구 / ${lvT('canyon')}`); sign(P.port.x - 12, P.port.y + 1, `물새 포구\n→ 바다 끝 등대\n↑ ${lvT('canyon')} — 한낮에는 물주머니를 챙길 것`); sign(P.lake.x - 3, P.lake.y + 2, `거울못\n↗ ${lvT('ruin')}\n← ${lvT('pine')}`); sign(P.mapleking.x + 5, P.mapleking.y + 3, `천 년 단풍\n↑ ${lvT('pine')}\n↙ ${lvT('swamp')}`); sign(P.hut.x - 3, P.hut.y + 2, `↗ 눈마루 산장 · ${lvT('snow')}\n추위를 얕보지 말 것`); sign(P.lodge.x - 11, P.lodge.y + 2, `눈마루 산장\n← 김이 나는 샘 · ↑ 구름 위 봉우리\n→ ${lvT('ruin')} / ${lvT('ice')}`); sign(P.field.x + 3, P.field.y + 4, `↗ 무너진 요새\n그 너머 ${lvT('ice')}`);
+  // 들꽃 대신 서 있는 것들: 지역마다 다른 나무와 돌
+  const cell = {}, key = (x, y) => (x >> 2) + ',' + (y >> 2), put = o => { const x = (o.x + (o.w || 0) / 2) / TS, y = (o.y + (o.h || 0) / 2) / TS, r = o.w ? 3 : 1.2; for (let b = Math.floor((y - r) / 4); b <= Math.floor((y + r) / 4); b++) for (let a = Math.floor((x - r) / 4); a <= Math.floor((x + r) / 4); a++) (cell[a + ',' + b] = cell[a + ',' + b] || []).push([x, y, r]); }; m.objects.forEach(put);
+  const free = (x, y, r) => !(cell[key(x, y)] || []).some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + r), towns = LAND_PLACES.filter(p => p.k === 'town');
+  const SMALL = { grass: ['bush', 'bush', 'rock'], farm: ['bush', 'hay'], coast: ['searock', 'grass', 'searock'], maple: ['bush', 'rock', 'stumpm'], swamp: ['bush', 'stumpm', 'reeds'], canyon: ['redrock', 'redrock2', 'bones', 'deadbush'], pine: ['rock', 'stumpm', 'bush'], ruin: ['rock', 'spear', 'ruinpillar', 'brokenwall'], snow: ['icerock', 'snowbush', 'snowstump'], ice: ['icerock', 'icespire', 'icerock'] };
+  for (let y = 4; y < m.h - 4; y++) for (let x = 4; x < W - 4; x++) {
+    const i = m.reg[y * W + x]; if (i === 255) continue; const r = LAND_REG[i], t = m.get(x, y); if (t === T.WATER || t === LT.CLIFF || t === T.DIRT || t === LT.PLANK || t === LT.SHOAL || t === LT.MUD || t === LT.WHEAT || t === LT.ICE && r.id !== 'ice') continue;
+    const h = hash2(x, y, 920), clump = smoothNoise(x * 0.11, y * 0.11, 921), d = r.dens * (clump > 0.5 ? 1.9 : 0.35) * (t === T.FOREST && r.id === 'grass' ? 9 : 1), big = h < d, small = !big && h > 1 - 0.012 - r.dens * 0.14; if (!big && !small) continue;
+    let edge = false; for (let b = -1; b <= 1 && !edge; b++) for (let a = -1; a <= 1; a++) { const q = m.get(x + a, y + b); if (q === T.DIRT || q === LT.PLANK || q === T.WATER || q === LT.RUIN && r.id !== 'ruin') { edge = true; break; } } if (edge) continue;
+    if (LAND_PLACES.some(p => Math.abs(p.x - x) < p.r + 2 && Math.abs(p.y - y) < p.r + 2 && Math.hypot(p.x - x, p.y - y) < p.r + (big ? 1.5 : 0) && (big || p.k === 'town'))) continue;
+    const X = x + 0.5 + (hash2(x, y, 5) - 0.5) * 0.5, Y = y + 0.5 + (hash2(y, x, 6) - 0.5) * 0.4; if (!free(X, Y, big ? 0.5 : 0.7)) continue;
+    const k = big ? r.tree : SMALL[r.id][Math.floor(hash2(x, y, 7) * SMALL[r.id].length)], v = Math.floor(hash2(x, y, 8) * 4), at = tc(X - 0.5, Y - 0.5); let o;
+    if (k === 'tree') o = { type: t === T.FOREST ? 'tree_dark' : 'tree', v: v % (t === T.FOREST ? 2 : 3), ...at, solid: true }; else if (k === 'bush' || k === 'rock') o = { type: k, ...at, solid: true }; else if (k === 'hay') o = prop('hay', X - 0.5, Y - 0.5); else { O(k, X, Y, { v }); put(m.objects[m.objects.length - 1]); continue; }
+    m.objects.push(o); put(o);
+  }
+  void towns;
+}
+// 몬스터 자리: 지역마다 무리 지어 흩뿌린다. 길·마을 가까이는 비우고, 들어갈 수 있는 땅에만
+function _landSpawns(m) {
+  const W = m.w, H = m.h, ok = new Uint8Array(W * H), S = LANDP.gate, q = [(S.y) * W + S.x], open = (x, y) => !blockedCircle(m, x * TS + 16, y * TS + 16, 7); ok[q[0]] = 1;
+  for (let i = 0; i < q.length; i++) { const c = q[i], x = c % W, y = c / W | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, n = Y * W + X; if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1 || ok[n] || !open(X, Y)) continue; ok[n] = 1; q.push(n); } }
+  m.reach = ok; const at = (x, y) => ok[y * W + x], put = (mon, x, y) => { if (at(x, y)) m.spawns.push({ mon, ...tc(x, y) }); return at(x, y); };
+  for (const p of LAND_PLACES) if (p.k === 'camp') for (let i = 0, n = 0; i < 40 && n < p.num; i++) { const a = i * 2.4, r = 2.6 + (i % 4) * 0.8; if (put(p.mon, Math.round(p.x + Math.cos(a) * r), Math.round(p.y + Math.sin(a) * r * 0.9))) { m.spawns[m.spawns.length - 1].camp = p.id; n++; } }
+  const G = 13; for (let gy = 1; gy * G < H; gy++) for (let gx = 1; gx * G < W; gx++) {
+    const x = Math.floor((gx + hash2(gx, gy, 930) * 0.9 - 0.45) * G), y = Math.floor((gy + hash2(gx, gy, 931) * 0.9 - 0.45) * G), i = m.reg[y * W + x]; if (i === undefined || i === 255 || !at(x, y)) continue; if (LAND_PLACES.some(p => Math.hypot(p.x - x, p.y - y) < p.r + (p.k === 'town' ? 9 : 6))) continue;
+    const r = LAND_REG[i], mon = r.mons[Math.floor(hash2(gx, gy, 932) * r.mons.length)], n = MON[mon].pack ? 2 + (hash2(gx, gy, 933) > 0.6 ? 1 : 0) : MON[mon].r > 11 ? 1 : 2; for (let k = 0; k < n; k++) put(mon, x + Math.round(Math.cos(k * 2.2 + gx) * (k ? 2.4 : 0)), y + Math.round(Math.sin(k * 2.2 + gx) * (k ? 2.2 : 0)));
+  }
+}
+// 들판 북쪽 바위 언덕에 고갯길을 낸다
+{ const bm = buildMaps; buildMaps = function () {
+  bm(); const f = MAPS.field; f.rect(38, 0, 39, 8, T.DIRT); f.objects = f.objects.filter(o => !(o.type === 'rock' && Math.abs(o.x / TS - 39) < 2.6 && o.y < 9 * TS)); f.objects.push({ type: 'sign', ...tc(41, 4), solid: true, text: '↑ 아르텔 대륙\n성벽 바깥. 걸어도 걸어도 끝이 없다\n(레벨 6부터 권함)' });
+  f.zones.unshift({ n: '북쪽 고갯길', d: '바위 사이로 성벽 바깥의 바람이 불어온다', r: [36, 0, 42, 5] }); f.fromLand = tc(38.5, 2); f.exits.push({ x: 38 * TS, y: 0, w: 2 * TS, h: 14, to: 'land', at: 'fromField' }); buildCollision(f); MAPS.land = buildLand();
+}; }
+RECALL_MAPS.push('land'); setTimeout(() => { MAP_DESC.land = MAP_DESC_LAND; }, 0);
+
+// 큰 맵의 땅 그림: 256도트짜리 조각(chunk)으로 나눠, 화면 가까이만 그려 두고 멀어지면 버린다
+//   한 조각은 여러 프레임에 나눠 그린다(generator). 화면 안인데 아직 없으면 그 자리에서 끝까지 그린다
+const LCH = 256, LCH_T = LCH / TS, LCH_PAD = 28, LCH_MAX = 72;
+const LAND_TRAMP = 51;   // 눈 지역의 다져진 눈길
+const LAND_DRY = 50;   // 싸움터의 마른 풀 (그림에서만 쓰는 땅)
+const LAND_PAL = {
+  [T.GRASS]: ['#4e9440', '#58a244', '#62ad4b', '#74bc56'], [T.FLOWER]: ['#4e9440', '#58a244', '#62ad4b', '#74bc56'], [LAND_DRY]: ['#7e8a48', '#8c9850', '#9aa65a', '#acb66a'], [T.FOREST]: ['#2c5630', '#346234', '#3c6e3a', '#487c42'], [T.DIRT]: ['#a0744a', '#b08254', '#bc8e5c', '#cc9e6c'], [T.SAND]: ['#d6c084', '#e2ce94', '#ecdaa4', '#f6e8ba'],
+  [LAND_TRAMP]: ['#9aa6b8', '#a8b4c6', '#b6c2d2', '#c8d2e0'], [T.COBBLE]: ['#857a6c', '#aaa08e', '#b4aa98', '#c2b8a6'], [LT.SNOW]: ['#c4d4ea', '#d8e4f4', '#e8f0fa', '#fbfdff'], [LT.ICE]: ['#7ab4e0', '#94c8ee', '#b0dcf8', '#e4f8ff'], [LT.MUD]: ['#46382a', '#524232', '#5e4c3a', '#6e5a44'], [LT.RED]: ['#a4502e', '#b65e36', '#c46c3e', '#d6824e'], [LT.PLANK]: ['#5a3a22', '#7c5432', '#94663e', '#b08050'],
+  [LT.WHEAT]: ['#b88a2c', '#d2a63c', '#e4bc4e', '#f6d878'], [LT.MAPLE]: ['#6e4426', '#7a4c2a', '#865630', '#94623a'], [LT.PINE]: ['#263c34', '#2e483c', '#385446', '#466454'], [LT.RUIN]: ['#6e6c62', '#8a877a', '#9a9688', '#b0ac9c'], [LT.SHOAL]: ['#4a94c8', '#62aad6', '#7cbce0', '#a8d8f0'], [T.WATER]: ['#2a66ae', '#3274bc', '#3c82c8', '#5a9cd8'],
+};
+const LAND_CLIFF = { stone: ['#3a3a40', '#56565e', '#74747c', '#92929a', '#aeaeb4'], red: ['#4e1c10', '#7a3018', '#a04826', '#c4643a', '#e08a58'], pine: ['#20282a', '#36423e', '#4e5e54', '#68786a', '#869484'], snow: ['#4a5674', '#6a7a9a', '#8c9cba', '#e2ecf8', '#ffffff'], ice: ['#1c4a86', '#2e6cb0', '#5a9cd8', '#c0e4fa', '#f4fcff'], wall: ['#3a3440', '#5a5464', '#7e788a', '#94909e', '#aaa6b4'] };
+let _lpal = null;
+function landPal() { if (_lpal) return _lpal; const P = {}, C = {}; for (const k in LAND_PAL) P[k] = LAND_PAL[k].map(_pixCol); for (const k in LAND_CLIFF) C[k] = LAND_CLIFF[k].map(_pixCol); return _lpal = { P, C, foam: _pixCol('#d8f0ff'), foam2: _pixCol('#7ab8e4'), X: {} }; }
+const LAND_SOFT = new Uint8Array(64).fill(1); LAND_SOFT[LT.PLANK] = 0; LAND_SOFT[T.WALL] = 0; LAND_SOFT[T.COBBLE] = 0;
+
+class LandGround {
+  constructor(m) { this.m = m; this.c = new Map(); this.job = null; this.tick = 0; this.cw = Math.ceil(m.w / LCH_T); this.ch = Math.ceil(m.h / LCH_T); this.ruin = landReg('ruin'); this.free = []; }
+  clear() { this.c.clear(); this.job = null; this.free = []; }
+  tile(x, y) { const m = this.m; x = x < 0 ? 0 : x >= m.w ? m.w - 1 : x; y = y < 0 ? 0 : y >= m.h ? m.h - 1 : y; const i = y * m.w + x, t = m.tiles[i]; return t === T.FLOWER ? T.GRASS : t === T.GRASS && m.reg[i] === this.ruin ? LAND_DRY : t === T.DIRT && LAND_REG[m.reg[i]] && LAND_REG[m.reg[i]].rule === 'cold' ? LAND_TRAMP : t; }
+  regAt(x, y) { const m = this.m, i = m.reg[(y < 0 ? 0 : y >= m.h ? m.h - 1 : y) * m.w + (x < 0 ? 0 : x >= m.w ? m.w - 1 : x)]; return i === 255 ? 0 : i; }
+  // 화면에 그리기: 보이는 조각은 반드시, 둘레 한 겹은 틈날 때
+  draw(g, cx, cy) {
+    this.tick++; const x0 = Math.floor(cx / LCH), y0 = Math.floor(cy / LCH), x1 = Math.floor((cx + VW) / LCH), y1 = Math.floor((cy + VH) / LCH), ok = (x, y) => x >= 0 && y >= 0 && x < this.cw && y < this.ch;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (!ok(x, y)) continue; const e = this.get(x, y); e.t = this.tick; g.drawImage(e.cv, x * LCH - cx, y * LCH - cy); }
+    if (!this.job) { let b = null, bd = 1e9; const mx = cx + VW / 2 + (G.lead ? G.lead.x * 6 : 0), my = cy + VH / 2 + (G.lead ? G.lead.y * 8 : 0); for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) { if (!ok(x, y) || this.c.has(y * this.cw + x)) continue; const d = Math.hypot((x + 0.5) * LCH - mx, (y + 0.5) * LCH - my); if (d < bd) { bd = d; b = [x, y]; } } if (b) this.job = { k: b[1] * this.cw + b[0], it: this.paint(b[0], b[1]) }; }
+    if (this.job) { const end = performance.now() + Math.max(2.5, Math.min(9, (G.dt || 0.016) * 160)); do { const r = this.job.it.next(); if (r.done) { this.put(this.job.k, r.value); this.job = null; break; } } while (performance.now() < end); }
+  }
+  get(x, y) { const k = y * this.cw + x; let e = this.c.get(k); if (e) return e; const it = this.job && this.job.k === k ? this.job.it : this.paint(x, y); if (this.job && this.job.k === k) this.job = null; let r; do r = it.next(); while (!r.done); return this.put(k, r.value); }
+  put(k, cv) { const e = { cv, t: this.tick }; this.c.set(k, e); if (this.c.size > LCH_MAX) { let ok = null, ot = 1e12; for (const [q, v] of this.c) if (v.t < ot && q !== k) { ot = v.t; ok = q; } if (ok != null) { this.free.push(this.c.get(ok).cv); this.c.delete(ok); } } return e; }
+  *paint(CX, CY) {
+    const m = this.m, L = landPal(), PD = LCH_PAD, N = LCH + PD * 2, X0 = CX * LCH - PD, Y0 = CY * LCH - PD, typ = new Uint8Array(N * N), NW = (N >> 2) + 2, n1 = new Float32Array(NW * NW), n2 = new Float32Array(NW * NW), wx = new Float32Array(NW * NW), wy = new Float32Array(NW * NW), sn = smoothNoise, S = LAND_SOFT;
+    for (let y = 0; y < NW; y++) { for (let x = 0; x < NW; x++) { const q = y * NW + x, a = X0 + x * 4, b = Y0 + y * 4; n1[q] = sn(a * 0.045, b * 0.045, 2); n2[q] = sn(a * 0.16, b * 0.16, 12); wx[q] = (sn(a * 0.07, b * 0.07, 3) - 0.5) * 17 + (sn(a * 0.2, b * 0.2, 5) - 0.5) * 7; wy[q] = (sn(a * 0.07, b * 0.07, 4) - 0.5) * 17 + (sn(a * 0.2, b * 0.2, 6) - 0.5) * 7; } if ((y & 15) === 15) yield; }
+    // 도트마다 땅 종류
+    const tx0 = Math.floor(X0 / TS) - 1, ty0 = Math.floor(Y0 / TS) - 1, TW = Math.ceil(N / TS) + 4, TT = new Uint8Array(TW * TW), RT = new Uint8Array(TW * TW); for (let j = 0; j < TW; j++) for (let i = 0; i < TW; i++) { TT[j * TW + i] = this.tile(tx0 + i, ty0 + j); RT[j * TW + i] = this.regAt(tx0 + i, ty0 + j); }
+    const plain = new Uint8Array(TW * TW); for (let j = 0; j < TW; j++) for (let i = 0; i < TW; i++) { const k = TT[j * TW + i]; let s = i && j && i < TW - 1 && j < TW - 1 ? 1 : 0; for (let b = -1; b < 2 && s; b++) for (let a = -1; a < 2; a++) if (TT[(j + b) * TW + i + a] !== k) { s = 0; break; } plain[j * TW + i] = s; }
+    const w = [0, 0, 0, 0], K = [0, 0, 0, 0];
+    for (let y = 0; y < N; y++) { const Y = Y0 + y, ry = (Y >> 5) - ty0, qy = (y >> 2) * NW; for (let x = 0; x < N; x++) { const X = X0 + x, c = ry * TW + (X >> 5) - tx0; let t = TT[c]; if (!plain[c] && S[t]) {
+      const q = qy + (x >> 2), fx = (X + wx[q]) / TS - 0.5, fy = (Y + wy[q]) / TS - 0.5, ix = Math.floor(fx), iy = Math.floor(fy), k = (iy - ty0) * TW + ix - tx0, a = TT[k], b = TT[k + 1], d = TT[k + TW], e = TT[k + TW + 1];
+      if (a === b && a === d && a === e) { if (S[a]) t = a; } else { const ax = fx - ix, ay = fy - iy; w[0] = (1 - ax) * (1 - ay); w[1] = ax * (1 - ay); w[2] = (1 - ax) * ay; w[3] = ax * ay; K[0] = a; K[1] = b; K[2] = d; K[3] = e; let bw = -1; for (let j = 0; j < 4; j++) { const kj = K[j]; if (!S[kj]) continue; let s = w[j]; for (let i = 0; i < 4; i++) if (i !== j && K[i] === kj) s += w[i]; if (s > bw) { bw = s; t = kj; } } }
+    } typ[y * N + x] = t; } if ((y & 15) === 15) yield; }
+    // 색칠
+    const cv = this.free.pop() || mkCanvas(LCH, LCH), g = cv.getContext('2d'), I = g.createImageData(LCH, LCH), D = new Uint32Array(I.data.buffer), at = (x, y) => typ[y * N + x], CL = LT.CLIFF, WA = T.WATER, WL = T.WALL, liq = t => t === WA || t === LT.SHOAL, regs = LAND_REG;
+    const swampR = landReg('swamp'), cc = i => { const r = regs[i].id; return r === 'canyon' ? L.C.red : r === 'pine' || r === 'maple' ? L.C.pine : r === 'snow' ? L.C.snow : r === 'ice' ? L.C.ice : L.C.stone; };
+    for (let py = 0; py < LCH; py++) { const y = py + PD, Y = Y0 + y; for (let px = 0; px < LCH; px++) {
+      const x = px + PD, X = X0 + x, t = at(x, y), h = hash2(X, Y, 1), q = (y + (h * 97 % 4 | 0) >> 2) * NW + (x + (h * 4 | 0) >> 2), a = n1[q], b = n2[q], n = a * 0.65 + b * 0.35; let v; const P = L.P[t];
+      if (t === CL || t === WL) {
+        let d = 0; for (let k = 2; k <= 24; k += 2) if (at(x, y + k) !== t) { d = k; break; } const C = t === WL ? L.C.wall : cc(RT[((Y >> 5) - ty0) * TW + (X >> 5) - tx0]);
+        if (t === WL) { const by = Math.floor(Y / 8), o = by & 1 ? 8 : 0, lx = ((X + o) % 16 + 16) % 16, bx = Math.floor((X + o) / 16); if (d) v = d <= 2 ? C[0] : lx === 0 || ((Y % 8) + 8) % 8 === 0 ? C[1] : C[hash2(bx, by, 5) > 0.6 ? 3 : 2]; else { let e = false; for (const [i, j] of [[4, 0], [-4, 0], [0, -4]]) if (at(x + i, y + j) !== t) e = true; v = e ? ((X >> 3) + (Y >> 3)) & 1 ? C[4] : C[1] : C[((X >> 4) + (Y >> 4)) & 1 ? 2 : 3]; } }
+        else if (d) { const cr = Math.abs(((X * 0.9 + b * 26 + Math.floor(Y / 9) * 5) % 17) - 8), k = d / 24; v = d <= 2 ? C[0] : cr < 0.8 ? C[0] : C[k > 0.82 ? 3 : b > 0.6 ? 2 : (Math.floor((Y + b * 14) / 6) & 1) ? 2 : 1]; if (d >= 23) v = C[4]; }
+        else { let e = 0; if (at(x, y - 2) !== t || at(x - 2, y) !== t) e = 1; else if (at(x + 2, y) !== t) e = 2; v = e === 1 ? C[4] : e === 2 ? C[1] : C[n > 0.6 ? 4 : n < 0.38 && C !== L.C.snow && C !== L.C.ice ? 2 : 3]; if (Math.abs(b - 0.5) < 0.018) v = C[C === L.C.snow || C === L.C.ice ? 3 : 2]; if (h > 0.99) v = C[C === L.C.snow || C === L.C.ice ? 3 : 2]; }
+      }
+      else if (t === WA) { let near = 0; if (at(x + 3, y) !== t || at(x - 3, y) !== t || at(x, y + 3) !== t || at(x, y - 3) !== t) near = 3; else if (at(x + 6, y) !== t || at(x - 6, y) !== t || at(x, y + 6) !== t || at(x, y - 6) !== t) near = 6; else if (at(x + 11, y) !== t || at(x - 11, y) !== t || at(x, y + 11) !== t || at(x, y - 11) !== t) near = 11; v = near === 3 ? (h > 0.4 ? L.foam : L.foam2) : near === 6 ? L.foam2 : near === 11 ? P[3] : P[n > 0.6 ? 2 : n < 0.38 ? 0 : 1]; if (RT[((Y >> 5) - ty0) * TW + (X >> 5) - tx0] === swampR) v = near === 3 ? _lx(L, '#7a8a5a') : _lx(L, near ? '#4e6a4a' : n > 0.55 ? '#3c5a46' : '#34503e'); }
+      else if (t === LT.PLANK) { const c0 = ((Y >> 5) - ty0) * TW + (X >> 5) - tx0, hz = TT[c0 - 1] === t || TT[c0 + 1] === t, u = hz ? X : Y, s = hz ? Y : X, f = ((u % 8) + 8) % 8; v = f === 0 ? P[0] : f === 1 ? P[3] : P[hash2(Math.floor(u / 8), Math.floor(s / 64), 6) > 0.5 ? 2 : 1]; if (h > 0.97) v = P[0]; if (at(x, y + 3) === WA || at(x, y - 2) === WA || at(x + 2, y) === WA || at(x - 2, y) === WA) v = P[0]; }
+      else if (t === LT.RUIN || t === T.COBBLE) { const s = t === LT.RUIN ? 12 : 8, by = Math.floor(Y / s), o = by & 1 ? s : 0, bx = Math.floor((X + o) / (s * 2)), lx = X + o - bx * s * 2, ly = Y - by * s, k = hash2(bx, by, 8); v = lx === 0 || ly === 0 ? P[0] : P[k > 0.66 ? 3 : k > 0.33 ? 2 : 1]; if (t === LT.RUIN && k < 0.16) v = L.P[LAND_DRY][n > 0.5 ? 2 : 1]; if (h > 0.985) v = P[0]; }
+      else {
+        v = P[n > 0.63 ? 3 : n < 0.36 ? 0 : h > 0.5 ? 2 : 1];
+        if (t === T.SAND || t === LT.RED) { const u = Math.sin((Y + a * 60 + Math.sin(X * 0.03) * 8) * 0.3); if (u > 0.93) v = P[3]; else if (u < -0.95) v = P[0]; }
+        else if (t === LT.WHEAT) { const s = ((X + (Math.floor(Y / 7) & 1) * 3) % 6 + 6) % 6, r = ((Y % 7) + 7) % 7; v = r === 6 ? P[0] : s === 0 || s === 1 ? P[r < 2 ? 3 : 2] : P[r < 3 ? 1 : 0]; if (Math.floor((Y + b * 8) / 56) !== Math.floor((Y + b * 8 - 3) / 56)) v = P[0]; }
+        else if (t === LT.MAPLE) { { const lh = hash2(X >> 1, Y >> 1, 1); if (lh > (a > 0.55 ? 0.93 : 0.975)) v = _lx(L, ['#c8702e', '#a8401c', '#d89840', '#8a2e14'][Math.floor(hash2(X >> 1, Y >> 1, 7) * 4)]); } }
+        else if (t === LT.PINE) { if (h > 0.95) v = _lx(L, h > 0.975 ? '#6a5a3a' : '#54705a'); }
+        else if (t === LT.ICE) { const u = Math.abs(b - 0.5); if (u < 0.016) v = P[3]; if (((X + Y * 0.6 | 0) % 58 + 58) % 58 < 2 && a > 0.5) v = P[3]; }
+        else if (t === LT.SNOW) { if (h > 0.996) v = P[0]; }
+        else if (t === LT.MUD) { if (a > 0.56 && b > 0.52) v = _lx(L, '#5c6a5e'); if (h > 0.988) v = P[0]; }
+        else if (t === LT.SHOAL) { if (Math.abs(b - 0.5) < 0.03) v = P[3]; if (h > 0.985) v = _lx(L, '#c8b88a'); }
+        else if (t === T.DIRT) { if (h > 0.988) v = P[0]; }
+        else if (h > 0.994) v = P[3];
+        const dn = at(x, y + 2), up = at(x, y - 2); if (dn !== t && !liq(dn)) v = P[0]; else if (up !== t && !liq(up) && up !== CL && up !== WL) v = t === T.DIRT || t === LT.MUD || t === LAND_TRAMP ? P[0] : P[3];
+      }
+      if (t !== CL && t !== WL && !liq(t)) { if (at(x, y - 3) === CL || at(x, y - 3) === WL || at(x, y - 6) === CL || at(x, y - 6) === WL) v = _ldark(v); }
+      D[py * LCH + px] = v;
+    } if ((py & 7) === 7) yield; }
+    g.putImageData(I, 0, 0); this.deco(g, CX, CY); return cv;
+  }
+  deco(g, CX, CY) {
+    const X0 = CX * LCH, Y0 = CY * LCH, m = this.m, F = { [T.GRASS]: [['daisy', 'bud', 'gold', 'budy', 'clover'], ['pink', 'tulip', 'violet', 'blue']], [LAND_DRY]: [['clover', 'pebble1', 'budy'], ['pebble', 'gold']], [T.FOREST]: [['fern', 'leaf', 'clover'], ['shroom', 'shroom2', 'twig']], [LT.MAPLE]: [['leaf', 'leaf2', 'twig'], ['shroom', 'fern']], [LT.PINE]: [['fern', 'twig', 'pebble1'], ['shroom2', 'moss']], [T.SAND]: [['pebble1', 'shell'], ['star', 'shell']], [LT.RED]: [['pebble1', 'pebble'], ['pebble2']], [T.DIRT]: [['pebble1', 'pebble'], ['pebble2']] };
+    for (let ty = -1; ty <= LCH_T; ty++) for (let tx = -1; tx <= LCH_T; tx++) { const x = CX * LCH_T + tx, y = CY * LCH_T + ty, t = this.tile(x, y), L = F[t]; if (!L) continue; let same = true; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.tile(x + a, y + b) !== t) same = false; if (!same) continue;
+      const fl = m.get(x, y) === T.FLOWER, cl = smoothNoise(x * 0.2, y * 0.2, 31), n = fl ? 5 : cl > 0.6 ? 2 : 1; for (let k = 0; k < n; k++) { const h = hash2(x * 5 + k, y * 3, 71); if (h > (fl ? 0.8 : t === T.DIRT ? 0.12 : 0.34)) continue; const S = L[hash2(x, y + k, 73) > 0.75 || fl ? 1 : 0], kd = fl ? S[Math.floor(smoothNoise(x * 0.12, y * 0.12, 33) * S.length)] : S[Math.floor(hash2(x + k, y, 74) * S.length)]; decoStamp(g, kd, x * TS + 2 + Math.floor(hash2(x, y, 75 + k) * 22) - X0, y * TS + 2 + Math.floor(hash2(y, x, 76 + k) * 22) - Y0, kd.startsWith('pebble')); } }
+  }
+}
+const _lx = (L, c) => L.X[c] || (L.X[c] = _pixCol(c));
+const _ldark = v => (0xff000000 | ((v >> 16 & 255) * 0.76) << 16 | ((v >> 8 & 255) * 0.74) << 8 | (v & 255) * 0.72) >>> 0;
+Object.assign(GRASS_COL, { [LT.MAPLE]: ['#6a2e14', '#d0702e', '#8e4620', '#f0a850'], [LT.PINE]: ['#16281f', '#4a6a54', '#243a2e', '#6a8a70'] });
+{ const pr = prerenderMap; prerenderMap = function (m) { return m.big ? new LandGround(m) : pr(m); }; }
+
+// ── 큰 섬 물건 그림 ──
+const _leafTree = (R, w, h) => v => pxArt(w, h, A => { const c = w / 2; A.line(c, h - 1, c, h * 0.5, 7, IR.wood, 2.6, 5); A.line(c, h * 0.62, c - 9, h * 0.44, 3, IR.wood, 2.4, 2); A.line(c, h * 0.6, c + 9, h * 0.42, 3, IR.wood, 2, 2); const s = v % 2 ? 1 : -1; for (const [x, y, r] of [[c - 12, h * 0.4, 12], [c + 12, h * 0.38, 12], [c, h * 0.27, 15], [c - 7 * s, h * 0.46, 11], [c + 6 * s, h * 0.18, 10]]) A.ell(x, y, r, r * 0.86, R, 2.6, 2.6, { n: 5 + v, na: 1.3 }); });
+IR.maple = ['#4a1208', '#7e2410', '#b04018', '#d8662a', '#f09a44', '#ffd080']; IR.pine = ['#0a1814', '#142a22', '#1e4032', '#2e5a42', '#447a58', '#76a484']; IR.bog = ['#141e12', '#26361c', '#3c5228', '#587038', '#7c924e', '#a8b878'];
+const _pine = snow => v => pxArt(40, 62 + v % 3 * 3, A => { const h = 62 + v % 3 * 3; A.line(20, h - 1, 20, h - 16, 6, IR.wood, 2.2); for (let i = 0; i < 4; i++) { const y = h - 12 - i * 13, w = 18 - i * 3.6; A.poly([[20 - w, y], [20, y - 20], [20 + w, y], [20 + w * 0.4, y - 2], [20, y + 2], [20 - w * 0.4, y - 2]], IR.pine, 2.8, 2.6, 4); if (snow) { A.poly([[20 - w * 0.9, y - 1], [20, y - 20], [20 + w * 0.3, y - 12], [20 - w * 0.2, y - 7]], IR.snow, 4, 1.2); } } });
+Object.assign(ISLE_OBJ, {
+  maple: _leafTree(IR.maple, 56, 62), pine: _pine(false), spine: _pine(true),
+  bigmaple: () => pxArt(150, 156, A => { const c = 75; A.line(c, 154, c, 74, 26, IR.wood, 2.8, 17); for (const [x, y] of [[-26, 154], [26, 154], [-14, 155]]) A.curve([[c, 132], [c + x * 0.6, 142], [c + x, y]], 9, 3, IR.wood, 2.4); for (const [x, y, w] of [[34, 60, 9], [116, 58, 9], [56, 36, 8], [96, 34, 8]]) A.line(c, 92, x, y, w, IR.wood, 2.4, 4); for (const [x, y, r] of [[34, 62, 28], [116, 60, 28], [75, 78, 22], [52, 38, 28], [98, 38, 28], [75, 24, 24], [18, 78, 15], [133, 78, 15]]) A.ell(x, y, r, r * 0.82, IR.maple, 2.8, 2.6, { n: 9, na: 1.5 }); A.line(62, 112, 88, 108, 3, IR.gold, 4); for (const x of [66, 74, 82]) A.poly([[x - 2, 111], [x + 3, 110], [x + 2, 120], [x - 2, 119]], IR.cream, 4, 0.6); }),
+  willow: v => pxArt(60, 60, A => { A.curve([[30, 59], [27 + v, 40], [30, 24]], 8, 5, IR.wood, 2); for (const [x, y, r] of [[18, 22, 14], [41, 21, 14], [30, 13, 14]]) A.ell(x, y, r, r * 0.76, IR.bog, 2.6, 2.4, { n: 6, na: 1.2 }); for (let i = 0; i < 13; i++) { const x = 5 + i * 4.1, l = 12 + hash2(i, v, 3) * 18; A.line(x, 24, x + Math.sin(i) * 2, 24 + l, 1.8, IR.bog, 2 + (i % 3), 1); } }),
+  deadtree: v => pxArt(44, 54, A => { A.curve([[22, 53], [21, 36], [23, 18]], 7, 3.4, IR.ash, 3); for (const [x0, y0, x1, y1] of [[22, 32, 8, 18], [22, 26, 37, 13], [23, 18, 17, 3], [23, 20, 30, 5], [12, 22, 4, 22], [33, 17, 41, 18]]) A.line(x0, y0, x1, y1, 3, IR.ash, 3, 1); if (v % 2) A.ell(20, 36, 2, 3, IR.ash, 0, 0); }),
+  stumpm: v => pxArt(26, 18, A => { A.rect(5, 6, 16, 10, IR.wood, 2.4, 1.6, 4); A.ell(13, 6, 8.6, 4, IR.wood, 4, 0.8); A.ell(13, 6, 5, 2.2, IR.wood, 3, 0); A.ell(13, 6, 2, 1, IR.wood, 4.4, 0); A.ell(4 + v, 15, 4, 2.4, IR.leaf, 2.6); }),
+  steam: () => mkCanvas(2, 2),
+  reeds: v => pxArt(24, 28, A => { for (let i = 0; i < 7; i++) { const x = 3 + i * 3, l = 12 + hash2(i, v, 4) * 12; A.line(x, 27, x + Math.sin(i + v) * 2.4, 27 - l, 1.4, IR.bog, 3); if (i % 2) A.line(x + Math.sin(i + v) * 2.4, 27 - l + 1, x + Math.sin(i + v) * 2.4, 27 - l + 6, 2.6, IR.wood, 3); } }),
+  windmill: () => pxArt(70, 100, A => { for (let y = 34; y < 98; y++) { const w = 15 + (y - 34) * 0.16; for (let x = Math.ceil(35 - w); x < 35 + w; x++) { const u = (x - 35) / w; A.px(x, y, A.tone(IR.cream, 4.2 - u * 1.6 + (hash2(x >> 2, y >> 2, 4) - 0.5) * 0.7 - (y > 92 ? 1.6 : 0), x, y)); } } A.poly([[16, 36], [35, 12], [54, 36]], IR.red, 3, 2.2, 3); A.rect(28, 74, 14, 24, IR.wood, 2.6, 1.2); A.rect(30, 52, 10, 11, IR.wood, 1.4); A.rect(31, 53, 8, 9, IR.gold, 4.4, 0.6); }),
+  menhir: v => pxArt(24, 34 + v % 3 * 6, A => { const h = 34 + v % 3 * 6; A.poly([[3, h - 1], [4, 9], [9, 1], [17, 3], [21, 12], [21, h - 1]], IR.stone, 3, 2.4, 6); A.curve([[9, h * 0.35], [15, h * 0.42], [9, h * 0.56]], 1.4, 1.4, IR.teal, 4); A.px(12, Math.round(h * 0.66), IR.teal[4]); A.ell(6, h - 3, 5, 2.4, IR.leaf, 2.6); }),
+  spear: v => pxArt(20, 40, A => { const l = [-3, 2, 5, -6][v % 4]; A.line(10, 39, 10 + l, 9, 2, IR.wood, 2.4); if (v % 3) A.poly([[10 + l - 3, 10], [10 + l * 1.25, 0], [10 + l + 3, 10]], IR.steel, 3, 2); else { A.poly([[10 + l, 12], [10 + l + 8, 15], [10 + l + 5, 20], [10 + l, 20]], IR.red, 2.2, 1); A.line(10 + l, 9, 10 + l, 3, 2, IR.steel, 3); } }),
+  scare: () => pxArt(34, 44, A => { A.line(17, 43, 17, 12, 2.6, IR.wood, 3); A.line(3, 20, 31, 20, 2.4, IR.wood, 3); A.poly([[8, 17], [26, 17], [24, 33], [10, 33]], IR.blue, 3, 1.4, 4); A.line(4, 20, 9, 21, 4, IR.blue, 3); A.line(30, 20, 25, 21, 4, IR.blue, 2.4); A.ell(17, 11, 5.4, 5.4, IR.sand, 3.6); A.poly([[7, 8], [17, 0], [27, 8]], IR.gold, 3, 1.4, 3); A.dots([[15, 11], [19, 11]], '#2a160c'); }),
+  cart: () => pxArt(64, 44, A => { A.poly([[8, 18], [14, 3], [50, 3], [56, 18]], IR.cream, 4, 1.4); for (const x of [18, 28, 38, 48]) A.line(x, 4, x + (x - 32) * 0.12, 18, 1, IR.cream, 2.4); A.rect(6, 18, 52, 13, IR.wood, 3, 1.2, 3); A.line(6, 24, 58, 24, 1, IR.wood, 1); for (const x of [17, 47]) { A.ell(x, 33, 9.4, 9.4, IR.wood, 2.2, 1); A.ell(x, 33, 6.4, 6.4, IR.wood, 0.6, 0); for (let a = 0; a < 6; a++) A.line(x, 33, x + Math.cos(a * 1.047) * 7, 33 + Math.sin(a * 1.047) * 7, 1.6, IR.wood, 3.4); A.ell(x, 33, 2, 2, IR.gold, 3.6); } }),
+  tent2: () => pxArt(50, 38, A => { A.poly([[2, 37], [25, 3], [48, 37]], IR.sand, 3, 2.4, 3); A.poly([[17, 37], [25, 10], [33, 37]], IR.wood, 0.8, 0.6); A.line(25, 1, 25, 8, 2, IR.wood, 3); A.line(4, 36, 24, 5, 1, IR.sand, 5); }),
+  hutw: () => isleHouse(1, 2), logs2: () => pxArt(36, 22, A => { for (const [x, y] of [[7, 16], [18, 16], [29, 16], [12, 7], [24, 7]]) { A.ell(x, y, 5.6, 5.2, IR.wood, 2.6, 1); A.ell(x, y, 3.8, 3.4, IR.wood, 4.4, 0.6); A.ell(x, y, 1.6, 1.4, IR.wood, 3, 0); } }),
+  brokenwall: v => pxArt(60, 40, A => { const T0 = [[1, 39], [1, 12], [9, 6], [18, 14], [27, 9], [36, 20], [46, 18], [52, 27], [59, 28], [59, 39]], Q = v % 2 ? T0.map(([x, y]) => [60 - x, y]) : T0; A.poly(Q, IR.stone, 2.8, 1.8, 4); for (let y = 14; y < 39; y += 7) for (let x = 0; x < 60; x++) if (A.at(x, y)) A.px(x, y, IR.stone[1]); for (let y = 8; y < 39; y++) for (let x = ((y / 7 | 0) % 2) * 7; x < 60; x += 14) if (A.at(x, y) && y % 7) A.px(x, y, IR.stone[1]); A.ell(10, 38, 9, 3, IR.leaf, 2.4); }),
+  web: v => pxArt(52, 44, A => { const c = '#e8ecf4', d = '#a8b0c4', P = [[2, 4], [26, 1], [50, 6], [48, 40], [24, 43], [4, 36]]; for (const [x, y] of P) for (let t = 0; t < 1; t += 0.02) A.px(26 + (x - 26) * t, 21 + (y - 21) * t, c); for (const k of [0.3, 0.52, 0.76, 0.96]) P.forEach((p, i) => { const q = P[(i + 1) % 6]; for (let t = 0; t < 1; t += 0.03) { const s = k * (1 - Math.sin(t * Math.PI) * 0.12); A.px(26 + (p[0] + (q[0] - p[0]) * t - 26) * s, 21 + (p[1] + (q[1] - p[1]) * t - 21) * s, k > 0.6 ? d : c); } }); if (v) A.ell(33, 15, 3.4, 4.4, IR.cream, 4, 1); }, null),
+  skyarch: () => pxArt(170, 128, A => { A.poly([[4, 127], [10, 60], [30, 22], [62, 4], [104, 2], [140, 20], [160, 58], [167, 127], [128, 127], [122, 74], [106, 50], [84, 42], [62, 50], [48, 76], [44, 127]], IR.red, 3, 2.4, 8); for (let y = 14; y < 126; y += 9) for (let x = 0; x < 170; x++) { const Y = y + Math.round(Math.sin(x * 0.09 + y) * 2); if (A.at(x, Y)) A.px(x, Y, IR.red[y % 2 ? 1 : 2]); } for (const [x, y, r] of [[20, 120, 14], [146, 121, 15], [40, 124, 8]]) A.ell(x, y, r, r * 0.5, IR.red, 3.4, 2, { n: 4 }); }),
+  grave: () => pxArt(30, 34, A => { A.ell(15, 30, 14, 3.6, IR.leaf, 2.4); A.poly([[6, 30], [6, 9], [11, 2], [19, 2], [24, 9], [24, 30]], IR.stone, 3.2, 1.8, 4); A.line(15, 9, 15, 21, 2, IR.stone, 1); A.line(11, 13, 19, 13, 2, IR.stone, 1); for (const [x, y, c] of [[7, 28, IR.pink], [11, 31, IR.cream], [16, 30, IR.violet], [21, 31, IR.pink]]) A.ell(x, y, 2.2, 2, c, 4, 1); }),
+  chest: v => pxArt(28, 26, A => { if (v) { A.poly([[3, 11], [5, 1], [23, 1], [25, 11]], IR.wood, 1.6, 1); A.rect(3, 11, 22, 3, IR.ash, 0.4); } else { A.poly([[3, 12], [4, 5], [8, 2], [20, 2], [24, 5], [25, 12]], IR.wood, 3.8, 1.4); A.line(3, 11, 25, 11, 1.6, IR.gold, 3); } A.rect(3, 13, 22, 11, IR.wood, 2.8, 1.4, 3); for (const x of [3, 22]) A.rect(x, v ? 11 : 4, 3, v ? 13 : 20, IR.gold, 3, 1); A.rect(3, 22, 22, 2, IR.gold, 2.4, 1); if (!v) { A.rect(12, 9, 5, 7, IR.gold, 4.2, 1); A.px(14, 12, '#2a160c'); A.px(14, 13, '#2a160c'); } }),
+});
+Object.assign(ISLE_SWAY, { maple: 0.9, pine: 0.6, spine: 0.5, willow: 1.1, reeds: 1.6 });
+{ const dio = drawIsleObj; drawIsleObj = function (g, o, x, y, cx, cy) { dio(g, o, x, y, cx, cy);
+  if (o.k === 'windmill') { const a0 = G.t * (0.5 + Math.abs(windAt(o.x, o.y)) * 0.3), X = Math.round(x), Y = Math.round(y - 62); for (let i = 0; i < 4; i++) { const a = a0 + i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); for (let r = 3; r < 40; r += 1.5) { g.fillStyle = '#5a3a22'; g.fillRect(Math.round(X + c * r), Math.round(Y + s * r), 2, 2); if (r > 10) for (let w = 2; w < 10; w += 2) { g.fillStyle = w > 7 || r % 9 < 1.6 ? '#b8a888' : '#f4ead0'; g.fillRect(Math.round(X + c * r - s * w), Math.round(Y + s * r + c * w), 2, 2); } } } g.fillStyle = '#3a2414'; g.fillRect(X - 3, Y - 3, 7, 7); }
+  else if (o.k === 'skyarch' && Math.random() < 0.06) G.fx.parts.push({ x: o.x + (Math.random() - 0.5) * 70, y: o.y - 20 - Math.random() * 50, vx: 40, vy: -3, life: 1, col: '#ffd8a8', g: 0, size: 1 });
+  else if (o.k === 'steam') { if (Math.random() < 0.09) G.fx.pix.puff(o.x + (Math.random() - 0.5) * 150, o.y + (Math.random() - 0.5) * 70, 7 + Math.random() * 6, 'smoke', { life: 2.2, vy: -18 }); }
+  else if (o.k === 'chest' && !o.v && Math.sin(G.t * 2 + o.x) > 0.96) { g.fillStyle = '#fff6c0'; g.fillRect(Math.round(x + 6), Math.round(y - 12), 1, 5); g.fillRect(Math.round(x + 4), Math.round(y - 10), 5, 1); }
+}; }
+// 몬스터 색 새로 입히기: 밝기에 따라 네 가지 색을 잇는다 (눈처럼 아주 밝거나 어두운 점은 그대로)
+function landRecolor(src, H) {
+  const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), R = H.map(hx), K = [0, 0.38, 0.68, 1];
+  return src.map(s => { const c = mkCanvas(s.width, s.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(s, 0, 0); const I = g.getImageData(0, 0, c.width, c.height), d = I.data; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255; if (l < 0.1 || l > 0.965) continue; const v = Math.min(1, (l - 0.08) / 0.82); let j = 0; while (j < 2 && v > K[j + 1]) j++; const q = (v - K[j]) / (K[j + 1] - K[j]); for (let k = 0; k < 3; k++) d[i + k] = R[j][k] + (R[j + 1][k] - R[j][k]) * q; } g.putImageData(I, 0, 0); return c; });
+}
+{ const bs = buildMonsterSprites; buildMonsterSprites = function () { bs(); for (const k in LAND_MON) { const o = LAND_MON[k][1]; if (!o.from) continue; MON_SPR[k] = landRecolor(MON_SPR[o.from], o.hue); MON_SPR[k + '_w'] = MON_SPR[k].map(whiteOf); } }; }
+ITEM_ICON.warmer = t => { t.poly(ICP.red, [[5, 7], [19, 7], [21, 12], [19, 20], [5, 20], [3, 12]], 1); t.line(ICP.gold, 5, 8, 19, 8, 2); t.flame(ICP.fire, 12, 18, 7, 9); };
+ITEM_ICON.flask = t => { t.poly(ICP.wood, [[9, 2], [15, 2], [15, 6], [20, 12], [18, 21], [6, 21], [4, 12], [9, 6]], 1); t.line(ICP.wood, 9, 4, 15, 4, 2); t.disc(ICP.blue, 12, 14, 4); };
+
+// 큰 섬 진행: 가까운 물건만 다루기 · 멀리 있는 몬스터 재우기 · 지역 규칙(추위·더위·진창) · 발견과 지도 안개 · 상자 · 마을 사람과 마차
+//   저장: data.land = { fog: 밝힌 지도, found: { 장소: 1 }, chest: { 장소: 1 }, reg: { 지역: 1 }, inn: 마지막 마을, warm·cool: 남은 시간, temp: 추위·더위 0~1 }
+const LAND_FOG = 5;   // 지도 안개 한 칸 = 땅 5칸
+const landOn = () => !!(G.world && G.world.map && G.world.map.big);
+function landD(d) { const L = (d || G.data).land || ((d || G.data).land = {}); for (const k of ['found', 'chest', 'reg']) if (!L[k]) L[k] = {}; return L; }
+
+// ── 가까운 물건만 ── 128도트 칸으로 나눠 두고, 화면 둘레만 m.objects 로 꺼낸다
+function landIndex(m) { const C = 256, w = Math.ceil(m.w * TS / C), I = {}; m.all.forEach(o => { const k = Math.floor((o.y + (o.h || 0) / 2) / C) * w + Math.floor((o.x + (o.w || 0) / 2) / C); (I[k] = I[k] || []).push(o); }); m.idx = { C, w, I }; }
+function landNear(m, x, y, force) {
+  if (!m.idx) landIndex(m); const { C, w, I } = m.idx, rx = VW / 2 + 260, ry = VH / 2 + 260, x0 = Math.floor((x - rx) / C), x1 = Math.floor((x + rx) / C), y0 = Math.floor((y - ry) / C), y1 = Math.floor((y + ry) / C), key = x0 + ',' + y0 + ',' + x1 + ',' + y1;
+  if (!force && m.nearKey === key) return; m.nearKey = key; const L = []; for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const c = i >= 0 && i < w && I[j * w + i]; if (c) for (const o of c) L.push(o); } m.objects = L;
+}
+// ── 멀리 있는 몬스터는 잠든다 ──
+{ const P = World.prototype, um = P._updMon; P._updMon = function (m, dt) {
+  if (!this.map.big || !m.alive || m.temp || m.target) return um.call(this, m, dt); let near = false; for (const p of this.players.values()) if (Math.abs(p.x - m.x) < 780 && Math.abs(p.y - m.y) < 620) near = true; if (near) return um.call(this, m, dt); m.hp = m.maxHp; m.windup = 0;
+};
+  // 쓰러지면 마지막에 들른 큰 섬 마을에서 일어난다
+  const rp = P._respawnPlayer; P._respawnPlayer = function (p) { if (!this.map.big) return rp.call(this, p); p.dead = false; p.hp = p.st.maxHp; p.mp = p.st.maxMp; p.anim = 'walk'; p.frame = 0; const L = landD(p.data); L.temp = 0; this.emit({ t: 'warp', pid: p.id, to: 'land', at: L.inn ? 'at_' + L.inn : 'arrive', revive: true }); };
+  // 땅과 추위가 걸음을 늦춘다
+  const up = P._updPlayer; P._updPlayer = function (p, dt) { if (this.map.big) { p.landK = landSpeedK(this, p); landRule(this, p, dt); } else if (p.landK) p.landK = 0; return up.call(this, p, dt); }; }
+{ const sv = sitv; sitv = function (p, k) { const v = sv(p, k); return k === 'speedMul' && p && p.landK ? v * p.landK : v; }; }
+function landSpeedK(W, p) { if (p.roll || p.dash || p.mount) return 1; const t = W.map.get(Math.floor(p.x / TS), Math.floor(p.y / TS)), L = landD(p.data); return (t === LT.MUD ? LAND_RULE.mud : t === LT.SHOAL ? LAND_RULE.shoal : 1) * (L.temp >= 1 ? LAND_RULE.slow : 1); }
+// 추위·더위: 0에서 1까지 차오르고, 가득 차면 몸이 상한다. 불가·마을·물가에서 풀린다
+function landRule(W, p, dt) {
+  const m = W.map, L = landD(p.data), r = landRegAt(m, p.x, p.y), e = W.env; if (p.dead) return; L.temp = L.temp || 0; for (const k of ['warm', 'cool']) if (L[k] > 0) { L[k] -= dt; if (L[k] <= 0) { L[k] = 0; W.emit({ t: 'msg', text: k === 'warm' ? '손난로가 식었다' : '물주머니가 비었다', pid: p.id }); } }
+  const kind = r && r.rule === 'cold' ? 'cold' : r && r.rule === 'heat' && e.hour >= 8 && e.hour < 18 && !['rain', 'storm'].includes(e.weather) ? 'heat' : null, safe = landSafe(m, p, kind);
+  if (kind && !safe && !(kind === 'cold' ? L.warm > 0 : L.cool > 0)) { L.kind = kind; const k = kind === 'cold' ? (W.isNight() ? LAND_RULE.night : 1) * (['rain', 'storm'].includes(e.weather) ? LAND_RULE.storm : 1) : 1, o = L.temp; L.temp = Math.min(1, L.temp + dt * k / LAND_RULE.chill); if (o < 0.6 && L.temp >= 0.6) W.emit({ t: 'msg', text: kind === 'cold' ? '손끝이 얼어 온다. 불을 찾자' : '목이 타들어 간다. 물가를 찾자', pid: p.id, warn: true }); if (o < 1 && L.temp >= 1) W.emit({ t: 'msg', text: kind === 'cold' ? '온몸이 얼어붙는다!' : '더위에 쓰러질 것 같다!', pid: p.id, warn: true }); }
+  else L.temp = Math.max(0, L.temp - dt / LAND_RULE.thaw);
+  if (L.temp >= 1) { p.landHurt = (p.landHurt || 0) + dt; if (p.landHurt >= 1) { p.landHurt = 0; const v = Math.max(1, Math.round(p.st.maxHp * LAND_RULE.hurt)); if (p.hp > v + 1) { p.hp -= v; W.emit({ t: 'dmg', x: p.x, y: p.y - 30, v, toPlayer: true, pid: p.id }); } } }   // 추위만으로 죽지는 않는다
+}
+function landSafe(m, p, kind) { for (const id in m.areas) { const a = m.areas[id]; if (Math.hypot(p.x / TS - a.x, p.y / TS - a.y) < a.rx) return true; } if (kind === 'heat') return G.world._nearWater(p) || Math.hypot(p.x / TS - LANDP.oasis.x, p.y / TS - LANDP.oasis.y) < 7; if (Math.hypot(p.x / TS - LANDP.spring.x, p.y / TS - LANDP.spring.y) < 6) return true; return (m.fires || []).some(f => Math.hypot(p.x - f.x, p.y - f.y) < 110); }
+
+// ── 지도 안개 ──
+let _fogB = null, _fogOf = null;
+const fogW = Math.ceil(LAND_W / LAND_FOG), fogH = Math.ceil(LAND_H / LAND_FOG);
+function landFog() { const L = landD(); if (_fogOf === L) return _fogB; const b = new Uint8Array(Math.ceil(fogW * fogH / 8)); if (typeof L.fog === 'string') try { const r = atob(L.fog); for (let i = 0; i < b.length && i < r.length; i++) b[i] = r.charCodeAt(i); } catch (e) { } _fogOf = L; return _fogB = b; }
+const fogSeen = (x, y) => { if (x < 0 || y < 0 || x >= fogW || y >= fogH) return false; const i = y * fogW + x; return !!(landFog()[i >> 3] & 1 << (i & 7)); };
+function fogOpen(tx, ty, r) { const b = landFog(); let ch = false; const X = tx / LAND_FOG, Y = ty / LAND_FOG, R = r / LAND_FOG; for (let y = Math.floor(Y - R); y <= Y + R; y++) for (let x = Math.floor(X - R); x <= X + R; x++) { if (x < 0 || y < 0 || x >= fogW || y >= fogH || Math.hypot(x + 0.5 - X, y + 0.5 - Y) > R) continue; const i = y * fogW + x; if (!(b[i >> 3] & 1 << (i & 7))) { b[i >> 3] |= 1 << (i & 7); ch = true; if (_fogCv && _fogKey === landD()) _fogCv.getContext('2d').clearRect(x * LAND_FOG, y * LAND_FOG, LAND_FOG, LAND_FOG); else landFogDirty = true; } } if (ch) landD().fog = btoa(String.fromCharCode(...b)); return ch; }
+let landFogDirty = true, _fogCv = null, _fogKey = null;
+function landFogCv() { if (_fogCv && !landFogDirty && _fogKey === landD()) return _fogCv; const c = _fogCv || (_fogCv = mkCanvas(LAND_W, LAND_H)), g = c.getContext('2d'); g.clearRect(0, 0, LAND_W, LAND_H); for (let y = 0; y < fogH; y++) for (let x = 0; x < fogW; x++) if (!fogSeen(x, y)) for (let j = 0; j < LAND_FOG; j++) for (let i = 0; i < LAND_FOG; i++) { const X = x * LAND_FOG + i, Y = y * LAND_FOG + j, n = smoothNoise(X * 0.12, Y * 0.12, 77); g.fillStyle = n > 0.6 ? '#2a3350' : n > 0.4 ? '#222a44' : '#1b2238'; g.fillRect(X, Y, 1, 1); } landFogDirty = false; _fogKey = landD(); return c; }
+
+// ── 매 프레임 ──
+function landTick(dt, p) {
+  const m = G.world.map; landNear(m, p.x, p.y); m._t = (m._t || 0) - dt; if (m._t > 0) return; m._t = 0.4; const tx = p.x / TS, ty = p.y / TS, L = landD(); fogOpen(tx, ty, 15); landBadge(p);
+  if (p.dead || G.warping || G.ui.dialog || G.ui.win) return;
+  for (const q of LAND_PLACES) if (Math.hypot(tx - q.x - 0.5, ty - q.y - 0.5) < q.r + (q.k === 'secret' ? 0 : 1)) { if (q.k === 'town') L.inn = q.id; if (!L.found[q.id]) landFound(q, p); }
+}
+const landExp = (lv, k) => Math.max(8, Math.round(expToNext(lv) * k));
+const landLv = q => { const m = MAPS.land, r = LAND_REG[m.reg[q.y * m.w + q.x]] || LAND_REG[0]; return Math.round((r.lv[0] + r.lv[1]) / 2); };
+function landFound(q, p) {
+  const L = landD(); L.found[q.id] = 1; const v = landExp(Math.min(G.data.level + 3, landLv(q)), LAND_FIND[q.k]), n = Object.keys(L.found).length; G.world._gainExp(p, v); sfx('quest'); G.fx.pix.ring(p.x, p.y, 60, q.k === 'secret' ? 'violet' : 'gold', { life: 0.6, th: 2 }); toast(`${q.k === 'secret' ? '숨은 곳' : '새로운 곳'} 발견! 「${q.n}」 경험치 +${v} (${n}/${LAND_PLACES.length})`);
+  if (n === LAND_PLACES.length) setTimeout(() => { G.data.gold += 5000; banner('대륙을 모두 밟았다'); toast('아르텔 대륙의 모든 곳을 찾아냈다! 5,000 G를 받았다', true); }, 2600); saveGame(); refreshHud(true);
+}
+// 추위·더위 표시
+function landBadge() {
+  let el = document.getElementById('landtemp'); const L = landOn() && landD(), show = L && (L.temp > 0.02 || L.warm > 0 || L.cool > 0); if (!el) { if (!show) return; el = document.createElement('div'); el.id = 'landtemp'; document.getElementById('hud').appendChild(el); } el.className = show ? (L.kind === 'heat' && !(L.warm > 0) ? 'heat' : 'cold') + (L.temp >= 1 ? ' full' : '') : 'hidden'; if (!show) return;
+  const it = L.warm > 0 ? `손난로 ${Math.ceil(L.warm / 60)}분` : L.cool > 0 ? `물주머니 ${Math.ceil(L.cool / 60)}분` : L.kind === 'heat' ? '더위' : '추위'; el.innerHTML = `<b>${it}</b><i><u style="width:${Math.round((L.temp || 0) * 100)}%"></u></i>`;
+}
+{ const s = document.createElement('style'); s.textContent = `#landtemp{position:absolute;left:50%;top:64px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:4px 10px;background:rgba(8,6,26,.78);border:2px solid #72c0f4;color:#e4f8ff;font-size:12px}#landtemp.hidden{display:none}#landtemp i{display:block;width:90px;height:7px;background:#0c1428}#landtemp u{display:block;height:100%;background:#72c0f4}#landtemp.heat{border-color:#f8781a;color:#ffe8c8}#landtemp.heat u{background:#f8781a}#landtemp.full{animation:lt .5s steps(2) infinite}@keyframes lt{50%{border-color:#fff}}body.touch #landtemp{top:46px;font-size:11px}`; document.head.appendChild(s); }
+
+// ── 맵 드나들기 ──
+{ const em = enterMap; enterMap = function (id, at, first) {
+  const m = MAPS[id]; if (m && m.big) { m.objects = m.all; for (const o of m.all) if (o.k === 'chest') o.v = landD().chest[o.cid] ? 1 : 0; } em(id, at, first); if (m && m.big) { const p = G.world.players.get(G.pid); m.nearKey = null; m._t = 0; landNear(m, p.x, p.y, true); landTick(0, p); } else if (G.ground.land) G.ground.land.clear(); landBadge();
+  if (m && m.big && !G.data.flags.landSeen) { G.data.flags.landSeen = 1; setTimeout(() => { if (G.scene === 'play' && !G.ui.dialog) openDialog('아르텔 대륙', ['바위 사이를 빠져나오자, 끝이 보이지 않는 땅이 펼쳐진다.', '들과 숲과 늪, 멀리 하얀 산까지. 정해진 길은 없다. 가고 싶은 쪽으로 가면 된다.', '<small>지도(M)는 걸어 본 곳만 밝아진다 · 지역마다 몬스터의 세기가 다르다 · 이정표에 권장 레벨이 적혀 있다</small>']); }, 1500); }
+}; }
+{ const ct = castleTick; castleTick = function (dt, p) { ct(dt, p); if (landOn()) landTick(dt, p); }; }
+{ const za = zoneAt; zoneAt = function (m, x, y) { if (!m.big) return za(m, x, y); const tx = x / TS, ty = y / TS; for (const z of m.zones) if (z.e && ((tx - z.e[0]) / z.e[2]) ** 2 + ((ty - z.e[1]) / z.e[3]) ** 2 < 1) return z; const i = m.reg[(ty | 0) * m.w + (tx | 0)]; return m.zones.find(z => z.reg === i) || m.zoneDefault; }; }
+// 처음 밟는 지역이면 권장 레벨을 알려 준다
+{ const sz = showZoneName; showZoneName = function (n, d) { if (landOn()) { const r = LAND_REG.find(q => q.n === n); if (r) d += ` · Lv.${r.lv[0]}~${r.lv[1]}`; } return sz(n, d); }; }
+{ const mf = musicForMap; musicForMap = function (W) { if (!W.map.big) return mf(W); const r = mf(W); if (r === 'boss') return r; const p = W.players.get(G.pid); if (!p) return 'field'; const z = G.zone, q = z && z.pl && LANDP[z.pl]; if (q && q.k === 'town') return 'town'; const g = landRegAt(W.map, p.x, p.y); return G.landMus = g ? { snow: 'isle3', ice: 'isle3', canyon: 'isle2', coast: 'isle1', pine: 'deep', swamp: 'deep' }[g.id] || 'field' : G.landMus || 'field'; }; }
+
+// ── 상자 ──
+{ const fi = findInteract, it = interact; findInteract = function (p) { if (landOn() && !G.fish) for (const o of G.world.map.objects) if (o.k === 'chest' && !o.v && Math.hypot(p.x - o.x, p.y - o.y - 6) < 40) return { x: o.x, y: o.y + 16, label: '상자 열기', chest: o }; return fi(p); };
+  interact = function () { const p = G.world.players.get(G.pid), a = landOn() && !G.fish && findInteract(p); if (a && a.chest) return landChest(a.chest, p); return it(); }; }
+function landChest(o, p) {
+  const W = G.world, q = LANDP[o.cid], L = landD(), d = G.data; if (L.chest[o.cid]) return; const left = W.monsters.filter(m => m.alive && W.map.spawns[m.sid] && W.map.spawns[m.sid].camp === o.cid && !m.temp).length; if (left) return toast(`지키는 놈들이 남아 있다 (${left}마리)`, true);
+  L.chest[o.cid] = 1; o.v = 1; const lv = landLv(q), gold = Math.round(lv * (q.k === 'secret' ? 55 : 38) / 10) * 10, ex = landExp(Math.min(d.level + 3, lv), LAND_FIND.chest), pool = lv < 12 ? ['pelt', 'jelly', 'fang'] : lv < 20 ? ['silk', 'venom', 'sap', 'bark'] : ['binding', 'ink', 'sap', 'page_scrap'], a = pool[Math.floor(hash2(q.x, q.y, 3) * pool.length)], b = pool[Math.floor(hash2(q.y, q.x, 4) * pool.length)], n = 4 + Math.floor(lv / 8);
+  d.gold += gold; for (const [k, c] of a === b ? [[a, n + 2]] : [[a, n], [b, Math.ceil(n / 2)]]) d.mats[k] = (d.mats[k] || 0) + c; d.potions.hp += 3; d.potions.mp += 3; W._gainExp(p, ex); sfx('quest'); sfx('coin'); G.fx.pix.sparks(o.x, o.y - 16, 26, 'gold', 110, { life: 0.8, up: 50 });
+  openDialog(q.n, ['상자를 열었다.', `<b style="color:#ffd84a">${gold.toLocaleString()} G</b> · 경험치 +${ex}<br>${MATS[a].name} ×${a === b ? n + 2 : n}${a === b ? '' : ` · ${MATS[b].name} ×${Math.ceil(n / 2)}`}<br>HP 물약 ×3 · MP 물약 ×3`]); saveGame(); refreshHud(true);
+}
+
+// ── 사람들 ──
+{ const nt = npcTalk; npcTalk = function (id, name) { return LAND_NPC[id] ? landTalk(id, name) : nt(id, name); }; }
+const landDir = (dx, dy) => { const a = Math.atan2(dy, dx) / Math.PI * 4; return ['동쪽', '남동쪽', '남쪽', '남서쪽', '서쪽', '북서쪽', '북쪽', '북동쪽'][(Math.round(a) + 8) % 8]; };
+const landIga = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && (c - 0xac00) % 28 ? '이' : '가'; };
+function landRumor(at) { const L = landD(), O = LANDP[at], left = LAND_PLACES.filter(q => !L.found[q.id]).sort((a, b) => Math.hypot(a.x - O.x, a.y - O.y) - Math.hypot(b.x - O.x, b.y - O.y)).slice(0, 4); if (!left.length) return '이제 이 땅에서 자네가 모르는 곳은 없겠군.'; const q = left[Math.floor(Math.random() * left.length)]; return LAND_RUMOR[q.k].replace('{방향}', landDir(q.x - O.x, q.y - O.y)).replace('{이름}', `「${q.n}」`).replace('{이가}', landIga(q.n)); }
+function landTalk(id, name) {
+  const N = LAND_NPC[id], T = N.talk[Math.floor(Math.random() * N.talk.length)], bye = { t: '또 올게요', f: closeDialog }, rum = { t: '갈 만한 곳 있나요?', f: () => openDialog(name, landRumor(N.p), [{ t: '고맙습니다', f: closeDialog }]) };
+  if (N.role === 'shop') return openDialog(name, T, [{ t: '물건 보기', f: () => { closeDialog(); G.ui.lshop = N.p; openWin('landshop'); } }, { t: '재료 팔기', f: () => { closeDialog(); openWin('sell'); } }, rum, bye]);
+  if (N.role === 'inn') return openDialog(name, T, [{ t: `쉬어 가기 (${landInn(N.p)} G)`, f: () => landRest(N.p, name) }, rum, bye]);
+  if (N.role === 'cart') { const L = landD(), to = LAND_PLACES.filter(q => q.k === 'town' && q.id !== N.p), o = to.filter(q => L.found[q.id]).map(q => ({ t: `${q.n}까지 (${landFare(N.p, q.id)} G)`, f: () => landCart(N.p, q.id, name) })); return openDialog(name, o.length ? T : [...T, '...그런데 아직 가 본 마을이 없으시네요. 한 번은 걸어서 가 보셔야 해요. 길은 발이 기억하거든요.'], [...o, bye]); }
+  openDialog(name, T, [rum, bye]);
+}
+const landInn = p => ({ bori: 30, port: 40, lodge: 90 })[p], landFare = (a, b) => Math.round(Math.hypot(LANDP[a].x - LANDP[b].x, LANDP[a].y - LANDP[b].y) * 0.9 / 10) * 10;
+function landRest(at, name) { const d = G.data, p = G.world.players.get(G.pid), c = landInn(at); if (d.gold < c) return openDialog(name, '돈이 모자라네요. 불가에 앉았다 가는 건 공짜예요.'); d.gold -= c; closeDialog(); sfx('coin'); flashScreen('rgba(10,10,40,0.92)'); p.hp = p.st.maxHp; p.mp = p.st.maxMp; landD().temp = 0; setTimeout(() => toast('푹 쉬었다. HP와 MP가 모두 회복됐다'), 400); saveGame(); refreshHud(true); }
+function landCart(a, b, name) { const d = G.data, c = landFare(a, b); if (d.gold < c) return openDialog(name, '삯이 모자라요. 걸어가시는 것도 건강엔 좋아요!'); d.gold -= c; closeDialog(); sfx('coin'); warpTo('land', 'at_' + b); }
+const landPr = (it, st) => Math.round(it.price * ({ port: 1.15, lodge: 1.4 }[G.ui.lshop] || 1) * st.shopMul);
+function landBuy(id, n) { const p = G.world.players.get(G.pid), d = p.data, it = LAND_SHOP.find(s => s.id === id), c = landPr(it, p.st) * n; if (d.gold < c) return; d.gold -= c; if (id === 'potion_hp') d.potions.hp += n; else if (id === 'potion_mp') d.potions.mp += n; else if (id === 'recall') d.recall = (d.recall || 0) + n; else { const L = landD(); L.bag = L.bag || {}; L.bag[id] = (L.bag[id] || 0) + n; } sfx('coin'); toast(`${it.name}${n > 1 ? ' ×' + n : ''} 구매!`); renderWin(); refreshHud(true); saveGame(); }
+WINDOWS.landshop = { html({ d, st }) { const L = landD(d); return `<h2>${LANDP[G.ui.lshop].n} 잡화점</h2><div class="gold">보유: ${d.gold.toLocaleString()} G</div><div class="shoplist">${LAND_SHOP.map(it => { const c = landPr(it, st), B = n => `<button ${d.gold < c * n ? 'disabled' : ''} onclick="landBuy('${it.id}',${n})">${n > 1 ? n + '개' : '구매'}</button>`; return `<div class="irow">${rowIcon(it.id)}<div><b>${it.name}${it.land ? ` × ${(L.bag || {})[it.id] || 0}` : ''}</b><small>${it.desc}</small></div><span class="price">${c}G</span>${B(1)}${it.land ? '' : B(10)}</div>`; }).join('')}</div>`; }, after({ d }) { invAfter(d); } };
+function landUse(id) { const L = landD(); if (!(L.bag && L.bag[id] > 0)) return; L.bag[id]--; L[id === 'warmer' ? 'warm' : 'cool'] = LAND_RULE.itemT; L.temp = Math.max(0, (L.temp || 0) - 0.4); sfx('potion'); toast(id === 'warmer' ? '손난로가 손안에서 따뜻해진다' : '시원한 물이 목을 적신다'); renderWin(); saveGame(); }
+{ const ih = WINDOWS.inv.html; WINDOWS.inv.html = function (c) { const h = ih.call(this, c), b = landD(c.d).bag || {}, L = LAND_SHOP.filter(s => s.land && b[s.id] > 0); return L.length ? h + '<h3>여행 도구</h3>' + L.map(s => `<div class="irow">${rowIcon(s.id)}<div><b>${s.name} × ${b[s.id]}</b><small>${s.desc}</small></div><button onclick="landUse('${s.id}')">사용</button></div>`).join('') : h; }; }
+
+// ── 눈 내리는 지역: 비 대신 눈 ──
+const LAND_SNOW = [];
+{ const cold = () => { if (!landOn()) return false; const p = G.world.players.get(G.pid), r = p && landRegAt(G.world.map, p.x, p.y); return !!r && r.rule === 'cold'; };
+  const mask = fn => function (...a) { if (!cold()) return fn.apply(this, a); const e = G.world.env, w = e.weather, q = e.prev, d = v => v === 'rain' || v === 'storm' ? 'cloudy' : v; e.weather = d(w); e.prev = d(q); try { return fn.apply(this, a); } finally { e.weather = w; e.prev = q; } };
+  const de = drawEnvironment, dm = mask(de); drawEnvironment = function (g, m, p, cx, cy, a, b) { const on = cold(); G.landSnow = Math.max(0, Math.min(1, (G.landSnow || 0) + (on ? 1 : -1) * (G.dt || 0.016) * 0.7)); if (G.landSnow > 0) { const wet = ['rain', 'storm'].includes(G.world.env.weather), n = Math.round((wet ? 120 : 46) * G.landSnow), P = PIX_P; while (LAND_SNOW.length < 120) LAND_SNOW.push({ x: Math.random() * 2000, y: Math.random() * 1200, k: Math.random(), p: Math.random() * 6 }); for (let i = 0; i < n; i++) { const o = LAND_SNOW[i]; o.x += (-24 + Math.sin(G.t + o.p) * 18 - (wet ? 60 : 0)) * (G.dt || 0.016); o.y += (34 + o.k * 40 + (wet ? 40 : 0)) * (G.dt || 0.016); const X = ((o.x - cx) % (VW + 20) + VW + 20) % (VW + 20) - 10, Y = ((o.y - cy) % (VH + 20) + VH + 20) % (VH + 20) - 10, s = o.k > 0.7 ? P * 2 : P; g.fillStyle = o.k > 0.6 ? '#ffffff' : 'rgba(220,236,255,0.85)'; g.fillRect(Math.round(X / P) * P, Math.round(Y / P) * P, s, s); } } return dm(g, m, p, cx, cy, a, b); };
+  envTick = mask(envTick); }
+
+// ── 지도 ──
+{ const bm = buildMinimap; buildMinimap = function (m) {
+  if (!m.big) return bm(m); const s = 3, c = mkCanvas(m.w * s, m.h * s), g = c.getContext('2d'), I = g.createImageData(m.w * s, m.h * s), D = new Uint32Array(I.data.buffer), C = {}; for (const k in LAND_PAL) C[k] = _pixCol(LAND_PAL[k][1]); C[T.WALL] = _pixCol('#6a6478'); C[T.GRASS] = C[T.FLOWER] = _pixCol('#4f9a3e'); const cl = { canyon: '#7a3018', snow: '#8c9cba', ice: '#5a9cd8', pine: '#36423e' }, dry = _pixCol('#8c9850'); for (const k in cl) cl[k] = _pixCol(cl[k]); const st = _pixCol('#56565e');
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const i = y * m.w + x, t = m.tiles[i], r = LAND_REG[m.reg[i]]; let v = t === LT.CLIFF ? cl[r && r.id] || st : t === T.GRASS && r && r.id === 'ruin' ? dry : C[t]; for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) D[(y * s + b) * m.w * s + x * s + a] = v; } g.putImageData(I, 0, 0);
+  const tc0 = { tree: '#2e6a2a', tree_dark: '#1e4a22', maple: '#c8581e', pine: '#1e4032', spine: '#3a6a5a', willow: '#3c5228' }; for (const o of m.all) { const col = tc0[o.type] || tc0[o.k]; if (col) { g.fillStyle = col; g.fillRect(Math.floor(o.x / TS * s) - 1, Math.floor(o.y / TS * s) - 1, 2, 2); } else if (o.type === 'house' || o.k === 'house') { g.fillStyle = o.roof || '#e8e0d0'; g.fillRect(o.type === 'house' ? o.x / TS * s : o.x / TS * s - 4, o.type === 'house' ? o.y / TS * s : o.y / TS * s - 6, 8, 6); } } return c; };
+  const dm = drawMinimap; drawMinimap = function (p) { dm(p); if (!landOn()) return; const mc = document.getElementById('minimap'), g = mc.getContext('2d'), ox = Math.round(mc.width / 2 - p.x / TS * 3), oy = Math.round(mc.height / 2 - p.y / TS * 3); { const w = Math.ceil(mc.width / 3) + 2, h = Math.ceil(mc.height / 3) + 2, sx = Math.floor(-ox / 3), sy = Math.floor(-oy / 3); g.drawImage(landFogCv(), sx, sy, w, h, ox + sx * 3, oy + sy * 3, w * 3, h * 3); } g.fillStyle = '#ffffff'; g.fillRect(mc.width / 2 - 2, mc.height / 2 - 2, 4, 4); };
+  const db = drawBigMap; drawBigMap = function (p) {
+    if (!landOn() || !G.bigMap || G.ui.win) { if (!landOn()) { const s = document.querySelector('#bigmap canvas').style; if (s.width) s.width = s.height = ''; } return db(p); } const el = document.getElementById('bigmap'), m = G.world.map, c = el.querySelector('canvas'), g = c.getContext('2d'), k = Math.max(0.8, Math.min(innerWidth * 0.88 / m.w, innerHeight * 0.74 / m.h, 3)), W = Math.round(m.w * k), H = Math.round(m.h * k), dp = Math.min(2, window.devicePixelRatio || 1), L = landD(); el.classList.remove('hidden');
+    if (c.width !== Math.round(W * dp)) { c.width = Math.round(W * dp); c.height = Math.round(H * dp); } c.style.width = W + 'px'; c.style.height = H + 'px'; g.setTransform(dp, 0, 0, dp, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(G.mini[m.id], 0, 0, W, H); g.imageSmoothingEnabled = false; g.drawImage(landFogCv(), 0, 0, W, H); const fs = Math.max(9, Math.min(12, Math.round(k * 4)));
+    const T = (t, x, y, col) => { g.lineWidth = 3; g.strokeStyle = '#08061a'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }; g.textAlign = 'center'; g.font = `bold ${fs}px "Galmuri11", sans-serif`;
+    for (const r of LAND_REG) if (fogSeen(Math.floor(r.at[0] / LAND_FOG), Math.floor(r.at[1] / LAND_FOG))) { g.globalAlpha = 0.75; T(`${r.n} Lv.${r.lv[0]}~`, r.at[0] * k, r.at[1] * k, '#e4e8f8'); g.globalAlpha = 1; }
+    for (const q of LAND_PLACES) if (L.found[q.id]) { const x = q.x * k, y = q.y * k, col = q.k === 'town' ? '#ffd84a' : q.k === 'camp' ? (L.chest[q.id] ? '#8a8496' : '#ff8a5a') : q.k === 'secret' ? '#c89aff' : '#9ad8ff'; g.fillStyle = '#08061a'; g.fillRect(x - 4, y - 4, 8, 8); g.fillStyle = col; g.fillRect(x - 2.5, y - 2.5, 5, 5); T(q.n, Math.max(26, Math.min(W - 26, x)), y - 7, col); }
+    const x = p.x / TS * k, y = p.y / TS * k; g.fillStyle = `rgba(255,255,255,${0.3 + (0.5 + 0.5 * Math.sin(G.t * 6)) * 0.4})`; g.fillRect(x - 6, y - 6, 12, 12); g.fillStyle = '#08061a'; g.fillRect(x - 4, y - 4, 8, 8); g.fillStyle = '#ffffff'; g.fillRect(x - 3, y - 3, 6, 6); el.querySelector('.bmtitle').textContent = `${m.name} · 발견 ${Object.keys(L.found).length}/${LAND_PLACES.length}`; }; }
+
 // 월드 퀘스트: 관리자가 불시에 여는 이벤트. 깃허브의 index.html 옆에 event.json 을 올리면 접속 중인 게임이 읽는다
 //   { "id": "wy-1226-2300", "type": "wyvern", "until": "2026-12-26T15:00:00.000Z", "note": "한 줄 알림(생략 가능)" }
 //   id 가 같으면 같은 이벤트로 보고 보상은 한 번만 준다. 끄려면 파일 내용을 {} 로 바꾼다
@@ -18357,8 +18851,9 @@ function stepMark(d, m, x, y) { const b = stepBits(d, m.id); let ch = false; for
 function trPath(m, sx, sy, ex, ey, water) {
   const W = m.w, H = m.h, ok = new Int8Array(W * H).fill(-1), T0 = v => Math.max(0, Math.floor(v / TS)), free = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const i = y * W + x; if (ok[i] < 0) ok[i] = blockedCircle(m, x * TS + 16, y * TS + 16, 6, water) ? 0 : 1; return ok[i] === 1; };
   const snap = (x, y) => { let b = null, bd = 9; for (let j = -2; j < 3; j++) for (let i = -2; i < 3; i++) if (free(x + i, y + j)) { const q = Math.hypot(i, j); if (q < bd) { bd = q; b = [x + i, y + j]; } } return b; };
-  const S = snap(T0(sx), T0(sy)), E = snap(T0(ex), T0(ey)); if (!S || !E) return null; const g = new Float32Array(W * H).fill(1e9), from = new Int32Array(W * H).fill(-1), done = new Uint8Array(W * H), s = S[1] * W + S[0], e = E[1] * W + E[0]; g[s] = 0; const open = [[0, s]];
-  while (open.length) { let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i; const [, c] = open.splice(bi, 1)[0]; if (done[c]) continue; done[c] = 1; if (c === e) break; const x = c % W, y = c / W | 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { if (!i && !j || !free(x + i, y + j) || i && j && (!free(x + i, y) || !free(x, y + j))) continue; const n = (y + j) * W + x + i, v = g[c] + (i && j ? 1.414 : 1); if (v < g[n]) { g[n] = v; from[n] = c; open.push([v + Math.hypot(x + i - E[0], y + j - E[1]), n]); } } }
+  const S = snap(T0(sx), T0(sy)), E = snap(T0(ex), T0(ey)); if (!S || !E) return null; const g = new Float32Array(W * H).fill(1e9), from = new Int32Array(W * H).fill(-1), done = new Uint8Array(W * H), s = S[1] * W + S[0], e = E[1] * W + E[0]; g[s] = 0; const open = [[0, s]];   // 가장 가까운 것이 맨 앞에 오는 힙 (큰 섬에서도 빠르게)
+  const push = v => { let i = open.length; open.push(v); while (i) { const q = (i - 1) >> 1; if (open[q][0] <= v[0]) break; open[i] = open[q]; i = q; } open[i] = v; }, pop = () => { const r = open[0], v = open.pop(), n = open.length; if (n) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && open[c + 1][0] < open[c][0]) c++; if (open[c][0] >= v[0]) break; open[i] = open[c]; i = c; } open[i] = v; } return r; };
+  while (open.length) { const [, c] = pop(); if (done[c]) continue; done[c] = 1; if (c === e) break; const x = c % W, y = c / W | 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { if (!i && !j || !free(x + i, y + j) || i && j && (!free(x + i, y) || !free(x, y + j))) continue; const n = (y + j) * W + x + i, v = g[c] + (i && j ? 1.414 : 1); if (v < g[n]) { g[n] = v; from[n] = c; push([v + Math.hypot(x + i - E[0], y + j - E[1]), n]); } } }
   if (g[e] > 1e8) return null; const P = []; for (let c = e; c >= 0; c = from[c]) P.push([c % W * TS + 16, (c / W | 0) * TS + 16]); P.reverse(); P[0] = [sx, sy]; return P;
 }
 // ── 걸어서 이어진 맵 ── → { map: { exit, prev, at } }
@@ -18708,8 +19203,8 @@ WINDOWS.trrun = {
   html({ d }) { const R = trRoutes(d, G.world.map.id), boss = trBoss(), L = Object.keys(R).filter(id => id === G.world.map.id || !boss && d.steps && d.steps[id]); if (!L.includes(TRM.map)) TRM.map = G.world.map.id; const far = TRM.map !== G.world.map.id, [mc, cd] = far ? TRC.run.far : TRC.run.near;
     return `<h2>광속질주 <small>${MAPS[TRM.map].name}</small></h2><div class="sktip">밝은 곳(밟았던 곳)을 누르면 달려간다 · MP ${Math.round(mc * 100)}% · 쿨타임 ${cd}초${boss ? ' · <b style="color:#ff9a8a">보스가 있는 동안은 밖으로 나갈 수 없다</b>' : ''}</div><div class="trtabs">${L.map(id => `<button class="${id === TRM.map ? 'on' : ''}" onclick="TRM.map='${id}';renderWin()">${MAPS[id].name.split('·').pop().trim()}</button>`).join('')}</div><div class="trmap"><canvas id="trmap"></canvas></div>`; },
   after({ p, d }) {
-    const c = document.getElementById('trmap'), id = TRM.map, m = MAPS[id], src = G.mini[id] || (G.mini[id] = buildMinimap(m)), box = c.parentElement, k = Math.max(4, Math.floor(Math.min((box.clientWidth || 600) / m.w, (innerHeight * (TOUCH.on ? 0.56 : 0.58)) / m.h))), g = c.getContext('2d'); c.width = m.w * k; c.height = m.h * k; g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, c.width, c.height);
-    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (!stepped(d, id, x, y)) { g.fillStyle = 'rgba(6,8,26,0.8)'; g.fillRect(x * k, y * k, k, k); } for (const ex of m.exits || []) { g.fillStyle = '#9ad8ff'; g.fillRect((ex.x + ex.w / 2) / TS * k - 3, (ex.y + ex.h / 2) / TS * k - 3, 6, 6); }
+    const c = document.getElementById('trmap'), id = TRM.map, m = MAPS[id], src = G.mini[id] || (G.mini[id] = buildMinimap(m)), box = c.parentElement, k = Math.max(m.big ? 2 : 4, Math.floor(Math.min((box.clientWidth || 600) / m.w, (innerHeight * (TOUCH.on ? 0.56 : 0.58)) / m.h))), g = c.getContext('2d'); c.width = m.w * k; c.height = m.h * k; if (m.big) { c.style.width = '100%'; c.style.height = 'auto'; } g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, c.width, c.height);
+    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (!stepped(d, id, x, y)) { g.fillStyle = 'rgba(6,8,26,0.8)'; g.fillRect(x * k, y * k, k, k); } if (m.big) g.drawImage(landFogCv(), 0, 0, c.width, c.height); for (const ex of m.exits || []) { g.fillStyle = '#9ad8ff'; g.fillRect((ex.x + ex.w / 2) / TS * k - 3, (ex.y + ex.h / 2) / TS * k - 3, 6, 6); }
     if (id === G.world.map.id) { g.fillStyle = '#1a1024'; g.fillRect(p.x / TS * k - 5, p.y / TS * k - 5, 10, 10); g.fillStyle = '#ffffff'; g.fillRect(p.x / TS * k - 3, p.y / TS * k - 3, 6, 6); }
     c.onclick = e => { const r = c.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width * m.w, fy = (e.clientY - r.top) / r.height * m.h; let b = null, bd = 2.6; for (let j = -2; j < 3; j++) for (let i = -2; i < 3; i++) { const x = Math.floor(fx) + i, y = Math.floor(fy) + j; if (!stepped(d, id, x, y) || blockedCircle(m, x * TS + 16, y * TS + 16, 6, G.world._waterOk(p))) continue; const q = Math.hypot(x + 0.5 - fx, y + 0.5 - fy); if (q < bd) { bd = q; b = [x, y]; } } if (!b) return toast('밟은 적이 없는 곳이다', true); closeWin(); G.world.handle(G.pid, { type: 'trrun', map: id, x: b[0] * TS + 16, y: b[1] * TS + 16 }); };
   },
@@ -18750,7 +19245,7 @@ addEventListener('mousedown', () => { TRK.key = false; }, true);
 { const st = document.createElement('style'); st.textContent = `#trbuf{font-size:11px;line-height:1.5;text-shadow:0 1px 2px #000}#trbuf:empty{display:none}.slot.tron{border-color:#8ae0ff!important;box-shadow:0 0 0 2px rgba(90,192,255,.55),0 0 14px rgba(90,192,255,.8)}
 .trbox{margin-top:10px}.trrow{display:grid;grid-template-columns:44px 1fr auto;gap:4px 10px;align-items:center;padding:4px 0;font-size:12px}.trrow i{height:7px;background:#0a1028;border:1px solid #2a3a6a;display:block}.trrow u{display:block;height:100%}.trrow small{grid-column:1/4;margin:0 0 4px}.trrow span{color:#9ab0dc}.trrow.on span{color:#fff}
 .crow{align-items:center}.cflow{display:flex;gap:4px}.cflow button,.cstat button,.crow>button,.trtabs button{min-width:54px;padding:8px 8px;opacity:.65}.cflow button.on,.cstat button.on,.crow>button.on,.trtabs button.on{opacity:1;background:#1c5ab8;border-color:#8ae0ff;color:#fff}.cstat{display:flex;flex-wrap:wrap;gap:4px;margin:-2px 0 8px}.cstat button{min-width:44px;padding:6px}
-.cbig{display:flex;gap:10px;margin-top:12px}.cbig button{flex:1;padding:12px}.cbig .over{flex:2;border-color:#ff8a6a;color:#ffd0b8}.cbig small{display:block;opacity:.85}.trtabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.trmap{text-align:center;min-width:min(74vw,620px)}#trmap{image-rendering:pixelated;border:2px solid #4a5a8a;cursor:crosshair;max-width:100%}`; document.head.appendChild(st); }
+.cbig{display:flex;gap:10px;margin-top:12px}.cbig button{flex:1;padding:12px}.cbig .over{flex:2;border-color:#ff8a6a;color:#ffd0b8}.cbig small{display:block;opacity:.85}.trtabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.trmap{text-align:center;min-width:min(70vw,560px)}#trmap{image-rendering:pixelated;border:2px solid #4a5a8a;cursor:crosshair;max-width:100%}`; document.head.appendChild(st); }
 
 // 기연: 행운 초월 「천운」. 돌아다니면 10~15분에 한 번 남에게는 안 생기는 일을 만난다
 //   G.luck = 지금 맵에 놓인 기연 { k, x, y, map, t } · d.luckT 다음 기연까지 남은 초 · d.luckDay 희귀 기연을 만난 날 · d.luckGift 다친 동물의 보답
