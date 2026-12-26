@@ -18134,9 +18134,9 @@ SFX.lord_beat = () => { auTone({ type: 'sine', f: 62, f2: 40, dur: 0.22, v: 0.5 
   if (e.k === 'go') { sfx('roar'); G.shake = 12; flashScreen('rgba(255,255,255,0.35)'); G.fx.burst(e.x, y, pal, 60, 260, { g: 40, life: 1.1, size: 3 }); banner(LORD2.name, true); }
 }; }
 
-// 스탯 초월: 직접 찍은 스탯이 200 이 되면 그 스탯의 초월을 얻는다 (운명·장비 보너스는 세지 않는다 · 설화형은 제외)
+// 스탯 초월: 직접 찍은 스탯이 TR_AT(150) 이 되면 그 스탯의 초월을 얻는다 (운명·장비 보너스는 세지 않는다 · 설화형은 제외)
 //   규칙 world/transcend.js · 그림 render/transcend_fx.js, vision_fx.js · 조작·창 systems/transcend.js · 기연 systems/luck_events.js
-const TR_AT = 200;
+const TR_AT = 150;
 const TRANS = {
   str: { id: 'tr_gyeok', name: '격', col: '#ffb070', active: true, say: '기술이 닿지 못하는 것마저 힘만으로 부수는 경지에 올랐습니다', desc: '2.5초 동안 힘을 모아 코앞을 부순다. 공격력 ×20, 충격파가 적의 뒤까지 뻗어 ×10. 모으는 동안 최대 HP의 20% 넘게 맞으면 자세가 무너진다. 후딜이 매우 길다. (근접 무기·맨손)' },
   mag: { id: 'tr_circuit', name: '마나회로', col: '#7cc4ff', active: true, say: '마나의 흐름을 세밀하게 조정할 수 있는 경지에 올랐습니다', desc: '짧게 누르면 회로를 열고 닫는다. 길게 누르면 회로 창에서 흐름·방출·폭주를 조절한다. 얻는 만큼 마나가 계속 줄어든다.' },
@@ -18495,7 +18495,8 @@ const _visS = new WeakMap(); function visSolid(m, x, y, f) { let c = _visS.get(m
 }; }
 // ── 얻는 순간 ──
 function trCheck() {
-  const d = G.data, F = d.flags; if (G.scene !== 'play' || G.ui.dialog || G.warping || !d.base) return; for (const k in TRANS) if (trHas(d, k) && !F['trs_' + k]) {
+  const d = G.data, F = d.flags; if (G.scene !== 'play' || G.ui.dialog || G.warping || !d.base) return; for (const k in TRANS) if (F['trs_' + k] && !trHas(d, k)) delete F['trs_' + k];   // 조건이 바뀌어 못 미치면 다시 도달했을 때 새로 알린다
+  for (const k in TRANS) if (trHas(d, k) && !F['trs_' + k]) {
     F['trs_' + k] = 1; const T = TRANS[k], p = G.world.players.get(G.pid); closeWin(); ensureSkillBar(d); sfx('tr_over'); G.shake = 10; flashScreen('rgba(255,255,255,0.6)'); G.fx.pix.ring(p.x, p.y, 90, T.col, { life: 0.9, th: 3 }); G.fx.pix.gather(p.x, p.y - 18, 0.9, T.col, { n: 50, star: 14 }); banner(`${STAT_NAME[k]} 초월`);
     openDialog(`${STAT_NAME[k]} 초월`, [`<b style="color:${T.col}">${T.say}</b>`, `<b style="color:${T.col}">「${T.name}」</b>을 얻었다.<br>${T.desc}${T.active ? `<br><small>${d.skillBar.includes(T.id) ? (d.skillBar.indexOf(T.id) + 1) + '번 칸에 넣었다.' : '스킬 창(K)에서 칸에 넣어 쓸 수 있다.'}</small>` : '<br><small>늘 켜져 있는 능력이다.</small>'}`]); saveGame(); refreshHud(true); return;
   }
