@@ -11613,9 +11613,9 @@ function refreshHud(force) {
   qh += guildHudHtml();
   set('quest', qh);
   // 보스바
-  const boss = G.world.monsters.find(mm => mm.def.boss && mm.alive && Math.hypot(mm.x - p.x, mm.y - p.y) < 260);
+  const boss = G.world.monsters.find(mm => mm.def.boss && mm.alive && Math.hypot(mm.x - p.x, mm.y - p.y) < (mm.def.kit ? 420 : 260));
   const bb = document.getElementById('bossbar');
-  if (boss) { bb.classList.remove('hidden'); set('bossname', `Lv.${boss.def.lvl} ${boss.def.name}`); document.getElementById('bossfill').style.width = pct(boss.hp, boss.maxHp); lagBar('bosslag', boss.hp / boss.maxHp); }
+  if (boss) { bb.classList.remove('hidden'); set('bossname', `Lv.${boss.def.lvl} ${boss.def.name}${bossTag(boss, p)}`); document.getElementById('bossfill').style.width = pct(boss.hp, boss.maxHp); lagBar('bosslag', boss.hp / boss.maxHp); }
   else bb.classList.add('hidden');
   drawMinimap(p);
   drawBigMap(p);
@@ -12068,7 +12068,7 @@ function aimTarget(p) {
   const range = (wi.kind === 'bow' || wi.kind === 'staff') ? 210 : 95;
   let best = null, bd = range;
   for (const m of G.world.monsters) {
-    if (!m.alive || m.def.passive) continue;
+    if (!m.alive || m.def.passive || m.def.noAim) continue;
     const dd = Math.hypot(m.x - p.x, m.y - p.y);
     if (dd < bd) { bd = dd; best = m; }
   }
@@ -16376,6 +16376,43 @@ Object.assign(MON, {
   ISLES.forEach((s, i) => { if (s) { s.mons = N[i].slice(0, 3); s.mid = N[i][3]; s.boss = N[i][4]; } });
 }
 
+// 군도 보스 12마리의 「자기만의 규칙」. 숫자와 안내 문구는 여기, 동작은 world/isle_boss.js, 그림은 render/isle_boss_fx.js
+//   say  : 싸움을 시작할 때 뜨는 한 줄 (실마리)     help : 규칙을 한참 못 쓰면 뜨는 또렷한 설명
+//   pat  : 보통 공격 (isle_ai.js 의 기술). 보스끼리 겹치지 않게 나눠 가진다
+//   hp   : 규칙 때문에 못 때리는 시간이 있으므로 체력을 다시 맞추는 배율
+const BOSSK = {
+  callie: { hp: 1.5, say: '캘리가 화약통을 굴린다. 저걸 되돌려 줄 수 있다면…', help: '불붙은 화약통을 때리면 날아간다. 캘리 쪽으로 쳐 보내자!', keg: { cd: 8, n: 2, n2: 3, fuse: 5, sp: 330, r: 56, dmg: 0.09, open: 3.6 },
+    pat: [['stab', 1.7, { len: 90 }], ['dash', 6, { len: 210 }], ['fan', 5, { n: 5, el: 'bullet', sp: 250, spread: 0.9 }]] },
+  deephand: { hp: 0.62, say: '손이 닻줄 세 개로 바닥을 움켜쥐고 있다. 껍질은 칼이 안 든다.', help: '닻줄 세 개를 모두 끊으면 손이 쓰러진다. 그때 때리자!', guard: 0.15, chain: { n: 3, hp: 0.018, back: 3.5 }, open: 9, mul: 1.5,
+    pat: [['tentacle', 3.4, { n: 4 }], ['waves', 11, { el: 'tide' }], ['handslap', 6.5, {}], ['tentacle', 5, { ph: 0.5, n: 7 }]] },
+  scorpking: { hp: 1.25, say: '모래 밑에서 무언가 나를 쫓아온다. 바위는 단단해 보인다.', help: '땅속으로 숨으면 바위 쪽으로 달리자. 전갈왕이 바위를 들이받으면 뒤집힌다!', hunt: { cd: 9, t: 5.5, sp: 104, rock: 4 }, open: 4, mul: 1.7,
+    pat: [['stab', 1.8, { len: 96, el: 'sting' }], ['quicksand', 9, { n: 2 }]] },
+  kasim: { hp: 0.9, say: '왕의 방에서는 조금 전의 내가 나를 따라 걷는다.', help: '「어제의 나」가 금빛으로 물들면 카심에게 데려가자. 왕이 멈칫한다!', echo: { delay: 2.6, delay2: 2.0, ripe: 6, cd: 7, r: 15 }, open: 4.5, mul: 1.6,
+    pat: [['swipe', 1.8, { r: 58 }], ['pillars', 6.5, { n: 6, el: 'sun' }], ['beam', 8.5, { el: 'sun', w: 20 }]] },
+  frostbear: { hp: 1.05, say: '크게 숨을 들이쉰다. 저 바람을 맨몸으로 맞으면 안 된다.', help: '눈보라를 뿜기 전에 얼음 바위 뒤에 숨자. 뿜고 나면 지쳐서 헐떡인다!', breath: { cd: 11, wind: 2.2, t: 1.5, dmg: 1.05 }, open: 4, mul: 1.5,
+    pat: [['swipe', 1.7, { r: 60 }], ['pounce', 5, { len: 200, quake: 1 }], ['slam', 7, { r: 90, el: 'snow' }]] },
+  wintermother: { hp: 0.95, say: '숨이 얼어붙는다. 살아 있는 불은 모닥불 셋뿐이다.', help: '추워지면 모닥불 곁에서 몸을 녹이자. 따뜻할수록 공격이 잘 들어간다!', cold: { up: 5.5, up2: 8, down: 42, r: 56, hit: 0.9 }, snuff: { cd: 11, off: 15 },
+    pat: [['icerow', 3.0, {}], ['freeze', 12, { r: 110 }], ['blink', 9, { ph: 0.6 }], ['icerow', 5, { ph: 0.5, three: 1 }]] },
+  furnace: { hp: 0.95, say: '때린 자리가 붉게 달아오른다. 식기 전에 더 달구면…', help: '쉬지 않고 때려서 끝까지 달구자. 과열되면 몸이 물러진다!', heat: { full: 0.105, cool: 5, hold: 1.8, hot: 6 }, cold: 0.55, warm: 0.85, mul: 1.5,
+    pat: [['slam', 2.6, { r: 76, el: 'fire' }], ['breath', 5, { el: 'fire', n: 13 }], ['mines', 9, { n: 8, el: 'fire' }]] },
+  everflame: { hp: 0.8, say: '끝을 잃은 불이다. 베어도 다시 붙는다.', help: '화로 위의 점 개수대로, 하나부터 차례로 꺼야 불이 끝난다!', rite: { at: 0.55, n1: 3, n2: 4, t: 15, back: 0.12, last: [0.3, 0.2, 0.12] }, 
+    pat: [['shot', 2.2, { el: 'fire', sp: 190, big: 1 }], ['dash', 6, { len: 240, trail: 1 }], ['rain', 9, { el: 'fire', n: 14 }]] },
+  dreamtapir: { hp: 1.15, say: '맥이 꿈을 들이마신다. 금빛은 단꿈, 보랏빛은 악몽.', help: '금빛 꿈방울은 터뜨리고 보랏빛 악몽은 삼키게 두자. 배탈이 난다!', eat: { cd: 11, t: 4.4, gold: 3, bad: 3, heal: 0.02, need: 2 }, open: 5, mul: 1.7,
+    pat: [['roll', 5, { len: 240 }], ['slam', 3, { r: 72, el: 'moon' }]] },
+  nightmoth: { hp: 0.95, say: '여기는 꿈속이다. 꿈에서는 아무것도 베이지 않는다.', help: '진짜 종만 소리 고리가 퍼진다. 진짜를 울리면 꿈에서 깬다!', dream: 0.12, awake: 11, mul: 1.25, bell: { n: 3, n2: 4 },
+    pat: [['lure', 3.4, {}], ['blink', 6, {}], ['clones', 15, { ph: 0.6, n: 2 }], ['darkness', 20, { ph: 0.45 }]], day: [['swipe', 2.2, { r: 62 }], ['pulse', 6, { r: 96, el: 'moon' }]] },
+  blankknight: { hp: 1.15, say: '백지 기사는 내가 베는 순간을 베낀다.', help: '칼을 세우고 하얗게 빛날 때는 때리지 말자. 참으면 자세가 무너진다!', stance: { cd: 6, t: 1.5 }, open: 2.8, mul: 1.8,
+    pat: [['stab', 1.4, { len: 100 }], ['dash', 4, { len: 230 }], ['swipe', 2.4, { r: 60 }]] },
+  tearer: { hp: 1.1, say: '그가 찢는 것은 종이만이 아니다.', help: '찢긴 스킬은 바닥에 떨어진 쪽지를 주우면 돌아온다!', tear: { cd: 11, n: 3, t: 20 }, words: [[0.86, 'ret'], [0.7, 'yest'], [0.54, 'spr'], [0.38, 'end'], [0.22, 'wake']], wordT: 13, open: 4, mul: 1.5,
+    pat: [['page', 2.4, {}], ['cross', 7, { el: 'page' }], ['blink', 7, {}]] },
+};
+const BOSS_WORD = { ret: ['돌아옴', '던진 종이가 되돌아온다. 한 번 피했다고 끝이 아니다.'], yest: ['어제', '조금 전의 내가 따라온다. 금빛이 되면 그에게 데려가자.'], spr: ['봄', '봄이 찢겼다. 모닥불 곁에서 버티자.'], end: ['끝', '끝나지 않는 불이다. 점 개수대로 차례로 끄자.'], wake: ['깨어남', '꿈속이다. 소리 고리가 퍼지는 종을 울리자.'] };
+
+// 싸움에 나오는 물건 (때릴 수 있는 것). 몬스터 목록에 들어가므로 모든 무기·스킬·자동 조준이 그대로 통한다
+const _bp = (name, r, o) => Object.assign({ name, spr: 'x', hp: 10, atk: 0, def: 0, exp: 0, gold: [0, 0], speed: 0, r, lvl: 1, respawn: 1e9, aggro: 0, noLeash: true, bprop: true, ai: 'prop', onDmg: '_bpDmg', walkN: 1 }, o);
+Object.assign(MON, { bp_keg: _bp('화약통', 11, { spr: 'bp_keg' }), bp_chain: _bp('닻줄', 13, { spr: 'bp_chain', real: 1 }), bp_brazier: _bp('꺼지지 않는 화로', 13, { spr: 'bp_brazier' }), bp_dreamg: _bp('단꿈', 11, { spr: 'bp_dreamg', fly: true }), bp_dreamb: _bp('악몽', 11, { spr: 'bp_dreamb', fly: true, noAim: 1 }), bp_bell: _bp('꿈의 종', 12, { spr: 'bp_bell' }) });
+for (const k in BOSSK) { const d = MON[k], B = BOSSK[k]; d.pat = B.pat; d.hp = Math.round(d.hp * B.hp); d.kit = k; }
+
 // 군도에서 배우는 스킬: 직업마다 셋(기술 비석 1·2·3) + 누구나 쓰는 섬의 기술 여섯
 //   배움 플래그: 직업 스킬 = data.flags.skT1~3 (비석을 읽은 단계) · 섬의 기술 = data.flags.x_이름
 //   실제 동작은 world/isle_skills.js, 이펙트는 render/isle_fx.js, 아이콘은 render/isle_icons.js
@@ -16779,6 +16816,226 @@ worldMethods(function () {
   P.update = function (dt) { up.call(this, dt); this._updIsle(dt); this._updSkillZones(dt); };
   P._killMon = function (p, m) { const r = km.call(this, p, m), b = m.def.burst; if (m.def.clone) m.temp = true; if (b) this._iz({ x: m.x, y: m.y, r: b.r, el: b.el, delay: 0.65, dmg: Math.round(m.def.atk * 0.8), src: m, keep: 1, shake: 3 }); if (m.def.isle && !m.def.clone) this.emit({ t: 'isle', k: 'kill', type: m.type, x: m.x, y: m.y }); return r; };
   for (const k in MON) if (MON[k].ai === 'isle') MON[k].onDmg = '_isleDmg';
+})();
+
+// 군도 보스의 고유 규칙. 보통 공격은 isle_ai.js 의 pat 이 맡고, 여기서는 보스마다 하나씩 다른 「풀이」를 돌린다
+//   m.bk     : 그 보스의 상태   ·  m.openT / m.openK : 약점이 드러난 시간 / 받는 피해 배율
+//   W.bobj   : 때릴 수 없는 물건 (바위·모닥불·유사·쪽지…)   ·  때릴 수 있는 물건은 MON.bp_* (def.bprop)
+worldMethods(function () {
+  'use strict';
+  const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), segD = (px, py, ax, ay, bx, by) => { const L = (bx - ax) ** 2 + (by - ay) ** 2 || 1, k = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / L)); return [Math.hypot(px - ax - (bx - ax) * k, py - ay - (by - ay) * k), k]; };
+  return {
+    // ── 공통 도구 ──
+    _bSay(m, tp, text, warn) { this.emit({ t: 'msg', text, pid: tp && tp.id, warn: !!warn }); },
+    _bFx(kind, x, y, o) { this.emit(Object.assign({ t: 'fx', kind, x, y }, o)); },
+    _bCenter(m) { return this.map.arena ? { x: 16 * TS, y: 12.6 * TS, rx: 9.2 * TS, ry: 6.4 * TS } : { x: m.hx, y: m.hy + TS * 0.6, rx: 165, ry: 88 }; },
+    _bSpot(m, a, k, r) {   // 싸움터 안의 빈자리: 각도 a, 가운데에서 k(0~1)
+      const c = this._bCenter(m); for (let i = 0; i < 24; i++) { const q = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.22, s = k * (1 - Math.floor(i / 8) * 0.18), x = c.x + Math.cos(q) * c.rx * s, y = c.y + Math.sin(q) * c.ry * s; if (!blockedCircle(this.map, x, y, r || 14)) return { x, y }; } return { x: m.hx, y: m.hy + 40 };
+    },
+    _bFar(m, a, k) { let b = null, bd = -1; for (let i = 0; i < 6; i++) { const s = this._bSpot(m, a + i * 0.7, k, 14), d = Math.min(Math.hypot(s.x - m.x, s.y - m.y), ...this.bobj.map(o => Math.hypot(o.x - s.x, o.y - s.y))); if (d > bd) { bd = d; b = s; } if (d > 95) break; } return b; },   // 보스와 다른 물건에서 떨어진 자리
+    _bProp(m, type, x, y, o) { const q = this._summon(type, x, y, null); q.x = x; q.y = y; q.owner = m.id; q.state = 'idle'; q.t0 = 0; return Object.assign(q, o); },
+    _bProps(m, type) { return this.monsters.filter(q => q.alive && q.owner === m.id && (!type || q.type === type)); },
+    _bClear(m, type) { for (const q of this.monsters) if (q.owner === m.id && (!type || q.type === type)) { q.alive = false; q.gone = q.temp = true; } },
+    _bObj(m, k, x, y, o) { const b = Object.assign({ k, x, y, t: 0, own: m.id }, o); this.bobj.push(b); return b; },
+    _bOpen(m, t, mul, text) { m.openT = m.openMax = t; m.openK = mul; m.windup = m.lungeT = 0; m.act = null; m.kx = m.ky = 0; m.bk.used = this.time; for (const z of this.izones) if (z.src === m && !z.done) z.dead = true; this._bFx('bk_open', m.x, m.y - 24, { r: m.def.r }); if (text) this._bSay(m, null, text); },
+    _bHurt(m, v) { v = Math.min(Math.round(v), m.hp - 1); if (v <= 0) return; m.hp -= v; m.flash = 0.15; this.emit({ t: 'dmg', x: m.x, y: m.y - 26 - m.def.r, v, crit: true }); },   // 규칙으로 주는 큰 피해 (마지막 한 방은 플레이어 몫)
+    _bCirc(m, x, y, r, delay, mul, el, o) { return this._iz(Object.assign({ x, y, r, delay, dmg: Math.round(m.def.atk * mul), el, src: m }, o)); },
+    _bLine(m, x, y, x2, y2, w, delay, mul, el, o) { return this._iz(Object.assign({ shape: 'l', x, y, x2, y2, w, delay, dmg: Math.round(m.def.atk * mul), el, src: m }, o)); },
+    _bDmg(m, tp, mul) { const h = tp.hp; this._rng = true; this._pen = 0; this._hitPlayer(m, tp, m.def.atk * mul); return tp.hp < h; },
+
+    // ── 매 프레임 ── true 를 돌려주면 보통 행동을 쉰다
+    _bossKit(m, dt) {
+      const B = BOSSK[m.def.kit], K = m.bk || (m.bk = { t: 0, cd: 4, used: this.time }), tp = m.target && this.players.get(m.target); if (!tp || tp.dead) return false;
+      K.t += dt; if (!K.said && K.t > 1.6) { K.said = 1; K.used = this.time; this._bSay(m, tp, B.say); }
+      if (!(m.openT > 0) && this.time - K.used > 28) { K.used = this.time; this._bSay(m, tp, B.help, true); }
+      if (m.openT > 0) { m.openT -= dt; if (m.openT <= 0) { m.openT = 0; K.used = this.time; if (this['_bkClose_' + m.def.kit]) this['_bkClose_' + m.def.kit](m, tp, K, B); } else return true; }
+      return !!this['_bk_' + m.def.kit](m, tp, dt, K, B, m.hp / m.maxHp);
+    },
+    // 피해 배율. 0 이면 막힘
+    _bossDmg(p, m, dmg) {
+      const B = BOSSK[m.def.kit], kit = m.def.kit, K = m.bk || (m.bk = { t: 0, cd: 4, used: this.time }); if (m.openT > 0) { dmg = Math.round(dmg * m.openK); if (kit === 'everflame' && m.hp - dmg <= 0) { m.openT = 0; this._riteStart(m, p, K, B.rite.n2, (K.fail || 0) + 1); return 0; } return dmg; } const f = this['_bkHit_' + kit], k = f ? f.call(this, p, m, dmg, K, B) : 1;
+      if (k < 0.5 && !(K.blk > this.time)) { K.blk = this.time + 0.9; this._bFx('bk_block', m.x, m.y - 20 - m.def.r, {}); } return k === 1 ? dmg : k <= 0 ? 0 : Math.max(1, Math.round(dmg * k));
+    },
+    _bpDmg(p, q, dmg) { const m = this.monsters.find(o => o.id === q.owner); if (!m || !m.alive) { q.alive = false; q.gone = q.temp = true; return 0; } if (q.lockT > 0) return 0; q.hitBy = p; return q.def.real ? dmg : q.hp; },
+    _bpKill(p, q) { q.alive = false; q.gone = q.temp = true; const m = this.monsters.find(o => o.id === q.owner); if (m && m.alive) { m.target = m.target || p.id; const kit = q.kit || m.def.kit; this['_bkProp_' + kit](p, m, q, m.bk, BOSSK[kit]); } },
+
+    // ── 1. 캘리: 화약통 되받아치기 ──
+    _bk_callie(m, tp, dt, K, B, hr) {
+      const C = B.keg; K.cd -= dt;
+      if (K.cd <= 0) { K.cd = C.cd; const n = hr < 0.5 ? C.n2 : C.n, a0 = Math.random() * TAU; this._bFx('bk_toss', m.x, m.y - 20); for (let i = 0; i < n; i++) { let x = tp.x, y = tp.y; for (let j = 0; j < 12; j++) { const a = a0 + i / n * TAU + j * 0.5, r = rnd(56, 96); x = tp.x + Math.cos(a) * r; y = tp.y + Math.sin(a) * r * 0.8; if (!blockedCircle(this.map, x, y, 12)) break; } this._bProp(m, 'bp_keg', x, y, { fuse: C.fuse + i * 0.5, fmax: C.fuse, fx0: m.x, fy0: m.y }); } }
+      for (const q of this._bProps(m, 'bp_keg')) { q.t0 += dt; q.fuse -= dt; if (q.fuse <= 0) { q.alive = false; q.gone = true; this._bCirc(m, q.x, q.y, C.r, 0.12, 1.1, 'bomb', { shake: 5 }); } else if (q.fuse < 1 && !q.warn) { q.warn = 1; this._iz({ x: q.x, y: q.y, r: C.r, delay: 1.05, dmg: 0, el: 'path', src: m }); } }
+      for (const b of this.bobj) if (b.k === 'keg' && b.own === m.id) { const dx = m.x - b.x, dy = m.y - b.y, dl = Math.hypot(dx, dy) || 1, sp = B.keg.sp; if (b.vx * dx + b.vy * dy > 0) { b.vx += (dx / dl * sp - b.vx) * Math.min(1, dt * 7); b.vy += (dy / dl * sp - b.vy) * Math.min(1, dt * 7); } b.x += b.vx * dt; b.y += b.vy * dt; const hit = dl < m.def.r + 24; if (hit || b.t > 1.1 || solidAt(this.map, b.x, b.y, true)) { b.dead = 1; this._bFx('is_burst', b.x, b.y, { r: C.r, el: 'bomb', shape: 'c' }); this.emit({ t: 'shake', a: 6 }); if (hit) { this._bHurt(m, m.maxHp * C.dmg); this._bOpen(m, C.open, 1.6, '되받아친 화약통이 터졌다! 캘리가 비틀거린다'); } } }
+    },
+    _bkProp_callie(p, m, q, K, B) { let ux = m.x - q.x, uy = m.y - q.y, l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; let ax = q.x - p.x, ay = q.y - p.y; const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al; if (al > 90 || ax * ux + ay * uy > -0.1) { ax = ux; ay = uy; } this._bObj(m, 'keg', q.x, q.y, { vx: ax * B.keg.sp, vy: ay * B.keg.sp }); this._bFx('bk_kick', q.x, q.y - 8, { ang: Math.atan2(ay, ax) }); },
+
+    // ── 2. 깊은 손: 닻줄 셋을 끊는다 ──
+    _bk_deephand(m, tp, dt, K, B, hr) {
+      if (K.back == null) K.back = 0.6; const L = this._bProps(m, 'bp_chain');
+      if (K.back > 0) { K.back -= dt; if (K.back <= 0) { const a0 = rnd(-0.5, 0.5); for (let i = 0; i < B.chain.n; i++) { const s = this._bSpot(m, a0 + 0.5 + i / B.chain.n * TAU, 0.7, 16), q = this._bProp(m, 'bp_chain', s.x, s.y); q.hp = q.maxHp = Math.round(m.maxHp * B.chain.hp * B.chain.n / 3); this._bFx('bk_chain', s.x, s.y); } } K.left = 3; return; }
+      K.left = L.length; void hr; void tp;
+    },
+    _bkHit_deephand(p, m, d, K, B) { return B.guard; },
+    _bkProp_deephand(p, m, q, K, B) { const n = this._bProps(m, 'bp_chain').length; K.left = n; this._bFx('bk_snap', q.x, q.y - 12, { x2: m.x, y2: m.y }); this.emit({ t: 'shake', a: 4 }); K.used = this.time; if (n) return this._bSay(m, p, `닻줄이 끊어졌다! 남은 닻줄 ${n}개`); this._bOpen(m, B.open, B.mul, '손이 힘을 잃고 쓰러졌다! 지금이다!'); },
+    _bkClose_deephand(m, tp, K, B) { K.back = B.chain.back; this._bSay(m, tp, '손이 다시 바닥을 움켜쥔다'); },
+
+    // ── 3. 전갈왕: 땅속 추격을 바위로 유인 ──
+    _bk_scorpking(m, tp, dt, K, B, hr) {
+      const H = B.hunt; let R = this.bobj.filter(b => b.k === 'rock' && b.own === m.id && !b.dead);
+      if (R.length < 2 && !K.h) { const a0 = Math.random() * TAU, n = H.rock - R.length; for (let i = 0; i < n; i++) { const s = this._bFar(m, a0 + i / n * TAU, 0.66); this._bObj(m, 'rock', s.x, s.y, { v: i % 3 }); this._bFx('bk_rockup', s.x, s.y); } }
+      if (!K.h) { K.cd -= dt; if (K.cd > 0 || m.windup > 0 || m.lungeT > 0) return; K.h = { t: H.t, x: m.x, y: m.y }; this._bFx('is_vanish', m.x, m.y, { el: 'sand' }); this._bSay(m, tp, '전갈왕이 모래 밑으로 숨었다!'); }
+      const h = K.h; h.t -= dt; m.hideT = 0.2; m.windup = 0; const dx = tp.x - h.x, dy = tp.y - h.y, l = Math.hypot(dx, dy) || 1, sp = H.sp * (hr < 0.5 ? 1.18 : 1); h.vx = (h.vx || 0) + (dx / l * sp - (h.vx || 0)) * Math.min(1, dt * 2.6); h.vy = (h.vy || 0) + (dy / l * sp - (h.vy || 0)) * Math.min(1, dt * 2.6);   // 크게 돌아서 유인할 틈이 있다
+      if (!blockedCircle(this.map, h.x + h.vx * dt, h.y + h.vy * dt, 10)) { h.x += h.vx * dt; h.y += h.vy * dt; } m.x = h.x; m.y = h.y;
+      const r = h.t < H.t - 0.7 && R.find(b => Math.hypot(b.x - h.x, b.y - h.y) < 25); if (r) { r.dead = 1; K.h = null; K.cd = H.cd; m.hideT = 0; this._bFx('bk_rockhit', r.x, r.y); this.emit({ t: 'shake', a: 8 }); this._bHurt(m, m.maxHp * 0.02); return this._bOpen(m, B.open, B.mul, '바위를 들이받고 뒤집혔다! 배가 드러났다!'), true; }
+      if (l < 20 && h.t < H.t - 1.4 || h.t <= 0) { this._bCirc(m, h.x, h.y, 54, 0.55, 1.15, 'sand', { shake: 6 }); K.h = null; K.cd = H.cd * (hr < 0.5 ? 0.75 : 1); m.hideT = 0.55; } return true;
+    },
+    _bkHit_scorpking(p, m, d, K) { return K.h ? 0 : 1; },
+
+    // ── 4. 카심: 어제의 나 ──
+    _bk_kasim(m, tp, dt, K, B, hr) { return this._echo(m, tp, dt, K, B, hr); },
+    _echo(m, tp, dt, K, B, hr) {
+      const E = BOSSK.kasim.echo, D = hr < 0.5 ? E.delay2 : E.delay; if (K.ecd == null) K.ecd = 2; if (K.ecd > 0) { K.ecd -= dt; if (K.ecd <= 0) { K.hist = []; K.e = { t: -D }; } return; }
+      const e = K.e, H = K.hist; if (!e) return; e.t += dt; H.push([tp.x, tp.y, tp.dir, tp.moving, !!tp.action, this.time]); while (H.length > 1 && H[1][5] <= this.time - D) H.shift(); if (e.t < 0) return;
+      const h = H[0], was = e.gold; e.x = h[0]; e.y = h[1]; e.dir = h[2]; e.mv = h[3]; e.gold = e.t > E.ripe; if (e.gold && !was) { this._bFx('bk_gold', e.x, e.y - 16); this._bFlee(m, e, tp); }
+      if (h[4] && !e.act) this._bFx('bk_echocut', e.x, e.y - 16, { dir: e.dir }); e.act = h[4];
+      const near = Math.hypot(e.x - tp.x, e.y - tp.y) < (h[4] ? E.r + 16 : E.r); if (near && e.t > 0.8 && !(e.hit > this.time)) { e.hit = this.time + 1; this._bDmg(m, tp, 0.7); }
+      if (e.gold && Math.hypot(e.x - m.x, e.y - m.y) < 40 + m.def.r) { this._bFx('bk_gold', e.x, e.y - 16); K.e = null; K.ecd = E.cd; this._bOpen(m, B.open, B.mul, m.def.kit === 'kasim' ? '「사미르…?」 왕이 어제의 그림자 앞에서 멈칫한다!' : '어제의 내가 그를 붙잡았다!'); if (K.word) K.word.win = 1; return true; }
+    },
+
+    _bFlee(m, e, tp) { let b = null, bd = 0; for (let i = 0; i < 12; i++) { const s = this._bSpot(m, i / 12 * TAU, 0.72, m.def.r * 0.7), d = Math.hypot(s.x - e.x, s.y - e.y); if (d > bd) { bd = d; b = s; } } if (!b) return; const el = m.def.isle === 2 ? 'sand' : 'page'; m.windup = 0; m.act = null; this._bFx('is_vanish', m.x, m.y, { el }); m.x = b.x; m.y = b.y; this._bFx('is_vanish', m.x, m.y, { el }); this._bSay(m, tp, '금빛으로 물든 「어제의 나」를 보고 뒤로 물러선다!'); },
+
+    // ── 5. 하얀 어금니: 눈보라를 바위 뒤에서 ──
+    _bk_frostbear(m, tp, dt, K, B) {
+      const C = B.breath; let R = this.bobj.filter(b => b.k === 'icerock' && b.own === m.id && !b.dead);
+      if (R.length < 2 && !K.b) { const a0 = Math.random() * TAU, n = 4 - R.length; for (let i = 0; i < n; i++) { const s = this._bFar(m, a0 + i / n * TAU, 0.6); this._bObj(m, 'icerock', s.x, s.y, { v: i % 2 }); this._bFx('bk_rockup', s.x, s.y, { ice: 1 }); } R = this.bobj.filter(b => b.k === 'icerock' && b.own === m.id && !b.dead); }
+      if (!K.b) { K.cd -= dt; if (K.cd > 0 || m.windup > 0 || m.lungeT > 0) return; K.b = { t: 0, n: 0 }; this._bFx('bk_inhale', m.x, m.y - 26, { dur: C.wind }); this._bSay(m, tp, '눈보라가 온다! 얼음 바위 뒤로!', true); }
+      const b = K.b; b.t += dt; const S = R.find(r => { const [d, k] = segD(r.x, r.y, m.x, m.y, tp.x, tp.y); return d < 24 && k > 0.12 && k < 0.98; }); b.safe = !!S; b.rock = S;
+      if (b.t > C.wind) { b.blow = 1; if (b.t > C.wind + b.n * 0.5) { b.n++; this.emit({ t: 'shake', a: 4 }); this._bFx('bk_blow', m.x, m.y - 20, { ang: Math.atan2(tp.y - m.y, tp.x - m.x) }); if (S) S.used = 1; else { b.out = 1; if (this._bDmg(m, tp, C.dmg)) tp.slowT = Math.max(tp.slowT || 0, 1.5); } } }
+      if (b.t > C.wind + C.t) { for (const r of R) if (r.used) { r.dead = 1; this._bFx('bk_rockhit', r.x, r.y, { ice: 1 }); } K.b = null; K.cd = C.cd; this._bOpen(m, b.out ? 1.6 : B.open, B.mul, b.out ? '' : '숨을 다 뿜고 헐떡인다! 지금이다!'); } return true;
+    },
+
+    // ── 6. 겨울 어미: 추위와 모닥불 ──
+    _bk_wintermother(m, tp, dt, K, B, hr) {
+      if (!K.fires) { K.fires = [0, 1, 2].map(i => { const s = this._bSpot(m, Math.PI / 2 + i / 3 * TAU, 0.62, 14); return this._bObj(m, 'camp', s.x, s.y, { lit: 1 }); }); K.scd = B.snuff.cd; }
+      this._chill(m, tp, dt, K, hr); K.scd -= dt;
+      if (K.scd <= 0) { const F = K.fires.filter(f => f.lit && !f.aim).sort((a, b) => Math.hypot(a.x - tp.x, a.y - tp.y) - Math.hypot(b.x - tp.x, b.y - tp.y)); K.scd = B.snuff.cd; if (F.length > 1) { const f = F[0]; f.aim = 1; this._bSay(m, tp, '겨울 어미가 모닥불을 끄려 한다! 다른 불로!'); this._bCirc(m, f.x, f.y, 46, 1.5, 0.9, 'snow', { slow: 1.5, shake: 4 }); this._later(1.5, () => { f.aim = 0; f.lit = 0; f.off = B.snuff.off; }); } }
+    },
+    _chill(m, tp, dt, K, hr) {
+      const C = BOSSK.wintermother.cold, F = this.bobj.filter(b => b.k === 'camp' && b.own === m.id); let near = false; for (const f of F) { if (!f.lit) { f.off -= dt; if (f.off <= 0) { f.lit = 1; this._bFx('bk_relit', f.x, f.y - 8); } continue; } if (Math.hypot(f.x - tp.x, (f.y - tp.y) * 1.2) < C.r) near = true; }
+      K.cold = Math.max(0, Math.min(100, (K.cold || 0) + (near ? -C.down : hr < 0.5 ? C.up2 : C.up) * dt)); tp.coldV = K.cold; tp.coldT = 0.3; K.near = near; if (near) K.used = this.time;
+      if (K.cold >= 100) { K.cold = 45; this._bFx('bk_frozen', tp.x, tp.y - 16); tp.slowT = Math.max(tp.slowT || 0, 2.4); this._bDmg(m, tp, C.hit); this._bSay(m, tp, '몸이 얼어붙었다! 모닥불로 가야 한다', true); }
+    },
+    _bkHit_wintermother(p, m, d, K) { const c = K.cold || 0; return c < 35 ? 1.3 : c < 70 ? 1 : 0.55; },
+
+    // ── 7. 용광로 골렘: 끝까지 달군다 ──
+    _bk_furnace(m, tp, dt, K, B) {
+      const H = B.heat; K.heat = K.heat || 0;
+      if (m.hotT > 0) { K.wasHot = 1; K.used = this.time; return; }
+      if (K.wasHot) { K.wasHot = 0; K.heat = 0; m.restT = 1.8; this._bFx('bk_steam', m.x, m.y - 30); this._bSay(m, tp, '치익— 골렘이 식으며 다시 굳는다'); }
+      K.hold = Math.max(0, (K.hold || 0) - dt); if (!K.hold) K.heat = Math.max(0, K.heat - H.cool * dt);
+      if (K.heat > 45) { for (let i = 0; i < m.pcd?.length; i++) m.pcd[i] -= dt * 0.35; K.drip = (K.drip || 0) - dt; if (K.drip <= 0) { K.drip = 0.9; this._bObj(m, 'lava', m.x + rnd(-14, 14), m.y + rnd(-4, 12), { r: 17, life: 5.5 }); } }
+      if (K.heat >= 100) { m.hotT = H.hot; m.windup = 0; m.act = null; this._bFx('bk_melt', m.x, m.y - 34); this._bSay(m, tp, '과열! 몸이 물러졌다. 쏟아지는 불을 피하며 때리자!'); }
+    },
+    _bkHit_furnace(p, m, d, K, B) { if (m.hotT > 0) return B.mul; K.hold = B.heat.hold; K.heat = Math.min(100, (K.heat || 0) + Math.min(22, d / m.maxHp / B.heat.full * 100 * B.cold)); return K.heat > 55 ? B.warm : B.cold; },
+
+    // ── 8. 꺼지지 않는 불: 순서대로 끄는 화로 ──
+    _bk_everflame(m, tp, dt, K, B, hr) { if (!K.rite && !K.did && hr < B.rite.at) { K.did = 1; this._riteStart(m, tp, K, B.rite.n1, 0); } return this._riteTick(m, tp, dt, K, B); },
+    _riteStart(m, tp, K, n, last) {
+      const T = BOSSK.everflame.rite, ord = [...Array(n)].map((_, i) => i + 1).sort(() => Math.random() - 0.5), a0 = Math.random() * TAU; m.windup = m.lungeT = 0; m.act = null; m.hideT = 0; this.iproj = []; for (const z of this.izones) if (z.src === m) z.dead = true;
+      K.rite = { n, last, at: 1, t: T.t }; K.used = this.time; const c = this._bSpot(m, 0, 0, 12); m.x = c.x; m.y = c.y; for (let i = 0; i < n; i++) { const s = this._bSpot(m, a0 + i / n * TAU, 0.58, 16); this._bProp(m, 'bp_brazier', s.x, s.y, { ord: ord[i], kit: 'everflame', lockT: 0.5 }); this._bFx('bk_brazier', s.x, s.y); }
+      this._bFx('bk_split', m.x, m.y - 30, {}); this._bSay(m, tp, last ? '불이 화로 네 개로 흩어졌다! 점 개수대로 차례로 꺼라!' : `불꽃이 화로 ${n}개에 옮겨붙었다! 점이 하나인 것부터 차례로!`, true);
+    },
+    _riteTick(m, tp, dt, K, B) {
+      const R = K.rite; if (!R) return false; R.t -= dt; m.restT = 0; m.flash = 0; for (const q of this._bProps(m, 'bp_brazier')) if (q.lockT > 0) q.lockT -= dt;
+      R.sh = (R.sh || 1.6) - dt; if (R.sh <= 0) { R.sh = 1.5; this._bCirc(m, tp.x, tp.y, 26, 0.85, 0.7, 'fire'); }   // 끄러 다니는 동안에도 불똥이 떨어진다
+      if (R.t <= 0) { this._bClear(m, 'bp_brazier'); K.rite = null; const T = BOSSK.everflame.rite; if (R.last) { const k = T.last[Math.min(T.last.length - 1, R.last - 1)]; K.fail = (K.fail || 0) + 1; m.hp = Math.round(m.maxHp * k); this.emit({ t: 'isle', k: 'revive', id: m.id, x: m.x, y: m.y }); } else { m.hp = Math.min(m.maxHp, Math.round(m.hp + m.maxHp * (m.def.kit === 'tearer' ? 0.05 : T.back))); this._bFx('bk_split', m.x, m.y - 30, { back: 1 }); this._bSay(m, tp, '화로가 꺼지지 않았다. 불꽃이 되살아난다…', true); } return false; }
+      return true;
+    },
+    _bkProp_everflame(p, m, q, K) {
+      const R = K.rite; if (!R) return; if (q.ord !== R.at) { this._bSay(m, p, '순서가 아니다! 불길이 되살아난다', true); this._bCirc(m, q.x, q.y, 52, 0.6, 0.9, 'fire', { shake: 4 }); const L = this._bProps(m, 'bp_brazier'), have = L.map(o => o.ord); this._bProp(m, 'bp_brazier', q.x, q.y, { ord: q.ord, kit: 'everflame', lockT: 0.8 }); for (const s of R.out || []) if (!have.includes(s.ord)) this._bProp(m, 'bp_brazier', s.x, s.y, { ord: s.ord, kit: 'everflame', lockT: 0.8 }); R.out = []; R.at = 1; return; }
+      R.at++; (R.out = R.out || []).push({ x: q.x, y: q.y, ord: q.ord }); this._bFx('bk_out', q.x, q.y - 14, { n: q.ord }); if (R.at <= R.n) return; K.rite = null; const B = BOSSK[m.def.kit];
+      if (R.last && m.def.kit === 'everflame') { this._bSay(m, p, '마지막 불씨가 꺼졌다. 이제, 정말로 끝이다.'); K.end = 1; m.hp = 1; m.openT = 0; return this._killMon(p, m); }
+      if (K.word) K.word.win = 1; this._bOpen(m, m.def.kit === 'everflame' ? 6 : B.open, 1.6, '불씨가 모두 꺼졌다! 불꽃이 작아진다!');
+    },
+    _bkHit_everflame(p, m, d, K, B) { if (K.rite) return 0; if (m.hp - d <= 0) { this._riteStart(m, p, K, B.rite.n2, (K.fail || 0) + 1); return 0; } return 1; },
+
+    // ── 9. 꿈먹는 맥: 단꿈과 악몽 ──
+    _bk_dreamtapir(m, tp, dt, K, B) {
+      const E = B.eat; if (!K.e) { K.cd -= dt; if (K.cd > 0 || m.windup > 0 || m.lungeT > 0) return; K.e = { t: 0, g: 0, b: 0 }; m.pullT = E.t; m.pullR = 170; const n = E.gold + E.bad, a0 = Math.random() * TAU; for (let i = 0; i < n; i++) { const s = this._bSpot(m, a0 + i / n * TAU, 0.86, 10), q = this._bProp(m, i % 2 ? 'bp_dreamb' : 'bp_dreamg', s.x, s.y); q.wait = 1.0 + (i % 3) * 0.5; } this._bFx('bk_inhale', m.x, m.y - 20, { dur: 1, dream: 1 }); this._bSay(m, tp, '맥이 꿈을 들이마신다! 금빛 단꿈을 터뜨리자!'); }
+      const e = K.e; e.t += dt; const L = [...this._bProps(m, 'bp_dreamg'), ...this._bProps(m, 'bp_dreamb')];
+      for (const q of L) { q.wait -= dt; const dx = m.x - q.x, dy = m.y - q.y, l = Math.hypot(dx, dy) || 1; if (q.wait > 0) continue; const sp = Math.max(48, l / Math.max(0.3, E.t - e.t)); q.x += dx / l * sp * dt; q.y += dy / l * sp * dt; if (l < m.def.r + 6) { q.alive = false; q.gone = true; if (q.type === 'bp_dreamg') { e.g++; m.hp = Math.min(m.maxHp, Math.round(m.hp + m.maxHp * E.heal)); this._bFx('bk_gulp', m.x, m.y - 24, { good: 1 }); } else { e.b++; this._bFx('bk_gulp', m.x, m.y - 24, {}); } } }
+      if (e.t > E.t + 0.3 || e.t > 1 && !L.length) { this._bClear(m); m.pullT = 0; K.e = null; K.cd = E.cd; if (e.b >= E.need && !e.g) return this._bOpen(m, B.open, B.mul, '악몽만 삼킨 맥이 배탈이 났다! 지금이다!'), true; this._bCirc(m, m.x, m.y, 92, 0.7, 1.15, 'moon', { shake: 7 }); if (e.g) this._bSay(m, tp, `단꿈을 ${e.g}개 삼키고 기운을 차렸다`, true); m.restT = 1.0; } return true;
+    },
+    _bkProp_dreamtapir(p, m, q) { this._bFx('bk_pop', q.x, q.y - 14, { good: q.type === 'bp_dreamg' }); if (q.type === 'bp_dreamb') { this._bSay(m, p, '악몽이 터졌다!', true); for (let i = 0; i < 6; i++) this._ip(q, i / 6 * TAU, 110, { el: 'moon', dmg: Math.round(m.def.atk * 0.5), src: m, life: 1.5 }); } },
+
+    // ── 10. 파비안: 꿈과 현실 ──
+    _bk_nightmoth(m, tp, dt, K, B, hr) {
+      if (!K.dream && !(K.awake > 0)) this._dreamStart(m, tp, K, B, hr); if (K.awake > 0) { K.awake -= dt; if (K.awake <= 0) { m.def = Object.assign({}, m.def, { pat: B.pat, keep: 0, fly: true }); m.pcd = null; } } this._dreamTick(m, dt, K);
+    },
+    _dreamStart(m, tp, K, B, hr) { K.dream = 1; const C = BOSSK.nightmoth.bell, n = hr < 0.5 && m.def.kit === 'nightmoth' ? C.n2 : C.n, a0 = Math.random() * TAU, real = Math.floor(Math.random() * n); for (let i = 0; i < n; i++) { const s = this._bSpot(m, a0 + i / n * TAU, 0.6, 16); this._bProp(m, 'bp_bell', s.x, s.y, { real: i === real, kit: 'nightmoth', ring: 0.8 + i * 0.3, lockT: 0.6 }); } this._bFx('bk_dream', m.x, m.y - 20, { on: 1 }); if (K.nd) this._bSay(m, tp, '다시 꿈속으로 끌려 들어간다…'); K.nd = 1; },
+    _dreamTick(m, dt, K) { if (!K.dream) return; for (const q of this._bProps(m, 'bp_bell')) { q.lockT = Math.max(0, (q.lockT || 0) - dt); q.t0 += dt; if (!q.real) continue; q.ring -= dt; if (q.ring <= 0) { q.ring = 1.9; this._bFx('bk_ripple', q.x, q.y - 12); } } },
+    _bkProp_nightmoth(p, m, q, K) {
+      if (!q.real) { this._bFx('bk_pop', q.x, q.y - 14, {}); this._bSay(m, p, '가짜 종이다! 악몽이 덮쳐 온다', true); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; this._bCirc(m, q.x + Math.cos(a) * 40, q.y + Math.sin(a) * 30, 28, 0.7 + i * 0.08, 0.8, 'moon'); } return; }
+      this._bClear(m, 'bp_bell'); K.dream = 0; this._bFx('bk_dream', q.x, q.y - 16, { on: 0 }); this.iproj = []; this.monsters.forEach(o => { if (o.def.clone) { o.alive = false; o.gone = o.temp = true; } }); if (K.word) { K.word.win = 1; return this._bOpen(m, BOSSK[m.def.kit].open, BOSSK[m.def.kit].mul, '꿈에서 깼다!'); }
+      const B = BOSSK.nightmoth; K.awake = B.awake; K.used = this.time; m.def = Object.assign({}, m.def, { pat: B.day, keep: 0 }); m.pcd = null; this._bSay(m, p, '댕—! 꿈에서 깼다! 날개가 바닥에 끌린다. 지금이다!');
+    },
+    _bkHit_nightmoth(p, m, d, K, B) { return K.dream ? B.dream : B.mul; },
+
+    // ── 11. 백지 기사: 참는 결투 ──
+    _bk_blankknight(m, tp, dt, K, B, hr) {
+      const S = B.stance; if (K.s) { const s = K.s; s.t -= dt; m.windup = 0; m.dirv = [tp.x - m.x, tp.y - m.y]; if (s.hit) { K.s = null; K.cd = S.cd * 0.7; return true; } if (s.t <= 0) { K.s = null; if (hr < 0.5 && !s.two && Math.random() < 0.6) { K.s = { t: S.t * 0.8, two: 1, max: S.t * 0.8 }; this._bFx('bk_stance', m.x, m.y - 20, { dur: S.t * 0.8 }); return true; } K.cd = S.cd; this._bOpen(m, B.open, B.mul, '베낄 것이 없어 자세가 무너졌다! 지금이다!'); } return true; }
+      K.cd -= dt; if (K.cd > 0 || m.windup > 0 || m.lungeT > 0 || Math.hypot(tp.x - m.x, tp.y - m.y) > 190) return; K.s = { t: S.t, max: S.t }; this._bFx('bk_stance', m.x, m.y - 20, { dur: S.t }); this._bSay(m, tp, '백지 기사가 칼을 세운다…'); return true;
+    },
+    _bkHit_blankknight(p, m, d, K) {
+      if (!K.s) return 1; if (!K.s.hit) { K.s.hit = 1; K.used = this.time - 20; this._bFx('bk_copy', m.x, m.y - 20); this._bSay(m, p, '내 공격을 베꼈다!', true); const v = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[p.dir] || [0, 1]; for (const s of [-1, 1]) { const x = p.x + v[0] * s * 58, y = p.y + v[1] * s * 48; if (blockedCircle(this.map, x, y, 9)) continue; m.x = x; m.y = y; break; } this._bFx('is_vanish', m.x, m.y, { el: 'page' }); const a = Math.atan2(p.y - m.y, p.x - m.x); for (let i = 0; i < 2; i++) { const q = a + (i ? 0.9 : 0); this._later(i * 0.32, () => { if (m.alive) this._bLine(m, m.x, m.y, m.x + Math.cos(q) * 150, m.y + Math.sin(q) * 150, 17, 0.5, 1.15, 'stab'); }); } } return 0;
+    },
+
+    // ── 12. 찢는 자: 스킬을 찢고, 다섯 단어를 차례로 불러낸다 ──
+    _bk_tearer(m, tp, dt, K, B, hr) {
+      const T = B.tear; for (const b of this.bobj) if (b.k === 'scrap' && !b.dead) { if (!tp.torn || tp.torn.id !== b.id) b.dead = 1; else if (b.t > 0.6 && Math.hypot(b.x - tp.x, b.y - tp.y) < 24) { b.dead = 1; tp.torn = null; K.used = this.time; this._bFx('bk_mend', tp.x, tp.y - 20); this._bSay(m, tp, `「${b.name}」을 되찾았다!`); } }
+      const w = K.word; if (w) return this._wordTick(m, tp, dt, K, B, hr);
+      K.wi = K.wi || 0; if (K.wi < B.words.length && hr < B.words[K.wi][0] && !(m.windup > 0)) return this._wordStart(m, tp, K, B, B.words[K.wi++][1]), true;
+      K.cd -= dt; if (K.cd > 0 || tp.torn) return; K.cd = T.cd; this._bSay(m, tp, '바닥의 가위 자국을 피하자!', true);
+      for (let i = 0; i < T.n; i++) this._later(i * 0.55, () => { if (!m.alive || tp.dead || this.map.id !== K.map && K.map) return; const z = this._bCirc(m, tp.x + (tp.vx || 0) * 0.2, tp.y + (tp.vy || 0) * 0.2, 34, 0.85, 0.7, 'cut'); this._later(0.86, () => { if (z.dead || tp.torn || tp.dead || tp.iframes > 0.61 || Math.hypot(tp.x - z.x, (tp.y - z.y) / z.ry) > z.r + 3 || tp.roll) return; this._tear(m, tp, T); }); });
+    },
+    _tear(m, tp, T) { const L = (tp.data.skillBar || []).map((id, i) => [id, i]).filter(q => q[0] && skillInfo(tp.data, q[0])); if (!L.length) return; const [id, i] = L[Math.floor(Math.random() * L.length)], name = skillInfo(tp.data, id).name, c = this._bCenter(m), a = Math.atan2(c.y - tp.y, c.x - tp.x) + rnd(-0.6, 0.6); let x = tp.x, y = tp.y; for (let r = 130; r > 30; r -= 20) { x = tp.x + Math.cos(a) * r; y = tp.y + Math.sin(a) * r * 0.8; if (!blockedCircle(this.map, x, y, 10)) break; } tp.torn = { id, slot: i + 1, t: T.t }; this._bObj(m, 'scrap', x, y, { id, name, fx: tp.x, fy: tp.y }); this._bFx('bk_tear', tp.x, tp.y - 20, { x2: x, y2: y }); this._bSay(m, tp, `${i + 1}번 「${name}」이 찢겼다! 떨어진 쪽지를 줍자`, true); },
+    _wordStart(m, tp, K, B, w) { K.word = { w, t: B.wordT }; K.used = this.time; m.windup = 0; m.act = null; this._bFx('bk_word', m.x, m.y - 40, { w: BOSS_WORD[w][0] }); this._bSay(m, tp, `「${BOSS_WORD[w][0]}」 — ${BOSS_WORD[w][1]}`, true); if (w === 'yest') { K.ecd = 0.05; } if (w === 'spr') { const s = this._bSpot(m, Math.random() * TAU, 0.5, 14); this._bObj(m, 'camp', s.x, s.y, { lit: 1 }); K.cold = 20; } if (w === 'end') { this._riteStart(m, tp, K, 3, 0); K.rite.t = B.wordT; } if (w === 'wake') { K.nd = 0; this._dreamStart(m, tp, K, B, 1); } },
+    _wordTick(m, tp, dt, K, B, hr) {
+      const w = K.word; w.t -= dt; let hold = false; if (w.w === 'yest') { if (K.e) K.e.t = Math.max(K.e.t, -1.4); hold = this._echo(m, tp, dt, K, B, 0.3); if (K.e && K.e.t > 3.2) K.e.t = Math.max(K.e.t, BOSSK.kasim.echo.ripe); } else if (w.w === 'spr') this._chill(m, tp, dt * 1.6, K, 0.3); else if (w.w === 'end') hold = this._riteTick(m, tp, dt, K, B); else if (w.w === 'wake') this._dreamTick(m, dt, K);
+      const done = w.win || w.t <= 0; if (done) { const won = w.win || w.w === 'ret' || w.w === 'spr'; K.word = null; K.dream = 0; K.e = null; K.ecd = 0; K.rite = null; this._bClear(m); for (const b of this.bobj) if (b.k === 'camp') b.dead = 1; if (won && !w.win) this._bOpen(m, B.open, B.mul, `「${BOSS_WORD[w.w][0]}」을 견뎌 냈다! 그가 손을 멈춘다`); } return hold;
+    },
+    _bkHit_tearer(p, m, d, K) { return K.rite ? 0 : K.dream ? 0.2 : 1; },
+  };
+}());
+
+(function patchIsleBoss() {
+  const P = World.prototype, um = P._updMon, id = P._isleDmg, hm = P._hitMon, km = P._killMon, lm = P.loadMap, up = P.update, wi = P._isleWind, st = P._isleStrike, us = P._useSlot, u2 = P._updIsle;
+  P.loadMap = function (i) { this.bobj = []; for (const p of this.players ? this.players.values() : []) { p.torn = null; p.coldV = 0; } return lm.call(this, i); };
+  P._updMon = function (m, dt) {
+    if (m.def.bprop) { if (!m.alive) { m.gone = m.temp = true; return; } m.flash = Math.max(0, m.flash - dt); m.hpShow = 0; m.kx = m.ky = 0; const o = this.monsters.find(q => q.id === m.owner); if (!o || !o.alive) { m.alive = false; m.gone = true; } return; }
+    if (m.alive && m.def.kit && !m.def.clone && !(m.stun > 0)) { if (this._bossKit(m, dt)) { m.flash = Math.max(0, m.flash - dt); m.slamShow = Math.max(0, m.slamShow - dt); m.hpShow = Math.max(0, m.hpShow - dt); m.anim += dt * (m.openT > 0 ? 2 : 6); if (m.hideT > 0) m.hideT -= dt; m.kx = m.ky = 0; return; } }
+    return um.call(this, m, dt);
+  };
+  // 보스는 한 대 맞았다고 준비하던 기술을 잊지 않는다
+  P._hitMon = function (p, m, ...r) { const w = m.def.kit && !m.def.clone ? m.windup : 0, kx = m.kx, ky = m.ky, x = hm.call(this, p, m, ...r); if (w > 0 && m.alive && !(m.openT > 0) && !(m.stun > 0) && m.act) { m.windup = w; m.kx = kx; m.ky = ky; } return x; };
+  P._isleDmg = function (p, m, dmg, o) { if (m.def.kit && !m.def.clone) { dmg = this._bossDmg(p, m, dmg); if (dmg <= 0) return 0; } return id.call(this, p, m, dmg, o); };
+  P._killMon = function (p, m) { if (m.def.bprop) return this._bpKill(p, m); if (m.def.kit && !m.def.clone) { for (const q of this.players.values()) { q.torn = null; q.coldV = 0; } this.bobj = []; } return km.call(this, p, m); };
+  P.update = function (dt) { up.call(this, dt); if (this.bobj.length) { for (const b of this.bobj) { b.t += dt; if (b.life && b.t > b.life) b.dead = 1; if (b.k === 'lava' || b.k === 'quick') for (const p of this.players.values()) if (!p.dead && b.t > 0.7 && Math.hypot(p.x - b.x, (p.y - b.y) * 1.35) < b.r) { if (b.k === 'quick') { p.slowT = Math.max(p.slowT || 0, 0.15); const l = Math.hypot(b.x - p.x, b.y - p.y) || 1; if (l > 6 && !p.roll) this._moveEnt(p, (b.x - p.x) / l * 26 * dt, (b.y - p.y) / l * 26 * dt, 6); } else if (!(b.hit > this.time)) { b.hit = this.time + 0.8; const m = this.monsters.find(q => q.id === b.own); if (m) this._bDmg(m, p, 0.45); } } } this.bobj = this.bobj.filter(b => !b.dead && this.monsters.some(m => m.id === b.own && m.alive)); }
+    for (const p of this.players.values()) { if (p.torn && (p.torn.t -= dt) <= 0) p.torn = null; if (p.coldT > 0 && (p.coldT -= dt) <= 0) p.coldV = 0; } };
+  P._useSlot = function (p, a) { if (p.torn && (p.data.skillBar || [])[a.slot - 1] === p.torn.id) return this.emit({ t: 'msg', text: `찢긴 스킬이다. 떨어진 쪽지를 줍자 (${Math.ceil(p.torn.t)}초)`, pid: p.id, warn: true }); return us.call(this, p, a); };
+  // 새 보통 공격들
+  P._isleWind = function (m, tp, k, o, ux, uy, fs, l) {
+    if (!['handslap', 'quicksand', 'icerow', 'lure', 'page'].includes(k)) return wi.call(this, m, tp, k, o, ux, uy, fs, l); m.windup = m.windMax = (k === 'handslap' ? 0.85 : 0.45) * fs; m.strikeDir = [ux, uy]; m.dirv = [ux, uy]; m.act = { k, o, ux, uy };
+    if (k === 'handslap') for (let i = -1; i <= 1; i++) { const a = Math.atan2(uy, ux) + i * 0.34; this._bLine(m, m.x, m.y, m.x + Math.cos(a) * 330, m.y + Math.sin(a) * 330, 15, m.windup + 0.05, 1.05, 'tentacle', { shake: 4 }); }   // 손가락 셋으로 내려친다
+  };
+  P._isleStrike = function (m, tp) {
+    const A = m.act; if (!A || !tp || !['handslap', 'quicksand', 'icerow', 'lure', 'page'].includes(A.k)) return st.call(this, m, tp); m.act = null; m.slamShow = 0.3; const { k, o } = A, base = Math.atan2(tp.y - m.y, tp.x - m.x), T = 6.2832;
+    if (k === 'quicksand') for (let i = 0; i < o.n; i++) { const a = Math.random() * T, r = i ? 90 : 26; this._bObj(m, 'quick', tp.x + Math.cos(a) * r, tp.y + Math.sin(a) * r * 0.7, { r: 44, life: 8 }); }
+    if (k === 'icerow') for (const s of o.three ? [-0.42, 0, 0.42] : [0]) for (let i = 1; i <= 9; i++) this._bCirc(m, m.x + Math.cos(base + s) * i * 34, m.y + Math.sin(base + s) * i * 34, 19, 0.45 + i * 0.075, 0.85, 'icicle');   // 바닥에서 고드름이 줄지어 솟는다
+    if (k === 'lure') for (let i = 0; i < 3; i++) this._ip(m, base + (i - 1) * 0.7, 78, { el: 'moon', life: 5, home: 1.5, r: 10, tgt: tp.id });   // 느리게 따라오는 불빛 나방
+    if (k === 'page') { const ret = m.bk && m.bk.word && m.bk.word.w === 'ret'; for (let i = 0; i < (ret ? 5 : 3); i++) this._ip(m, base + (i - (ret ? 2 : 1)) * 0.3, ret ? 230 : 210, { el: 'page', life: ret ? 2.8 : 2, ret: ret ? 1 : 0, ghost: ret ? 1 : 0 }); }
+  };
+  P._updIsle = function (dt) { for (const b of this.iproj) { if (b.home) { const p = this.players.get(b.tgt); if (p) { const a = Math.atan2(b.vy, b.vx), q = Math.atan2(p.y - 14 - b.y, p.x - b.x), d = Math.atan2(Math.sin(q - a), Math.cos(q - a)), n = a + Math.max(-b.home * dt, Math.min(b.home * dt, d)), s = Math.hypot(b.vx, b.vy); b.vx = Math.cos(n) * s; b.vy = Math.sin(n) * s; } } if (b.ret === 1 && b.age > 1.1) { b.ret = 2; b.vx *= -1.1; b.vy *= -1.1; this.emit({ t: 'fx', kind: 'is_pop', x: b.x, y: b.y, el: 'page' }); } } return u2.call(this, dt); };
+  for (const k in BOSSK) MON[k].onDmg = '_isleDmg';
 })();
 
 // 군도 스킬의 동작 (수치는 data/isle_skills.js). 이펙트는 fx 이벤트 'sk_이름' 으로만 알린다
@@ -17322,6 +17579,103 @@ Object.assign(SFX, {
     case 'sk_plumehit': S('hitArrow'); X.slash(x + (e.i % 5 - 2) * 9, y - (e.i % 3) * 6, e.tx, e.ty, e.i % 2 ? 'holy' : 'steel', { w: 4, life: 0.26 }); X.glint(e.tx, e.ty, 'holy', { size: 9, delay: 0.14 }); X.feather(e.tx, e.ty, 'holy', { delay: 0.16 }); return;
   }
   return fk(e);
+}; }
+
+// 군도 보스 규칙의 그림: 물건 · 약점 표시 · 추위 · 꿈 · 찢긴 스킬 칸.  모두 도트 격자, 화면을 떠다니는 장식은 두지 않는다
+Object.assign(EL, { cut: ['red', '#8a1838', '#ffd0dc'] });
+{ const F = (f) => [f], W = k => { const w = whiteOf(MON_SPR[k][0]); MON_SPR[k + '_w'] = [w]; };
+  const bell = pxArt(26, 34, A => { A.rect(2, 2, 22, 3, IR.wood, 3, 1); A.rect(3, 4, 3, 28, IR.wood, 2.6, 1); A.rect(20, 4, 3, 28, IR.wood, 2, 1); A.rect(0, 31, 26, 3, IR.wood, 2, 1); A.poly([[10, 8], [16, 8], [18, 20], [8, 20]], IR.violet, 4, 2); A.rect(7, 19, 12, 3, IR.gold, 4, 1); A.ell(13, 24, 2, 2, IR.gold, 3); A.ell(13, 7, 2, 2, IR.gold, 4); }, '#140e1a');
+  const S = {
+    bp_keg: pxArt(24, 28, A => { A.ell(12, 16, 10, 11, IR.wood, 3, 2.4); A.rect(3, 10, 18, 2, IR.steel, 3); A.rect(3, 20, 18, 2, IR.steel, 2.4); A.ell(12, 6, 7, 2.4, IR.wood, 4); A.poly([[9, 13], [15, 13], [16, 18], [8, 18]], IR.red, 3); A.line(12, 6, 15, 1, 1.4, IR.cream, 3); }, '#140e1a'),
+    bp_chain: pxArt(34, 44, A => { for (let i = 0; i < 4; i++) { A.ell(17, 5 + i * 6, i % 2 ? 2.4 : 4, 4, IR.steel, 3.4); A.px(17, 5 + i * 6, '#0c4650'); } A.rect(15, 24, 4, 14, IR.steel, 3, 1); A.rect(10, 26, 14, 3, IR.steel, 3.6, 1); A.curve([[5, 32], [8, 41], [17, 42]], 4, 3, IR.steel, 2.8); A.curve([[29, 32], [26, 41], [17, 42]], 4, 3, IR.steel, 2.2); A.poly([[1, 34], [6, 28], [9, 35]], IR.steel, 4); A.poly([[33, 34], [28, 28], [25, 35]], IR.steel, 3); A.ell(13, 38, 3, 2, IR.teal, 3); }, '#140e1a'),
+    bp_brazier: pxArt(32, 34, A => { A.line(8, 18, 5, 33, 2.4, IR.steel, 2); A.line(24, 18, 27, 33, 2.4, IR.steel, 1.6); A.line(16, 18, 16, 31, 2.4, IR.steel, 2.4); A.poly([[2, 12], [30, 12], [24, 22], [8, 22]], IR.steel, 3, 2); A.ell(16, 12, 14, 4, IR.lava, 4); A.ell(16, 12, 9, 2.4, IR.lava, 5); }, '#140e1a'),
+    bp_dreamg: pxArt(26, 26, A => { A.ell(13, 13, 11, 11, IR.gold, 3.4, 2.4); A.ell(13, 14, 7, 7, IR.gold, 4.8, 1); A.poly([[13, 6], [15, 11], [20, 12], [16, 15], [17, 20], [13, 17], [9, 20], [10, 15], [6, 12], [11, 11]], IR.cream, 5, 0.6); A.ell(8, 7, 2, 2, IR.cream, 5, 0.2); }, '#4a2406'),
+    bp_dreamb: pxArt(26, 26, A => { A.ell(13, 13, 11, 11, IR.violet, 1.8, 2.4); A.ell(13, 14, 7, 7, IR.navy, 1.4, 1); A.poly([[7, 10], [12, 13], [8, 15]], IR.red, 5, 0.4); A.poly([[19, 10], [14, 13], [18, 15]], IR.red, 5, 0.4); A.line(8, 19, 18, 19, 1.4, IR.red, 4); A.ell(8, 6, 2, 1.6, IR.violet, 4, 0.2); }, '#0c0618'),
+    bp_bell: bell };
+  const O = { rock: [0, 1, 2].map(v => pxArt(40, 38, A => { A.ell(20, 23, 17, 13 + v, IR.red, 2.2, 2.4, { n: 3, na: 0.8 }); A.poly([[6, 22], [13 + v * 2, 4], [24, 2 + v * 2], [34, 18], [30, 30]], IR.red, 3, 2.2); A.line(15, 9, 20, 24, 1.2, IR.red, 1); A.line(20, 24, 27, 28, 1.2, IR.red, 1); A.ell(20, 35, 17, 2.6, IR.sand, 3); }, '#1c0c08')),
+    icerock: [0, 1].map(v => pxArt(46, 52, A => { A.poly([[5, 48], [9, 22], [17 + v * 3, 4], [27, 1 + v * 3], [37, 20], [42, 48]], IR.ice, 3, 2.4); A.poly([[17 + v * 3, 4], [27, 1 + v * 3], [24, 30], [14, 46]], IR.ice, 4.6, 1); A.poly([[27, 1 + v * 3], [37, 20], [42, 48], [26, 46]], IR.ice, 2.2, 1); A.ell(23, 48, 20, 3.4, IR.snow, 4); }, '#0c2448')),
+    campoff: pxArt(34, 18, A => { A.line(4, 14, 29, 8, 5, IR.wood, 1.4, 1.4); A.line(5, 8, 30, 14, 5, IR.wood, 1.8, 1.4); for (const [x, y] of [[3, 15], [10, 17], [24, 17], [31, 15]]) A.ell(x, y, 3, 2, IR.stone, 3); }, '#140e1a'),
+    campon: pxArt(34, 18, A => { A.line(4, 14, 29, 8, 5, IR.wood, 2.6, 1.4); A.line(5, 8, 30, 14, 5, IR.wood, 3, 1.4); A.ell(17, 10, 8, 3, IR.lava, 4.4); for (const [x, y] of [[3, 15], [10, 17], [24, 17], [31, 15]]) A.ell(x, y, 3, 2, IR.stone, 4); }, '#140e1a'),
+    scrap: pxArt(18, 20, A => { A.poly([[2, 2], [15, 1], [16, 16], [12, 14], [9, 18], [6, 15], [2, 18]], IR.cream, 4.4, 1); for (const y of [5, 8, 11]) A.line(5, y, 13, y - 0.4, 1, IR.red, 2.4); }, '#4a1238') };
+  G._bobSpr = O; const bs = buildMonsterSprites; buildMonsterSprites = function () { bs(); for (const k in S) { MON_SPR[k] = F(S[k]); W(k); } }; for (const k in S) MON_SPR[k] = F(S[k]);
+  for (const k in S) MON_SPR[k + '_w'] = MON_SPR[k]; }
+
+// 보스 이름 옆에 붙는 상태 (닻줄 수 · 열기 · 꿈 …)
+function bossTag(m, p) {
+  const K = m.bk; if (!m.def.kit || !K) return ''; const T = (t, c) => ` <small class="btag" style="color:${c}">${t}</small>`; if (m.openT > 0) return T(`약점 노출 ${m.openT.toFixed(0)}초`, '#ffe066');
+  switch (m.def.kit) {
+    case 'deephand': return T(K.back > 0 ? '닻줄을 거는 중' : `닻줄 ${K.left}개`, '#8ae0d8'); case 'scorpking': return K.h ? T('땅속에서 추격 중', '#ffc070') : ''; case 'kasim': return K.e && K.e.t > 0 ? T(K.e.gold ? '금빛 그림자' : '어제의 나', '#ffd890') : '';
+    case 'frostbear': return K.b ? T('눈보라', '#a8e0ff') : ''; case 'wintermother': return T(`내 추위 ${Math.round(K.cold || 0)}%`, (K.cold || 0) < 35 ? '#ffb070' : '#8ad8ff'); case 'furnace': return T(m.hotT > 0 ? `과열 ${m.hotT.toFixed(0)}초` : `열기 ${Math.round(K.heat || 0)}%`, '#ff9a4a');
+    case 'everflame': return K.rite ? T(`화로 ${K.rite.at - 1}/${K.rite.n} · ${Math.ceil(K.rite.t)}초`, '#ffb060') : ''; case 'dreamtapir': return K.e ? T(`단꿈 ${K.e.g} · 악몽 ${K.e.b}`, '#e0b8ff') : ''; case 'nightmoth': return T(K.dream ? '꿈속' : `현실 ${Math.ceil(K.awake || 0)}초`, K.dream ? '#c89aff' : '#ffe08a'); case 'blankknight': return K.s ? T('베끼는 자세', '#ffffff') : '';
+    case 'tearer': return K.word ? T(`「${BOSS_WORD[K.word.w][0]}」 ${Math.ceil(K.word.t)}초`, '#ff9ae8') : p && p.torn ? T(`${p.torn.slot}번 스킬이 찢김`, '#ff8aa0') : ''; } return '';
+}
+
+// 화면 위 표시
+{ const st = document.createElement('style'); st.textContent = `.btag{font-size:.82em;margin-left:6px}.slot.torn{border-color:#ff5a7a!important}.slot.torn::after{content:'찢김';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;font-size:12px;color:#ffd0dc;background:repeating-linear-gradient(135deg,rgba(90,10,40,.82) 0 6px,rgba(50,4,26,.82) 6px 12px)}`; document.head.appendChild(st);
+  const pu = playUpdate; let was = 0; playUpdate = function (dt) { pu(dt); const p = G.world && G.world.players.get(G.pid), n = p && p.torn ? p.torn.slot : 0; if (n !== was) { for (let i = 1; i <= SKILL_SLOTS; i++) { const el = document.getElementById('slot' + i); if (el) el.classList.toggle('torn', i === n); } was = n; } }; }
+
+DRAW_HOOKS.push((list, g, cx, cy) => {
+  const W = G.world, O = G._bobSpr, t = G.t, me = W.players.get(G.pid), img = (c, x, y, dy) => g.drawImage(c, Math.round(x - cx - c.width / 2), Math.round(y - cy - c.height + (dy || 4)));
+  const flame = (x, y, s, h0) => { const F = Math.floor(t * 11); for (let i = -2; i <= 2; i++) { const h = (h0 - Math.abs(i) * 4 + (F * 5 + i * 7 + 70) % 6) * s; for (let j = 0; j < h; j += PIX_P) pxDisc(g, x + i * 3.6 * s + Math.sin(F + j * 0.3 + i) * 1.2, y - j, 2.6 * s * (1 - j / h * 0.6), 1.3, cx, cy, j < h * 0.35 ? '#fff2a0' : j < h * 0.7 ? '#ff9a26' : '#d4400a', 1); } };
+  for (const b of W.bobj || []) {
+    const k = Math.min(1, b.t * 3), flat = b.k === 'quick' || b.k === 'lava'; list.push([flat ? -3.5e5 + b.y : b.y, () => {
+      if (b.k === 'rock' || b.k === 'icerock') { const c = O[b.k][b.v % O[b.k].length], h = Math.round(c.height * k); g.drawImage(shadowSpr(34), Math.round(b.x - cx - 17), Math.round(b.y - cy - 5)); g.drawImage(c, 0, 0, c.width, h, Math.round(b.x - cx - c.width / 2), Math.round(b.y - cy + 6 - h), c.width, h); }
+      else if (b.k === 'camp') { if (b.lit) { const r = BOSSK.wintermother.cold.r; pxEllipse(g, b.x, b.y, r, r / 1.2, cx, cy, b.aim ? '#ff6a5a' : '#ffb45a', 1, b.aim ? 0 : 0.5); pxDisc(g, b.x, b.y, r, r / 1.2, cx, cy, '#ff9a3a', 0.1); } img(b.lit ? O.campon : O.campoff, b.x, b.y, 8); if (b.lit) { pxGlow(g, b.x, b.y - 8, 34, 28, cx, cy, 'fire', 0.5); flame(b.x, b.y - 2, 1, 20); } }
+      else if (b.k === 'quick') { const f = Math.min(1, b.t * 2, (b.life - b.t) * 2), r = b.r * f; pxDisc(g, b.x, b.y, r, r * 0.74, cx, cy, '#7a4a20', 0.75); for (let i = 1; i <= 4; i++) { const q = ((i / 4 - t * 0.35) % 1 + 1) % 1; pxEllipse(g, b.x, b.y, r * q, r * 0.74 * q, cx, cy, i % 2 ? '#dcae6a' : '#b0783a'); } }
+      else if (b.k === 'lava') { const f = Math.min(1, b.t * 2, (b.life - b.t) * 2), r = b.r * f; pxDisc(g, b.x, b.y, r, r * 0.7, cx, cy, '#8e1c06', 1); pxDisc(g, b.x, b.y, r * 0.75, r * 0.5, cx, cy, Math.sin(t * 6 + b.x) > 0 ? '#f8781a' : '#d4400a', 1); pxDisc(g, b.x - 3, b.y - 1, r * 0.3, r * 0.2, cx, cy, '#ffe066', 1); }
+      else if (b.k === 'keg') { const c = MON_SPR.bp_keg[0]; g.save(); g.translate(Math.round(b.x - cx), Math.round(b.y - cy - 12 - Math.abs(Math.sin(b.t * 9)) * 7)); g.rotate(Math.round(b.t * 16) * Math.PI / 4); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore(); }
+      else if (b.k === 'scrap') { const f = Math.min(1, b.t / 0.5), x = b.fx + (b.x - b.fx) * f, y = b.fy + (b.y - b.fy) * f - Math.sin(f * Math.PI) * 34; pxEllipse(g, b.x, b.y, 14 + Math.sin(t * 5) * 2, 7, cx, cy, '#ff8aa0'); img(O.scrap, x, y, 2 + Math.round(Math.sin(t * 3) * 2)); pxLine(g, b.x, b.y - 40, b.x, b.y - 30, cx, cy, '#ffd0dc'); }
+    }]);
+  }
+  for (const q of W.monsters) { if (!q.alive || !q.def.bprop) continue;
+    if (q.type === 'bp_chain') { const m = W.monsters.find(o => o.id === q.owner); if (m) list.push([Math.min(q.y, m.y) - 1, () => { const L = Math.hypot(m.x - q.x, m.y - 40 - q.y + 34), n = Math.floor(L / 9); for (let i = 1; i < n; i++) { const u = i / n, x = q.x + (m.x - q.x) * u, y = q.y - 34 + (m.y - 40 - q.y + 34) * u + Math.sin(u * Math.PI) * 14; if (i % 2) pxEllipse(g, x, y, 4.4, 3, cx, cy, '#e0e8f0'); else pxDisc(g, x, y, 1.8, 3, cx, cy, '#8a96a8', 1); } }]); }
+    if (q.type === 'bp_keg') list.push([q.y + 1, () => { const hot = q.fuse < 1.6 && Math.floor(t * 12) % 2; pxDisc(g, q.x + 3, q.y - 27, hot ? 3.4 : 2.2, hot ? 3.4 : 2.2, cx, cy, hot ? '#ffffff' : '#ffb83e', 1); if (Math.random() < 0.3) G.fx.parts.push({ x: q.x + 3, y: q.y - 28, vx: (Math.random() - 0.5) * 30, vy: -26, life: 0.3, col: '#ffe066', g: 90, size: 1 }); if (hot) pxEllipse(g, q.x, q.y, 15, 7, cx, cy, '#ff5a3a'); }]);
+    if (q.type === 'bp_brazier') list.push([q.y + 1, () => { const m = W.monsters.find(o => o.id === q.owner), nx = m && m.bk && m.bk.rite && m.bk.rite.at === q.ord; flame(q.x, q.y - 21, 1.1, 22); const n = q.ord, w = n * 9 + 4, X = Math.round(q.x - cx - w / 2), Y = Math.round(q.y - cy - 68); g.fillStyle = '#ffe066'; g.fillRect(X - 1, Y - 1, w + 2, 13); g.fillStyle = '#1a0c10'; g.fillRect(X, Y, w, 11); g.fillStyle = nx ? '#ffffff' : '#ffb83e'; for (let i = 0; i < n; i++) g.fillRect(X + 4 + i * 9, Y + 3, 5, 5); }]);
+  }
+  for (const m of W.monsters) { const K = m.bk; if (!m.alive || !m.def.kit || !K) continue; const top = m.y - (m.def.look ? 54 : MON_SPR[m.def.spr][0].height + 6);
+    if (m.openT > 0) { list.push([m.y - 2, () => { const r = m.def.r + 16; pxEllipse(g, m.x, m.y, r, r * 0.55, cx, cy, '#ffe066', 2); pxDisc(g, m.x, m.y, r, r * 0.55, cx, cy, '#ffc84a', 0.2); }]); list.push([m.y + 60, () => { const y = top - 8 + Math.floor(t * 6) % 2 * 3; for (let i = 0; i < 2; i++) { pxLine(g, m.x - 8, y - i * 7 - 6, m.x, y - i * 7, cx, cy, '#ffe066'); pxLine(g, m.x + 8, y - i * 7 - 6, m.x, y - i * 7, cx, cy, '#ffe066'); } const w = 34, X = Math.round(m.x - cx - w / 2), Y = Math.round(top - cy - 26); g.fillStyle = '#1a1024'; g.fillRect(X - 1, Y - 1, w + 2, 4); g.fillStyle = '#ffe066'; g.fillRect(X, Y, Math.round(w * m.openT / m.openMax), 2); }]); }
+    const e = K.e; if (e && e.x != null && e.t > 0) list.push([e.y - 0.2, () => { const p = W.players.get(m.target) || me; if (!p) return; pxDisc(g, e.x, e.y, 14, 6, cx, cy, e.gold ? '#ffc84a' : '#8a6a42', 0.5); if (e.gold) pxEllipse(g, e.x, e.y, 17 + Math.sin(t * 6) * 2, 8, cx, cy, '#fff2b8'); g.save(); g.globalAlpha = e.gold ? 0.9 : 0.6; drawCharSmall(g, tintedSheets(charSheets(p.data.look, p.data.equip), e.gold ? 'rgba(255,205,90,0.66)' : 'rgba(150,110,70,0.78)'), e.act ? 'slash' : 'walk', e.dir || 'down', e.act ? 3 : e.mv ? 1 + Math.floor(t * 9) % 8 : 0, e.x - cx, e.y - cy); g.restore(); }]);
+    if (m.def.kit === 'frostbear' && K.b) list.push([-3.4e5, () => { for (const r of W.bobj) { if (r.k !== 'icerock' || r.dead) continue; const a = Math.atan2(r.y - m.y, r.x - m.x); for (let i = 1; i < 9; i++) pxDisc(g, r.x + Math.cos(a) * i * 11, r.y + Math.sin(a) * i * 11, 21, 14, cx, cy, '#8af0c0', 0.22); } const k = Math.min(1, K.b.t / BOSSK.frostbear.breath.wind); pxEllipse(g, m.x, m.y, 40 + k * 200, 30 + k * 150, cx, cy, '#b0e4ff', 1, 0.4); }]);
+    if (m.def.kit === 'furnace' && K.heat > 8 && !(m.hotT > 0)) list.push([m.y + 0.1, () => { const w = 46, X = Math.round(m.x - cx - w / 2), Y = Math.round(top - cy - 6), k = K.heat / 100; pxGlow(g, m.x, m.y - 44, 20 + k * 30, 20 + k * 26, cx, cy, 'fire', k * 0.7); g.fillStyle = '#1a0c10'; g.fillRect(X - 1, Y - 1, w + 2, 5); g.fillStyle = k > 0.7 && Math.floor(t * 8) % 2 ? '#fff2a0' : '#ff8a26'; g.fillRect(X, Y, Math.round(w * k), 3); }]);
+    if (K.s && m.def.kit === 'blankknight') list.push([m.y + 0.3, () => { const k = 1 - K.s.t / K.s.max; pxGlow(g, m.x, m.y - 24, 30, 36, cx, cy, '#ffffff', 0.5 + Math.sin(t * 20) * 0.12); pxLine(g, m.x + 13, m.y - 6, m.x + 13, m.y - 52, cx, cy, '#ffffff'); pxLine(g, m.x + 14, m.y - 6, m.x + 14, m.y - 48, cx, cy, '#a8b8e0'); pxEllipse(g, m.x, m.y, 26 * (1 - k) + 12, 13 * (1 - k) + 6, cx, cy, '#ffffff'); }]);
+    if (K.rite) list.push([m.y - 0.5, () => { pxEllipse(g, m.x, m.y, 26, 12, cx, cy, '#a03a22', 1, 0.3); }]);
+    if (K.dream) list.push([7.9e8, () => { const P = PIX_P * 3; g.fillStyle = 'rgba(70,30,130,0.26)'; g.fillRect(0, 0, VW, VH); g.fillStyle = '#2a1060'; for (let y = 0; y < VH; y += P) for (let x = 0; x < VW; x += P) { const d = Math.min(x, VW - x, y * 1.3, (VH - y) * 1.3); if (d < 44 && _bayer(x / P | 0, y / P | 0) > (d + Math.sin(t + (x + y) * 0.03) * 7) / 40) g.fillRect(x, y, P, P); } }]);
+  }
+  if (me && me.coldV > 4 && !me.dead) { const k = me.coldV / 100; list.push([me.y + 0.6, () => { const w = 28, X = Math.round(me.x - cx - w / 2), Y = Math.round(me.y - cy + 9); g.fillStyle = '#0c1a34'; g.fillRect(X - 1, Y - 1, w + 2, 5); g.fillStyle = k < 0.35 ? '#ffb45a' : k < 0.7 ? '#8ad8ff' : Math.floor(t * 8) % 2 ? '#ffffff' : '#4aa8ff'; g.fillRect(X, Y, Math.round(w * k), 3); }]); if (k > 0.3) list.push([8.1e8, () => { const P = PIX_P * 3, D = (k - 0.3) * 54; for (let y = 0; y < VH; y += P) for (let x = 0; x < VW; x += P) { const d = Math.min(x, VW - x, y, VH - y); if (d < D && hash2(x / P | 0, y / P | 0, 4) > d / D) { g.fillStyle = hash2(y / P | 0, x / P | 0, 7) > 0.5 ? '#e6f6ff' : '#8ad8ff'; g.fillRect(x, y, P, P); } } }]); }
+});
+
+{ const fk = fxKind; fxKind = function (e) {
+  if (!String(e.kind).startsWith('bk_')) return fk(e); const X = G.fx.pix, S = (k, q) => sfx(k, q == null ? 0.05 : q), x = e.x, y = e.y;
+  switch (e.kind) {
+    case 'bk_open': S('is_choir', 0.2); X.ring(x, y + 22, 46, 'gold', { life: 0.45, th: 2 }); X.glint(x, y, 'gold', { size: 22, life: 0.4 }); return;
+    case 'bk_block': S('is_metal', 0.1); X.glint(x, y + 10, 'steel', { size: 10, life: 0.2 }); G.fx.text(x, y, '막힘', { col: '#b8c0d0', size: 11, life: 0.6, stroke: '#14161e' }); return;
+    case 'bk_toss': S('dash'); X.puffs(x, y + 14, 4, 7, 'smoke', 50); return;
+    case 'bk_kick': S('hitMace'); X.arc(x, y, e.ang, 22, '#ffe0a0', 0.2, 7); X.sparks(x, y, 8, 'fire', 110, { dir: e.ang + Math.PI, cone: 1.2, life: 0.3 }); return;
+    case 'bk_chain': S('is_metal'); X.puffs(x, y, 5, 7, 'smoke', 50); X.sparks(x, y - 6, 8, 'steel', 90, { up: 40 }); return;
+    case 'bk_snap': S('is_metal', 0); S('is_boom'); for (let i = 1; i < 6; i++) X.sparks(x + (e.x2 - x) * i / 6, y + (e.y2 - y) * i / 6, 4, 'steel', 90, { life: 0.5, up: 20 }); X.ring(x, y + 12, 30, 'ice', { life: 0.35, th: 2 }); return;
+    case 'bk_rockup': S('is_boom', 0.2); X.puffs(x, y, 6, 8, e.ice ? 'ice' : 'earth', 60); return;
+    case 'bk_rockhit': S('explode'); X.puffs(x, y - 10, 9, 11, e.ice ? 'ice' : 'earth', 110); X.sparks(x, y - 12, 18, e.ice ? 'ice' : 'earth', 170, { life: 0.6, up: 60 }); return;
+    case 'bk_gold': S('lamp'); X.ring(x, y + 14, 26, 'gold', { life: 0.4, th: 2 }); X.sparks(x, y, 10, 'gold', 70, { up: 20 }); return;
+    case 'bk_echocut': { const a = { up: -1.57, down: 1.57, left: 3.14, right: 0 }[e.dir] || 0; X.arc(x + Math.cos(a) * 10, y + Math.sin(a) * 10, a, 26, '#dcae6a', 0.2, 6); return; }
+    case 'bk_inhale': S('is_cast'); X.gather(x, y, e.dur, e.dream ? 'arcane' : 'ice', { n: 22, star: 10 }); return;
+    case 'bk_blow': { S('is_frost', 0); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, c = Math.cos(a), s = Math.sin(a) * 0.75; X.slash(x + c * 30, y + s * 30, x + c * 250, y + s * 250, i % 2 ? 'ice' : 'steel', { w: 3, life: 0.4, delay: (i % 4) * 0.03 }); } return; }
+    case 'bk_relit': S('buff', 0.2); X.sparks(x, y, 10, 'fire', 80, { up: 50 }); return;
+    case 'bk_frozen': S('is_frost', 0); X.poly(x, y, 24, 6, 'ice', { life: 0.8, fill: 0.4 }); X.sparks(x, y, 16, 'ice', 110); return;
+    case 'bk_steam': S('fizzle', 0); X.puffs(x, y, 10, 14, 'smoke', 60, { life: 1 }); return;
+    case 'bk_melt': S('roar'); S('explode'); X.blast(x, y, 70, 'fire', { life: 0.5 }); X.sparks(x, y, 26, 'fire', 170, { up: 70, life: 0.7 }); return;
+    case 'bk_brazier': S('buff', 0.05); X.blast(x, y - 22, 20, 'fire', { life: 0.35 }); return;
+    case 'bk_split': S('roar', 0.2); X.blast(x, y, e.back ? 60 : 44, 'fire', { life: 0.45 }); return;
+    case 'bk_out': S('fizzle', 0); X.puffs(x, y, 6, 8, 'smoke', 40, { life: 0.9 }); X.ring(x, y + 14, 24, 'gold', { life: 0.35, th: 2 }); return;
+    case 'bk_gulp': S(e.good ? 'holy' : 'fizzle', 0); X.ring(x, y, 24, e.good ? 'gold' : 'shadow', { life: 0.3, th: 2 }); return;
+    case 'bk_pop': S('pickup', 0); X.sparks(x, y, 12, e.good ? 'gold' : 'arcane', 110, { life: 0.4 }); X.ring(x, y, 16, e.good ? 'gold' : 'arcane', { life: 0.25 }); return;
+    case 'bk_dream': S(e.on ? 'is_sleep' : 'holy', 0); X.ring(x, y, e.on ? 120 : 160, e.on ? 'arcane' : 'gold', { life: 0.7, th: 3 }); if (!e.on) flashScreen('rgba(255,244,200,0.45)'); return;
+    case 'bk_ripple': S('lamp', 0.1); X.ring(x, y, 34, 'gold', { life: 0.7, th: 1, from: 0.2 }); X.ring(x, y, 22, 'gold', { life: 0.6, th: 1, from: 0.2, delay: 0.16 }); return;
+    case 'bk_stance': S('is_metal', 0); X.glint(x, y - 14, 'steel', { size: 18, life: 0.35 }); return;
+    case 'bk_copy': S('is_page', 0); X.slash(x - 26, y + 20, x + 26, y - 20, 'steel', { w: 6, life: 0.25 }); X.puffs(x, y, 5, 8, 'smoke', 60); return;
+    case 'bk_tear': S('is_page', 0); X.slash(x - 20, y - 16, x + 20, y + 16, 'red', { w: 6, life: 0.3 }); X.slash(x + 20, y - 16, x - 20, y + 16, 'steel', { w: 3, life: 0.3, delay: 0.06 }); return;
+    case 'bk_mend': S('holy', 0); X.ring(x, y + 16, 30, 'gold', { life: 0.4, th: 2 }); X.sparks(x, y, 12, 'gold', 80, { up: 30 }); return;
+    case 'bk_word': S('is_choir', 0); S('roar', 0.2); G.fx.text(x, y - 10, `「${e.w}」`, { col: '#ff9ae8', size: 22, life: 1.6, vy: -8, stroke: '#2a0820', pop: 0.6 }); X.ring(x, y + 40, 70, 'red', { life: 0.6, th: 2 }); return;
+  } return true;
 }; }
 
 // 군도 장비 그림: 손에 든 무기(LPC 색 바꾸기) · 장비 창 그림 30종 · 갑옷 염색 12종 · 유물·음식 그림
@@ -18059,7 +18413,7 @@ function trNodes(g, x, y, cx, cy, al, sc) {
 // 초집중: 세상이 파란 격자로 바뀌고, 적의 앞날이 보인다 (내 화면에서만)
 //   predict(m, p) : 지금 행동과 기술 쿨타임으로 0.5·1·1.5·2초 뒤 위치와 다음 기술을 계산한다
 const VIS = { t0: -9, t1: -9, a: 0, on: false, info: null };
-const PAT_KO = { swipe: '휘두르기', stab: '찌르기', pounce: '덮치기', roll: '구르기', dash: '돌진', slam: '내려찍기', pulse: '파동', breath: '숨결', shot: '쏘기', fan: '부채꼴 쏘기', ringshot: '고리 탄막', spiral: '나선 탄막', tentacle: '촉수', pillars: '기둥', rain: '비', waves: '밀려오는 벽', walls: '사방의 벽', cross: '십자 광선', beam: '광선', blink: '순간이동', burrow: '땅속 습격', bombs: '폭탄', mines: '지뢰', summon: '부하 부르기', roar: '포효', clones: '분신', freeze: '빙결', inhale: '빨아들이기', overheat: '과열', darkness: '어둠', revive: '부활' };
+const PAT_KO = { swipe: '휘두르기', stab: '찌르기', pounce: '덮치기', roll: '구르기', dash: '돌진', slam: '내려찍기', pulse: '파동', breath: '숨결', shot: '쏘기', fan: '부채꼴 쏘기', ringshot: '고리 탄막', spiral: '나선 탄막', tentacle: '촉수', pillars: '기둥', rain: '비', waves: '밀려오는 벽', walls: '사방의 벽', cross: '십자 광선', beam: '광선', blink: '순간이동', burrow: '땅속 습격', bombs: '폭탄', mines: '지뢰', summon: '부하 부르기', roar: '포효', clones: '분신', freeze: '빙결', inhale: '빨아들이기', overheat: '과열', darkness: '어둠', handslap: '손가락 내려치기', quicksand: '유사', icerow: '고드름 줄기', lure: '꿈나방', page: '찢긴 종이', revive: '부활' };
 // 군도 밖 몬스터: [이름, 남은 시간 구하기, 범위]
 const VIS_OLD = {
   lord: m => (m.p2 ? [['조각 고리', m.ringCd, 0], ['갈라진 돌진선', m.crossCd, 0], ['책장 비', m.rainCd, 0]] : []).concat([['연속 베기', m.atkCd, 64], ['종이 칼날', m.fanCd, 0], ['운명 찢기', m.tearCd, 0], ['돌진', m.dashCd, 0]]),
@@ -18068,7 +18422,7 @@ const VIS_OLD = {
 };
 function visSkills(m) { const d = m.def; if (d.ai === 'isle') { const hr = m.hp / m.maxHp, C = m.pcd || []; return d.pat.map(([k, cd, o], i) => k === 'revive' ? null : { n: PAT_KO[k] || k, t: Math.max(0, C[i] || 0), k, o, i, lock: o.ph && hr > o.ph ? o.ph : 0 }).filter(Boolean); } const f = VIS_OLD[d.ai]; return (f ? f(m) : [[d.boss ? '내려찍기' : '몸통 박치기', m.atkCd, d.boss ? 54 : d.r + 18]]).map(([n, t, r]) => ({ n, t: Math.max(0, t || 0), r })); }
 function visNotes(m) {   // 특수 조건
-  const d = m.def, N = []; if (d.pat) { const P = [...new Set(d.pat.filter(q => q[2] && q[2].ph).map(q => q[2].ph))].sort((a, b) => b - a); for (const p of P) N.push([`HP ${Math.round(p * 100)}% 아래: ${d.pat.filter(q => q[2] && q[2].ph === p).map(q => PAT_KO[q[0]] || q[0]).join(', ')}`, m.hp / m.maxHp <= p]); if (d.pat.some(q => q[0] === 'revive')) N.push(['쓰러지면 한 번 되살아난다', m.revived]); if (d.pat.some(q => q[0] === 'overheat')) N.push(['과열 중에는 받는 피해 +50%', m.hotT > 0]); if (d.boss) N.push(['HP 50% 아래: 기술이 18% 빨라진다', m.hp / m.maxHp < 0.5]); }
+  const d = m.def, N = []; if (d.kit && BOSSK[d.kit]) N.push([BOSSK[d.kit].help, true]); if (d.pat) { const P = [...new Set(d.pat.filter(q => q[2] && q[2].ph).map(q => q[2].ph))].sort((a, b) => b - a); for (const p of P) N.push([`HP ${Math.round(p * 100)}% 아래: ${d.pat.filter(q => q[2] && q[2].ph === p).map(q => PAT_KO[q[0]] || q[0]).join(', ')}`, m.hp / m.maxHp <= p]); if (d.pat.some(q => q[0] === 'revive')) N.push(['쓰러지면 한 번 되살아난다', m.revived]); if (d.pat.some(q => q[0] === 'overheat')) N.push(['과열 중에는 받는 피해 +50%', m.hotT > 0]); if (d.boss) N.push(['HP 50% 아래: 기술이 18% 빨라진다', m.hp / m.maxHp < 0.5]); }
   if (d.burst) N.push(['쓰러지면 터진다', false]); if (d.ai === 'lord') { N.push(['HP 60%·30%: 빈 갑옷을 부르고 거세진다', m.hp / m.maxHp < 0.6]); N.push(['쓰러지면 갈라지며 체력이 다시 가득 찬다', m.p2]); } if (d.ai === 'elder' || d.ai === 'shade') N.push(['HP 60%·30%: 부하를 부른다', m.hp / m.maxHp < 0.6]); if (d.ai === 'casmage') N.push(['HP 65%·30%: 찢긴 책을 부른다', m.hp / m.maxHp < 0.65]); if (d.pen) N.push([`내 방어력 ${Math.round(d.pen * 100)}% 무시`, true]); return N;
 }
 function visPredict(m, p) {
@@ -18224,7 +18578,7 @@ function luckSpot(p, r0, r1) { const m = G.world.map, w = G.world; for (let i = 
 function luckStart(k) {
   const W = G.world, p = W.players.get(G.pid), d = G.data; if (!k) { const rare = d.luckDay !== lkDay(), L = []; for (const q in LUCKS) if (LUCKS[q][1] > 1 || rare) for (let i = 0; i < [0, 1, 3, 6][LUCKS[q][1]]; i++) L.push(q); k = L[lkRnd(0, L.length - 1)]; }
   const s = luckSpot(p, 90, 210); if (!s) return false; if (LUCKS[k][1] === 1) d.luckDay = lkDay(); sfx('tr_luck');
-  if (k === 'golden') { const base = W.monsters.find(m => m.def && !m.def.boss && !m.def.passive && !m.def.look && !m.def.castle && !m.def.still) || { type: 'slime' }, m = W._summon(base.type, s[0], s[1], null); if (!m) return false; const b = MON[base.type]; m.def = Object.assign({}, b, { name: '황금 ' + b.name, hp: b.hp * 3, exp: b.exp * 6, gold: [60 + d.level * 22, 100 + d.level * 34], onDmg: b.onDmg, aggro: 60, speed: b.speed * 1.25 }); m.hp = m.maxHp = m.def.hp; m.golden = true; m.target = null; G.luck = { k, x: s[0], y: s[1], map: W.map.id, t: 0, m }; toast('어디선가 금빛이 반짝인다… 황금 몬스터다!'); return true; }
+  if (k === 'golden') { const base = W.monsters.find(m => m.def && !m.def.boss && !m.def.passive && !m.def.look && !m.def.castle && !m.def.still && !m.def.bprop) || { type: 'slime' }, m = W._summon(base.type, s[0], s[1], null); if (!m) return false; const b = MON[base.type]; m.def = Object.assign({}, b, { name: '황금 ' + b.name, hp: b.hp * 3, exp: b.exp * 6, gold: [60 + d.level * 22, 100 + d.level * 34], onDmg: b.onDmg, aggro: 60, speed: b.speed * 1.25 }); m.hp = m.maxHp = m.def.hp; m.golden = true; m.target = null; G.luck = { k, x: s[0], y: s[1], map: W.map.id, t: 0, m }; toast('어디선가 금빛이 반짝인다… 황금 몬스터다!'); return true; }
   G.luck = { k, x: s[0], y: s[1], map: W.map.id, t: 0 }; if (k === 'star') { G.fx.pix.beam(s[0] - 220, s[1] - 300, s[0], s[1], '#ffe08a', { w: 5, life: 0.7, grow: 0.3 }); setTimeout(() => { G.shake = 6; G.fx.pix.blast(s[0], s[1], 40, 'gold', {}); }, 420); } toast(k === 'star' ? '별똥별이 가까이 떨어졌다!' : '어쩐지 발길이 끌린다…'); return true;
 }
 function luckEnd() { G.luck = null; saveGame(); refreshHud(true); }
