@@ -41,9 +41,9 @@ h2 small { color:#8a8ab0; font-size:12px; }
 .crlist { max-height:45vh; overflow:auto; margin:10px 0; padding:8px; background:rgba(0,0,0,.3); border-radius:6px; }
 .cr small { color:#8a94c0; }
 .opening { position:absolute; inset:0; cursor:pointer; }
-.oline { position:absolute; left:0; right:0; bottom:13vh; text-align:center; font-size:min(4.2vw,24px); color:#f4e8c8; text-shadow:0 0 12px rgba(242,207,106,.6), 0 2px 4px #000; opacity:0; transition:opacity .9s, transform .9s; transform:translateY(8px); padding:0 20px; }
+.oline { position:absolute; left:0; right:0; bottom:0; height:11.5vh; display:flex; align-items:center; justify-content:center; text-align:center; font-size:min(3.4vw,5.6vh,24px); color:#f4e8c8; text-shadow:0 0 12px rgba(242,207,106,.6), 0 2px 4px #000; opacity:0; transition:opacity .9s, transform .9s; transform:translateY(8px); padding:0 20px; }
 .oline.show { opacity:1; transform:none; }
-.skip { position:absolute; right:24px; bottom:24px; font-size:13px; opacity:.7; }
+.skip { position:absolute; right:20px; top:calc(5.7vh - 15px); font-size:13px; opacity:.7; }
 .custom { position:absolute; inset:0; display:flex; justify-content:flex-end; align-items:center; padding-right:6vw; pointer-events:none; }
 .cpanel { pointer-events:auto; width:min(440px,90vw); }
 .crow { display:flex; align-items:center; gap:8px; margin:7px 0; }
@@ -179,6 +179,11 @@ body.touch .skslots { grid-template-columns:repeat(6, 1fr); gap:4px; } body.touc
 .xbtn { position:absolute; right:10px; top:10px; padding:2px 9px; }
 .wgrid { display:flex; gap:16px; } .wprev { text-align:center; } .wprev canvas { image-rendering:pixelated; background:radial-gradient(#22306a,#0a1030); border-radius:8px; border:1px solid #d9b45a55; }
 .wlist { flex:1; } .wlist h3 { font-size:13px; margin:10px 0 4px; color:#9aa4c8; }
+.corebox { display:flex; gap:16px; align-items:center; } .corebox canvas { width:264px; height:264px; image-rendering:pixelated; flex:0 0 auto; background:radial-gradient(circle,#1c1436 0,#0a0818 70%); border:1px solid rgba(242,207,106,.35); border-radius:10px; } .coreside { flex:1; min-width:0; }
+.cbar { position:relative; height:18px; background:#0c0a1c; border:1px solid #5a4a8a; border-radius:9px; overflow:hidden; } .cbar i { position:absolute; inset:0 auto 0 0; background:linear-gradient(#c8a8ff,#7a5ad8); } .cbar span { position:absolute; inset:0; text-align:center; font-size:12px; line-height:17px; text-shadow:0 1px 2px #000; } .cup { display:block; color:#b8a8e0; margin:6px 0 8px; font-size:12px; }
+.cslot { border:1px dashed #4a4468; border-radius:7px; padding:6px 9px; margin:5px 0; color:#8a84a8; font-size:13px; } .cslot small { display:block; font-size:12px; line-height:1.4; color:#a8a2c4; } .cslot.on { border-style:solid; background:rgba(255,255,255,.04); } .cslot.now { border-color:#f2cf6a; color:#ffe9a8; } .cgo { width:100%; margin-top:6px; }
+.cfeed > div { display:flex; align-items:center; gap:8px; margin:3px 0; font-size:13px; } .cfeed span { width:36px; } .cfeed em { flex:1; height:9px; background:#0c0a1c; border-radius:5px; overflow:hidden; } .cfeed em i { display:block; height:100%; } .cfeed u { width:38px; text-align:right; text-decoration:none; color:#a8a2c4; } .cnone, .cfeed small { color:#8a84a8; font-size:12px; } .cway { font-size:13px; line-height:1.75; color:#c8c0e0; }
+@media (max-width:600px) { .corebox { flex-direction:column; } .coreside { width:100%; }  } body.touch .corebox canvas { width:198px; height:198px; }
 .irow { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:6px; background:rgba(255,255,255,.03); margin:3px 0; }
 .irow.on { background:rgba(242,207,106,.1); border:1px solid rgba(242,207,106,.35); }
 .irow > div { flex:1; } .irow small { display:block; color:#8a94c0; font-size:11px; }
@@ -326,7 +331,7 @@ body.touch #volui { right:auto; left:50%; bottom:auto; top:calc(var(--st) + 40px
   <div id="quest"></div>
   <div id="bossbar" class="hidden"><div id="bossname"></div><div class="bar"><div class="fill lag" id="bosslag"></div><div class="fill" id="bossfill"></div></div></div>
   <div id="skillbar"><div class="slot" id="slot1"></div><div class="slot" id="slot2"></div><div class="slot" id="slot3"></div><div class="slot" id="slot4"></div><div class="slot" id="slot5"></div><div class="slot" id="slot6"></div><div class="slot" id="slotq"></div><div class="slot" id="slotr"></div><div class="slot" id="slotw"></div></div>
-  <div id="help">WASD 이동 · Shift 달리기 · Shift 두 번 구르기 · 클릭/Space 공격<br>1~6 스킬 (K: 스킬 칸 바꾸기)<br>E 대화 · I 장비 · C 스탯 · K 스킬 · Q/R 물약 · 휠 확대/축소 · M 지도 · -/+ 배경음</div>
+  <div id="help">WASD 이동 · Shift 달리기 · Shift 두 번 구르기 · 클릭/Space 공격<br>1~6 스킬 (K: 스킬 칸 바꾸기)<br>E 대화 · I 장비 · C 스탯 · K 스킬 · G 코어 · Q/R 물약 · 휠 확대/축소 · M 지도 · -/+ 배경음</div>
 </div>
 <div id="flash"></div>
 <div id="mapbanner"></div>
@@ -4276,6 +4281,7 @@ function buildTown() {
   m.objects.push({ type: 'forge', ...tc(8, 12.6), solid: true, box: [-26, -8, 26, 10] });
   m.objects.push({ type: 'anvil', ...tc(11, 13.4), solid: true, box: [-9, -2, 9, 7] });
   m.npcs.push({ id: 'smith', name: '대장장이 브론', look: 'smith', ...tc(12.4, 13.2), dir: 'down' });
+  m.npcs.push({ id: 'iris', name: '코어 정제사 이리스', look: 'iris', ...tc(17.2, 23.4), dir: 'down' });   // 도구와 방석은 render/core_art.js
   // 소품 (배열 끝에 붙여야 앞쪽 오브젝트의 고정 번호가 안 바뀐다)
   m.objects.push(prop('barrel', 19.4, 12.1), prop('crate', 16.4, 12.2), prop('crate', 25.5, 12.1), prop('planter', 18, 15.4), prop('planter', 27.2, 15.4), prop('bench', 20.4, 19.6), prop('bench', 25, 19.6), prop('barrel', 16.4, 19), prop('pots', 19.7, 19),
     prop('logs', 5.8, 13.2), prop('barrel', 9.6, 12.2), prop('hay', 41.5, 12.4), prop('crate', 40.6, 10.6), prop('barrel', 32.3, 11.2), prop('planter', 6.2, 23.4), prop('pots', 13.8, 22.2), prop('fish', 26.4, 25.4), prop('crate', 27.9, 25.9), prop('barrel', 20.2, 25.9), prop('planter', 32.3, 22), prop('planter', 40.6, 21.2), prop('logs', 9.6, 24.8));
@@ -8365,7 +8371,7 @@ function playDraw() {
     if (mo.def.look) { g.drawImage(shadowSpr(16), Math.round(mo.x - cx - 8), Math.round(mo.y - cy - 3)); list.push([mo.y, () => drawHumanMon(g, mo, cx, cy)]); continue; }   // 사람 모양 보스
     const spr = MON_SPR[mo.def.spr];
     const sw = spr[0].width;
-    g.drawImage(shadowSpr(Math.round(sw * 0.8)), Math.round(mo.x - cx - sw * 0.4), Math.round(mo.y - cy - 2));
+    if (!(mo.def.land && landNoShadow(mo))) { const sh = shadowSpr(Math.round(sw * 0.8)); g.drawImage(sh, Math.round(mo.x - cx - sw * 0.4), Math.round(mo.y - cy - (mo.def.lord ? sh.height * 0.5 : 2))); }
     list.push([mo.y, () => drawMon(g, mo, cx, cy)]);
   }
   for (const d of W.drops) list.push([d.y, () => drawDrop(g, d, cx, cy)]);
@@ -11615,7 +11621,7 @@ function refreshHud(force) {
   // 보스바
   const boss = G.world.monsters.find(mm => mm.def.boss && mm.alive && !(mm.wy && mm.wy.s === 'omen') && Math.hypot(mm.x - p.x, mm.y - p.y) < (mm.def.kit || mm.wy ? 420 : 260));
   const bb = document.getElementById('bossbar');
-  if (boss) { bb.classList.remove('hidden'); set('bossname', `Lv.${boss.def.lvl} ${boss.def.name}${bossTag(boss, p)}`); document.getElementById('bossfill').style.width = pct(boss.hp, boss.maxHp); lagBar('bosslag', boss.hp / boss.maxHp); }
+  if (boss) { bb.classList.remove('hidden'); set('bossname', `Lv.${boss.def.lvl} ${boss.def.name}${bossTag(boss, p)}`); let bh = boss.hp, bm = boss.maxHp; if (boss.wy && boss.wy.pk) { bh = 0; for (const q of G.world.monsters) if (q.alive && q.wy && q.wy.pk) bh += q.hp; bm = boss.maxHp * boss.wy.pk.all; } document.getElementById('bossfill').style.width = pct(bh, bm); lagBar('bosslag', bh / bm); }
   else bb.classList.add('hidden');
   drawMinimap(p);
   drawBigMap(p);
@@ -15628,26 +15634,16 @@ function drawBook(g, cx, cy, H, t, openK) {
 }
 
 function menuDraw(dt) {
-  if (AU.ctx) { musicSet('void'); auMusicTick(); }
+  if (AU.ctx) { musicSet(G.scene === 'opening' ? 'dawn' : 'void'); auMusicTick(); }
   const w = cv.width, h = cv.height, g = ctx, t = G.t;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  drawMenuBg(g, w, h, t);
+  if (G.scene !== 'opening') drawMenuBg(g, w, h, t);
   const S = Math.min(w, h);
   if (G.scene === 'title') {
     drawMagicCircle(g, w / 2, h * 0.3, S * 0.36, t * 0.5, 0.25);
     drawBook(g, w / 2, h * 0.3, S * 0.34, t, 0);
   } else if (G.scene === 'opening') {
-    M.openT += dt;
-    const k = M.bookOpen ? Math.min(1, (t - M.bookOpen) / 1.2) : 0;
-    drawMagicCircle(g, w / 2, h * 0.4, S * (0.38 + k * 0.3), t * (0.5 + k * 3), 0.2 + k * 0.6);
-    g.globalAlpha = Math.min(1, M.openT / 1.5);
-    drawBook(g, w / 2, h * 0.4, S * 0.44, t, k);
-    g.globalAlpha = 1;
-    if (k > 0) {
-      const fl = Math.max(0, (t - M.bookOpen - 0.8) / 0.8);
-      g.fillStyle = `rgba(255,245,210,${Math.min(1, fl)})`; g.fillRect(0, 0, w, h);
-      if (fl >= 1 && !M.openDone) { M.openDone = true; showCustom(); }
-    }
+    drawOpening(g, w, h, dt);
   } else if (G.scene === 'custom') {
     drawMagicCircle(g, w * 0.3, h * 0.5, S * 0.36, t * 0.3, 0.35);
     // 미리보기 캐릭터
@@ -15897,39 +15893,219 @@ function finishCustom() {
   transition(showDestiny);
 }
 
-// 오프닝 문장
+// 오프닝 그림: 대륙의 풍경 여섯 장면. 낮은 해상도 화면(높이 약 210도트)에 겹겹이 그려 옆으로 흘린다
+//   장면 하나 = { build(W, H) → 층 그림들, draw(g, L, t, W, H) }   W·H 는 도트 화면 크기, t 는 장면이 시작되고 지난 초
+const OPB = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21].map(v => (v + 0.5) / 64);
+const opD = (x, y) => OPB[(y & 7) * 8 + (x & 7)];
+const opRamp = a => a.map(_pixCol);
+const opMix = (R, v, x, y) => { v = Math.max(0, Math.min(R.length - 1, v)); const f = Math.floor(v); return R[Math.min(R.length - 1, f + (v - f > opD(x, y) ? 1 : 0))]; };   // 여덟 칸 점무늬로 색 사이를 잇는다
+function opLay(W, H, fn) { W = Math.ceil(W); H = Math.ceil(H); const c = mkCanvas(W, H), g = c.getContext('2d'), I = g.createImageData(W, H), D = new Uint32Array(I.data.buffer); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) D[y * W + x] = fn(x, y) || 0; g.putImageData(I, 0, 0); return c; }
+const opFbm = (x, y, s) => smoothNoise(x, y, s) * 0.55 + smoothNoise(x * 2.1, y * 2.1, s + 1) * 0.29 + smoothNoise(x * 4.3, y * 4.3, s + 2) * 0.16;
+const opSky = (W, H, cols, p = 1) => { const R = opRamp(cols); return opLay(W, H, (x, y) => opMix(R, Math.pow(y / H, p) * (R.length - 1), x, y)); };
+// 산·언덕: 능선의 기울기로 빛 받는 쪽을 정한다. o = { y 능선 높이, amp, f 주기, s 씨앗, R 어둠→밝음, snow 눈 색, sl 눈 깊이, sharp 뾰족함, haze 아래로 옅어질 색, hz 깊이, dir 빛 방향, tex 결의 세기 }
+function opRidge(W, H, o) {
+  const T = []; for (let x = -6; x < W + 6; x++) { let n = opFbm(x * o.f, 3.7, o.s); if (o.sharp) { const q = 1 - Math.abs(smoothNoise(x * o.f * 1.7, 9.1, o.s + 5) * 2 - 1); n = n * (1 - o.sharp) + q * q * o.sharp; } T.push(o.y - n * o.amp - (o.jag ? hash2(x >> 1, 1, o.s) * o.jag : 0) - (o.bump ? o.bump(x) : 0)); }
+  const R = opRamp(o.R), S = o.snow && opRamp(o.snow), Z = o.haze && _pixCol(o.haze), dir = o.dir || 1, tex = o.tex == null ? 1 : o.tex, N = R.length - 1;
+  return opLay(W, H, (x, y) => { const t = T[x + 6], d = y - t; if (d < 0) return 0; if (Z && d / o.hz > opD(x, y) + 0.15) return Z; const sl = (T[x + 10] - T[x + 2]) * dir / 8, wob = (opFbm(x * 0.09, y * 0.12, o.s + 9) - 0.5) * 3.2 * tex, v = N * 0.5 + Math.max(-1.3, Math.min(1.3, sl * 2.4 + wob * 0.8)) * N * 0.36 - Math.min(1, d / 70) * 0.5; if (S && d < o.sl * (0.55 + smoothNoise(x * 0.16, y * 0.1, o.s + 3) * 0.9) && t < o.y - o.amp * 0.34) return opMix(S, S.length * 0.5 + (sl * 2.2 + wob * 0.6) * S.length * 0.32, x, y); if (d < 1.2) return R[N]; return opMix(R, v, x, y); });
+}
+// 구름: 윗면은 밝고 아랫면은 그늘진다
+function opClouds(W, H, cols, s, cut, sx = 0.018, sy = 0.05) { const R = opRamp(cols), n = (x, y) => { const e = Math.min(1, y / 14, (H - y) / 16); const f = X => opFbm(X * sx + 40, y * sy, s), w = Math.max(0, (x - W + 90) / 90), q = w * w * (3 - 2 * w); return (q ? f(x) * (1 - q) + f(x - W) * q : f(x)) * (0.75 + 0.25 * e) - (1 - e) * 0.18; }; return opLay(W, H, (x, y) => { const v = n(x, y); if (v < cut) return 0; const up = n(x, y - 5), k = (v - up) * 14 + (v - cut) * 4; return opMix(R, R.length * 0.45 + k * R.length * 0.55, x, y); }); }
+// 안개 띠: 네 단계로 나눈 옅은 흰빛
+function opFog(W, H, rgb, s, max) { const [r, a, b] = rgb; return opLay(W, H, (x, y) => { const e = Math.sin(y / H * Math.PI), bw = Math.max(0, (x - W + 80) / 80), v = (opFbm(x * 0.012 + 40, y * 0.05, s) * (1 - bw) + (bw ? opFbm((x - W) * 0.012 + 40, y * 0.05, s) * bw : 0) - 0.32) * 2 * e, q = Math.floor((v + (opD(x, y) - 0.5) * 0.22) * 5) / 5; return q <= 0 ? 0 : (Math.round(Math.min(1, q) * max * 255) << 24 | b << 16 | a << 8 | r) >>> 0; }); }
+const opTile = (g, c, off, y, W) => { off = ((Math.round(off) % c.width) + c.width) % c.width; for (let x = -off; x < W; x += c.width) g.drawImage(c, x, Math.round(y)); };
+const opObj = (k, v = 0) => { const id = 'op_' + k + v; return OPN.spr[id] || (OPN.spr[id] = ISLE_OBJ[k](v)); };
+const opPut = (g, c, x, y, f) => { if (f) { g.save(); g.translate(Math.round(x), 0); g.scale(-1, 1); g.drawImage(c, -Math.round(c.width / 2), Math.round(y - c.height)); g.restore(); } else g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height)); };
+function opTint(c, col, a) { const o = mkCanvas(c.width, c.height), g = o.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = col; g.fillRect(0, 0, o.width, o.height); return o; }
+const opEase = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+const OPN = { spr: {}, lay: {}, key: '' };
+// 큰 나무줄기 (솔숲 앞줄)
+function opTrunks(W, H, o) {
+  const R = opRamp(o.R), L = []; for (let x = o.gap * 0.3, i = 0; x < W; i++) { L.push([x, o.w * (0.75 + hash2(i, 2, o.s) * 0.5), (hash2(i, 4, o.s) - 0.5) * 0.05]); x += o.gap * (0.6 + hash2(i, 1, o.s) * 0.9); }
+  const c = opLay(W, H, (x, y) => { for (const [tx, w, ln] of L) { const cx = tx + (y - H) * ln, hw = w / 2 * (1 + Math.max(0, y - H + 22) / 40), u = (x - cx) / hw; if (Math.abs(u) > 1) continue; const b = opFbm(x * 0.45, y * 0.06, o.s + 6); return opMix(R, (R.length - 1) * (0.55 - u * 0.42 + (b - 0.5) * 1.1), x, y); } return 0; });
+  const g = c.getContext('2d'); if (o.leaf) { const P = opRamp(o.leaf), top = opLay(W, H, (x, y) => { const n = opFbm(x * 0.05, y * 0.07, o.s + 20), e = o.crown * (0.55 + n * 0.9) + Math.abs((x + y * 0.6) % 22 - 11) * 0.7; return y < e ? opMix(P, (P.length - 1) * (0.15 + n * 0.75 + (y / e) * 0.15), x, y) : 0; }); g.drawImage(top, 0, 0); } return c;
+}
+
+// 돛단배: 돛이 바람에 부푼다
+const opBoat = k => OPN.spr['boat' + k] || (OPN.spr['boat' + k] = pxArt(46, 50, A => { const b = k * 1.6; A.line(22, 44, 22, 4, 2, IR.wood, 2.4); A.poly([[21, 6], [21, 36], [5 - b, 35], [7 - b, 20]], IR.cream, 3, 2.2, 3); A.poly([[24, 9], [38 + b, 22 + b * 0.5], [36 + b, 35], [24, 36]], IR.cream, 4, 2.2, 5); A.line(7 - b, 25, 21, 24, 1, IR.red, 3); A.line(24, 26, 37 + b, 27, 1, IR.red, 2.6); A.poly([[22, 1], [31, 3], [22, 6]], IR.red, 3.4, 1); A.poly([[2, 37], [43, 36], [37, 47], [9, 47]], IR.wood, 2.4, 2); A.line(3, 38, 42, 37, 1.4, IR.wood, 4); A.ell(30, 33, 2.4, 2.4, IR.wood, 1.6, 1); A.poly([[27, 38], [28, 34], [32, 34], [34, 38]], IR.red, 2.6, 1); }));
+// 앞을 가리는 가지 (언덕 장면)
+const opBranch = () => OPN.spr.branch || (OPN.spr.branch = opTint(pxArt(150, 96, A => { A.curve([[0, 12], [50, 14], [112, 44]], 9, 2, IR.wood, 1.4); A.curve([[34, 14], [60, 34], [70, 58]], 4, 1.4, IR.wood, 1.2); A.curve([[70, 22], [100, 18], [132, 26]], 4, 1.2, IR.wood, 1.4); for (let i = 0; i < 74; i++) { const q = [[66, 18, 40, 13], [70, 54, 13, 12], [116, 42, 20, 13], [124, 24, 16, 10], [20, 14, 24, 13]][i % 5], x = q[0] + (hash2(i, 1, 6) - 0.5) * 2 * q[2], y = q[1] + (hash2(i, 2, 6) - 0.5) * 2 * q[3]; A.poly([[x - 5, y], [x, y - 3], [x + 5, y + 1], [x, y + 3]], IR.maple, 1.6 + hash2(i, 3, 6) * 2.4); } }), '#1a1030', 0.62));
+
+const OPEN_SCENES = [
+  { // ── 1. 새벽 바다 ──
+    text: '바다 끝에, 어떤 지도도 다 그리지 못한 땅이 있다.', dur: 8,
+    build(W, H) {
+      const hz = Math.round(H * 0.62), I = W + 60;
+      const isle = opRidge(I, 90, { y: 88, amp: 64, f: 0.013, s: 31, sharp: 0.3, R: ['#4a3f6e', '#5f4f80', '#7d6492', '#a07c9e', '#c89aa4'], snow: ['#a88cb4', '#d8b0c0', '#f8dcd0', '#fff6e4'], sl: 15, haze: '#e8a890', hz: 74, dir: -1, bump: x => -Math.pow(Math.abs(x - I * 0.55) / (I * 0.44), 3) * 66 - Math.exp(-(((x - I * 0.36) / 34) ** 2)) * 26 });
+      const near = opRidge(I, 50, { y: 49, amp: 26, f: 0.03, s: 47, R: ['#2e2c50', '#3c3862', '#524872', '#785c80'], haze: '#b88490', hz: 46, dir: -1, jag: 2, bump: x => -Math.pow(Math.abs(x - I * 0.5) / (I * 0.4), 4) * 30 });
+      const sea = opRamp(['#f0a888', '#d08894', '#a87098', '#745c90', '#4c4c82', '#343c70', '#222c58']);
+      return { hz, sky: opSky(W, hz + 2, ['#1c2150', '#2c2f68', '#4c3f7c', '#7c5290', '#b56a92', '#e88c86', '#ffb87c', '#ffdf9a'], 1.15), cl: opClouds(420, 70, ['#6a4a86', '#a8628e', '#e88a86', '#ffc490', '#fff0c0'], 12, 0.53), isle, near,
+        sun: opLay(96, 96, (x, y) => { const d = Math.hypot(x - 47.5, y - 47.5); return d < 15 ? _pixCol(d < 12 ? '#fffbe0' : '#fff0b4') : d < 46 && (1 - (d - 15) / 31) * 0.8 > opD(x, y) ? _pixCol(d < 26 ? '#ffe49c' : '#ffc684') : 0; }),
+        sea: opLay(W, H - hz, (x, y) => { const k = y / (H - hz), n = smoothNoise(x * 0.03, y * 0.35, 8); return opMix(sea, Math.pow(k, 0.7) * 6 + (n - 0.5) * 1.6, x, y); }) };
+    },
+    draw(g, L, t, W, H) {
+      const k = opEase(t / 7), tilt = Math.round((1 - k) * H * 0.2), hz = L.hz + tilt, sx = Math.round(W * 0.35); g.fillStyle = '#1c2150'; g.fillRect(0, 0, W, tilt + 1); g.drawImage(L.sky, 0, tilt);
+      if (tilt > 4) for (let i = 0; i < 40; i++) { const y = hash2(i, 2, 7) * H * 0.4; g.fillStyle = `rgba(255,240,230,${(0.7 - k * 0.7) * (0.4 + 0.6 * Math.abs(Math.sin(t + i)))})`; g.fillRect(hash2(i, 1, 7) * W | 0, y | 0, 1, 1); }
+      const sy = hz - 4 - Math.round(k * 16); g.drawImage(L.sun, sx - 48, sy - 48); for (let i = 0; i < 7; i++) { const a = -2.75 + i * 0.36 + Math.sin(t * 0.18 + i) * 0.05, q = 0.05 + 0.05 * k * (0.6 + 0.4 * Math.sin(t * 0.7 + i * 2)); g.fillStyle = `rgba(255,232,170,${q})`; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(a) * W, sy + Math.sin(a) * W); g.lineTo(sx + Math.cos(a + 0.12) * W, sy + Math.sin(a + 0.12) * W); g.fill(); } opTile(g, L.cl, t * 3 + 40, hz - 104, W); opTile(g, L.cl, t * 5 + 230, hz - 64, W);
+      g.drawImage(L.isle, Math.round(-20 - t * 2.2), hz - 88); g.drawImage(L.near, Math.round(-24 - t * 3.6), hz - 49); g.drawImage(L.sea, 0, hz);
+      for (let i = 0; i < 90; i++) { const y = Math.pow(hash2(i, 1, 3), 1.5) * (H - hz), sp = 4 + y * 0.55, x = sx + (hash2(i, 2, 3) - 0.5) * sp * 2, w = 1 + Math.round(y * 0.08 + hash2(i, 3, 3) * 3), a = Math.sin(t * (1.5 + hash2(i, 4, 3) * 2) + i * 2); if (a < 0.1) continue; g.fillStyle = a > 0.6 ? '#fff4c8' : '#ffc890'; g.fillRect(Math.round(x + Math.sin(t + i) * 2), Math.round(hz + y), w, 1); }
+      for (let i = 0; i < 60; i++) { const y = Math.pow(hash2(i, 5, 3), 1.2) * (H - hz), a = Math.sin(t * 1.3 + i * 1.7); if (a < 0.45) continue; g.fillStyle = y < 14 ? '#e8a08c' : '#7078a8'; g.fillRect(Math.round(hash2(i, 6, 3) * W + t * (2 + y * 0.1)) % W, Math.round(hz + y), 2 + (y * 0.09 | 0), 1); }
+      for (let r = 0; r < 4; r++) { const y0 = hz + 22 + r * r * 5 + r * 9; for (let x = 0; x < W; x++) { const v = smoothNoise(x * (0.05 - r * 0.007) + t * (0.7 + r * 0.25), r * 7, 4), y = y0 + Math.round(Math.sin(x * 0.04 + t * 1.2 + r * 2) * (1 + r * 0.7)); if (v > 0.56) { g.fillStyle = v > 0.7 ? '#ffe4c0' : '#c890a8'; g.fillRect(x, y, 1, 1); if (v > 0.78 && r > 1) g.fillRect(x, y + 1, 1, 1); } } }
+      { const bx = W * 0.9 - t * 9, by = Math.min(hz + 31, Math.round(H * 0.85)) + Math.round(Math.sin(t * 1.5) * 1.6), im = opBoat(Math.sin(t * 1.1) > 0 ? 1 : 0); g.save(); g.globalAlpha = 0.32; g.translate(Math.round(bx), by - 1); g.scale(-1, -0.5); g.drawImage(im, -23, -48); g.restore(); opPut(g, im, bx, by + 2, true); g.fillStyle = '#fff0d8'; for (let i = 0; i < 16; i++) { const q = (t * 0.5 + i / 16) % 1; g.fillRect(Math.round(bx + 16 + q * 50), Math.round(by - 1 + (i % 2 ? 1 : -1) * q * 5), 3 - (q * 3 | 0), 1); } g.fillRect(Math.round(bx - 23), by, 5, 1); }   // 섬으로 다가가는 돛단배
+      for (let i = 0; i < 5; i++) { const x = W * 0.12 + i * 13 + t * 9 + Math.sin(t + i) * 3, y = hz - 58 - i % 3 * 7 + Math.sin(t * 0.9 + i * 2) * 4, f = Math.sin(t * 6 + i * 1.4) > 0 ? 1 : -1; g.fillStyle = '#2c2750'; g.fillRect(x | 0, y | 0, 2, 1); g.fillRect((x - 2) | 0, (y - f) | 0, 2, 1); g.fillRect((x + 2) | 0, (y - f) | 0, 2, 1); }
+    } },
+  { // ── 2. 바람들과 보리골 ──
+    text: '바람이 밭을 쓸고 지나가면, 들짐승이 그 뒤를 달린다.', dur: 7,
+    build(W, H) {
+      const w = W + 160; const wheat = s => { const R = opRamp(s ? ['#6e430f', '#93611c', '#b8862e', '#dcae48', '#f6da80'] : ['#8a5a1c', '#b07e2c', '#d2a040', '#ecc662', '#ffeaa0']); return opLay(w, 56, (x, y) => { const c = Math.floor(x / 2), top = 5 + hash2(c, 1, s) * 16 + smoothNoise(x * 0.04, 1, s) * 8, d = y - top; if (d < 0) return 0; if (d < 9) return (x + (d >> 1)) % 2 && hash2(x, y, s) > 0.25 ? R[d < 3 ? 4 : 3] : d < 7 ? R[2] : 0; return hash2(c, 2, s) > 0.3 || d > 20 ? opMix(R, 2.6 - d * 0.05 + (x & 1) * 0.8, x, y) : 0; }); };
+      return { sky: opSky(W, H * 0.7, ['#3a86d0', '#58a2e0', '#7cbcec', '#a6d6f4', '#d4eefa', '#fff4d8']), cl: opClouds(520, 96, ['#a8c4e4', '#c8dcf0', '#e6f0fa', '#ffffff', '#ffffff'], 5, 0.56, 0.022, 0.05),
+        far: opRidge(w, 90, { y: 84, amp: 74, f: 0.012, s: 8, sharp: 0.35, R: ['#6c8cc0', '#7e9ecc', '#96b4da', '#b0c8e4'], snow: ['#b4cce8', '#d8e8f6', '#ffffff'], sl: 22, haze: '#c8def0', hz: 88 }),
+        mid: opRidge(w, 76, { y: 74, amp: 44, f: 0.016, s: 19, R: ['#3e7a4a', '#54925a', '#70aa62', '#94c470', '#bcdc8a'], tex: 0.7, jag: 1, haze: '#a8cc8c', hz: 90 }), hill: opRidge(w, 80, { y: 62, amp: 34, f: 0.012, s: 27, R: ['#8a8a34', '#a89e3e', '#c8b64e', '#e0cc66', '#f2e088'], tex: 0.6 }), w1: wheat(0), w2: wheat(1) };
+    },
+    draw(g, L, t, W, H) {
+      const p = t * 11, hz = Math.round(H * 0.6); g.drawImage(L.sky, 0, 0); opTile(g, L.cl, t * 4 + 60, H * 0.04, W); g.drawImage(L.far, Math.round(-p * 0.16), hz - 80); g.drawImage(L.mid, Math.round(-p * 0.4), hz - 48); const hy = hz - 26; g.drawImage(L.hill, Math.round(-p * 0.75), hy);
+      g.fillStyle = 'rgba(40,60,60,.16)'; for (let i = 0; i < 3; i++) { const cx = ((i * 190 + t * 34) % (W + 260)) - 130; for (let y = -12; y <= 12; y++) { const hw = Math.sqrt(1 - (y / 12.5) ** 2) * (70 + Math.sin(y + i * 3) * 9); g.fillRect(Math.round(cx - hw), hy + 30 + y, Math.round(hw * 2), 1); } }   // 구름 그림자
+      const wx = Math.round(W * 0.7 - p * 0.75), wy = hz + 26; opPut(g, opObj('windmill'), wx, wy); for (let i = 0; i < 4; i++) { const a = t * 0.8 + i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); for (let r = 4; r < 42; r++) { const x = wx + c * r, y = wy - 62 + s * r; g.fillStyle = '#5a3a20'; g.fillRect(Math.round(x), Math.round(y), 1, 1); if (r > 10) for (let q = 1; q < 8; q++) { g.fillStyle = r % 6 === 0 || q === 7 ? '#8a6238' : q < 4 ? '#fff6dc' : '#e4d2a8'; g.fillRect(Math.round(x - s * q), Math.round(y + c * q), 1, 1); } } }
+      for (const [x, k, v] of [[0.1, 'maple', 1], [0.94, 'maple', 2], [0.36, 'scare', 0]]) opPut(g, opObj(k, v), W * x - p * 0.75 + 30, hz + 26 + x * 10);
+      const sway = (c, sx, y, sp) => { for (let r = 0; r < c.height; r += 2) { const o = Math.round((1 - r / c.height) * (2.2 + Math.sin(t * 1.7) * 1.8) * Math.sin(t * 2.2 + r * 0.03) + (1 - r / c.height) * 3); g.drawImage(c, 0, r, c.width, 2, Math.round(-sx) + o, Math.round(y + r), c.width, 2); } };
+      g.fillStyle = '#93611c'; g.fillRect(0, Math.round(H * 0.885 - 30), W, H); sway(L.w1, p * 1.2, H * 0.885 - 62); const bx = -60 + t * 78; for (let i = 0; i < 16; i++) { const x0 = W * (0.3 + hash2(i, 1, 7) * 0.5), a = t - (x0 + 40) / 78 - hash2(i, 2, 7) * 0.3; if (a < 0) continue; const x = x0 + a * (30 + hash2(i, 3, 7) * 40), y = H * 0.885 - 40 - a * (34 + hash2(i, 4, 7) * 22) + Math.sin(a * 5 + i) * 3, f = Math.sin(t * 17 + i * 2) > 0 ? 1 : -1; g.fillStyle = '#3c3428'; g.fillRect(x | 0, y | 0, 3, 2); g.fillStyle = i % 3 ? '#6a5a40' : '#f0e8d8'; g.fillRect((x - 2) | 0, (y - f * 2) | 0, 3, 1); g.fillRect((x + 2) | 0, (y - f * 2) | 0, 3, 1); g.fillRect((x + 3) | 0, y | 0, 1, 1); }   // 멧돼지에 놀라 날아오르는 새떼
+      for (let i = 0; i < 2; i++) { const x = bx - i * 58, y = H * 0.885 - 8 - i * 7 - Math.abs(Math.sin(t * 9 + i)) * 3; opPut(g, MON_SPR.l_boar[Math.floor(t * 11 + i) % 4], x, y); g.fillStyle = '#e8cc8a'; for (let j = 0; j < 6; j++) { const q = (t * 2 + j / 6) % 1; g.fillRect(Math.round(x - 26 - q * 26), Math.round(y - 3 - q * 9 - j % 3 * 2), q < 0.5 ? 2 : 1, 1); } }
+      sway(L.w2, p * 2 + 20, H * 0.885 - 20);
+    } },
+  { // ── 3. 안개늪 ──
+    text: '늪에서는 섬이 걸어 다니고,', dur: 8.6,
+    build(W, H) {
+      const w = W + 200, hz = Math.round(H * 0.7), wa = opRamp(['#5c7462', '#48604e', '#364c3e', '#263a30', '#182820', '#101c18']); const trees = (n, s, col, a) => { const c = mkCanvas(w, 130), g = c.getContext('2d'); for (let i = 0; i < n; i++) opPut(g, opObj(hash2(i, 3, s) > 0.35 ? 'willow' : 'deadtree', i % 3), (i + 0.2 + hash2(i, 1, s) * 0.7) * w / n, 128 - hash2(i, 2, s) * 6, i % 2); return opTint(c, col, a); };
+      return { hz, sky: opSky(W, hz, ['#52685e', '#68806c', '#88a07e', '#b0c094', '#d4daac', '#ecedc4']), far: opRidge(w, 60, { y: 58, amp: 30, f: 0.03, s: 3, R: ['#7c947c', '#88a084', '#96ae8c'], jag: 5, haze: '#b8c69c', hz: 50 }), t1: trees(9, 4, '#7e967a', 0.72), t2: trees(7, 9, '#3a5244', 0.5), f1: opFog(420, 60, [226, 236, 206], 3, 0.75), f2: opFog(520, 70, [196, 214, 190], 14, 0.7),
+        sea: opLay(W, H - hz, (x, y) => opMix(wa, y / (H - hz) * 5 + (smoothNoise(x * 0.025, y * 0.4, 5) - 0.5) * 1.8, x, y)), reed: opLay(w, 60, (x, y) => { const c = Math.floor(x / 3), h = hash2(c, 1, 2), b = smoothNoise(x * 0.03, 2, 2); if (h > 0.62 || b < 0.42) return 0; const top = 6 + h * 30 + (1 - b) * 30, d = y - top; if (d < 0 || (x % 3) !== (d > 12 ? 1 : (d >> 3) % 2 + 0)) return x % 3 === 1 && d > -7 && d < 0 && h < 0.2 ? _pixCol('#4a2e18') : 0; return _pixCol(d < 14 ? '#2c4430' : '#16261c'); }) };
+    },
+    draw(g, L, t, W, H) {
+      const p = t * 10, hz = L.hz; g.drawImage(L.sky, 0, 0); { const X = Math.round(W * 0.7), Y = Math.round(H * 0.34); for (const [r, c] of [[58, 'rgba(250,250,206,.1)'], [40, 'rgba(250,250,206,.14)'], [24, 'rgba(255,253,222,.75)']]) { g.fillStyle = c; for (let q = -r; q <= r; q++) { const w = Math.sqrt(r * r - q * q); g.fillRect(Math.round(X - w), Y + q, Math.round(w * 2), 1); } } } g.drawImage(L.far, Math.round(-p * 0.2), hz - 57); opTile(g, L.f1, t * 6, hz - 66, W); g.drawImage(L.t1, Math.round(-p * 0.5), hz - 127); opTile(g, L.f1, t * 9 + 200, hz - 46, W); g.drawImage(L.t2, Math.round(-p * 0.9 - 40), hz - 118); g.drawImage(L.sea, 0, hz);
+      const up = opEase((t - 2.3) / 1.6), wk = Math.max(0, t - 4), go = wk < 0.8 ? wk * wk / 1.6 : wk - 0.4, fr = MON_SPR.lord_murga[wk > 0 ? Math.floor(wk * 2.8) % 4 : 0], x = Math.round(W * 0.4 + go * 24), b = Math.round(wk > 0 ? Math.sin(t * 5.6) : Math.sin(t * 1.3)), cut = Math.round(15 + (1 - up) * 47), y = hz + 24, X = x - 84, Y = y - (fr.height - cut) + b;
+      g.save(); g.globalAlpha = 0.34; g.translate(x, y); g.scale(1, -0.62); g.drawImage(fr, 0, 0, fr.width, fr.height - cut, -84, -(fr.height - cut) + b, fr.width, fr.height - cut); g.restore(); g.drawImage(fr, 0, 0, fr.width, fr.height - cut, X, Y, fr.width, fr.height - cut);
+      const lid = 1 - opEase((t - 1.7) / 0.35) + (Math.abs(t - 5.6) < 0.09 ? 1 : 0); if (lid > 0.05) { const lh = Math.round(10 * Math.min(1, lid)); g.fillStyle = '#46683a'; g.fillRect(X + 121, Y + 36, 11, lh); g.fillStyle = '#66884a'; g.fillRect(X + 122, Y + 36, 9, Math.min(2, lh)); g.fillStyle = '#1c3020'; g.fillRect(X + 121, Y + 35 + lh, 11, 1); } else { g.fillStyle = `rgba(255,216,80,${0.12 + 0.08 * Math.sin(t * 4)})`; for (const r of [7, 11]) for (let q = -r; q <= r; q++) { const w = Math.sqrt(r * r - q * q); g.fillRect(Math.round(X + 126 - w), Y + 41 + q, Math.round(w * 2), 1); } }   // 감고 있던 눈을 뜬다
+      if (up > 0 && t < 5.4) for (let i = 0; i < 26; i++) { const q = (t * 1.7 + hash2(i, 1, 3)) % 1, dx = -58 + hash2(i, 2, 3) * 150; g.fillStyle = i % 3 ? '#c8dcc0' : '#8aa890'; g.fillRect(Math.round(x + dx), Math.round(y - 26 * (1 - q) * up), 1, 2); }   // 흘러내리는 물
+      if (t > 2.2) for (let i = 0; i < 7; i++) { const a = t - 2.2 - i * 0.06, f = Math.sin(t * 13 + i) > 0 ? 1 : -1, bx = x - 20 + i * 9 + a * (i % 2 ? 26 : -20), by = Y - 4 - a * 26 - i * 2; if (a < 0) continue; g.fillStyle = '#22342a'; g.fillRect(bx | 0, by | 0, 2, 1); g.fillRect((bx - 2) | 0, (by - f) | 0, 2, 1); g.fillRect((bx + 2) | 0, (by - f) | 0, 2, 1); } else for (let i = 0; i < 4; i++) { g.fillStyle = '#22342a'; g.fillRect(x - 22 + i * 13, Y + (i % 2) * 5, 2, 2); }   // 등에 앉았던 새
+      for (let i = 0; i < 5; i++) { const r = ((t * (up > 0 ? 0.5 : 0.22) + i / 5) % 1), w = 60 + r * 60; g.fillStyle = `rgba(214,226,190,${0.7 * (1 - r)})`; for (let q = -w; q < w; q += 5) if (Math.abs(q) > w * 0.35) g.fillRect(Math.round(x + q), Math.round(y - 1 + Math.sqrt(1 - (q / w) ** 2) * w * 0.12 + r * 3), 3, 1); }
+      opTile(g, L.f2, t * 14, H - 74, W); g.drawImage(L.reed, Math.round(-p * 2), H - 56);
+      for (let i = 0; i < 46; i++) { const u = hash2(i, 1, 12), left = i % 2, x = left ? u * W * 0.34 - p * 0.9 : W - u * W * 0.3 + 46 - p * 0.9, len = H * (0.16 + hash2(i, 2, 12) * 0.3) * (1 - u * 0.6), c = i % 3 ? '#1c2e22' : '#2c4430'; for (let q = 0; q < len; q++) { const X = Math.round(x + Math.sin(t * 1.1 + i + q * 0.03) * (q / len) ** 2 * 5); g.fillStyle = c; g.fillRect(X, q, 1, 1); if (q % 4 === i % 4) g.fillRect(X + (q % 8 < 4 ? 1 : -2), q, 2, 1); } }   // 앞에 늘어진 버들가지
+      for (let i = 0; i < 12; i++) { const a = Math.sin(t * 1.4 + i * 2.1); if (a < 0) continue; g.fillStyle = a > 0.6 ? '#f4ffb0' : '#b8d870'; g.fillRect(Math.round(hash2(i, 1, 8) * W + Math.sin(t * 0.6 + i) * 9), Math.round(H * 0.45 + hash2(i, 2, 8) * H * 0.42 + Math.cos(t * 0.8 + i) * 5), a > 0.8 ? 2 : 1, a > 0.8 ? 2 : 1); }
+    } },
+  { // ── 4. 검은 솔숲 ──
+    text: '검은 숲에서는 흰 뿔이 달을 이고 걷는다.', dur: 8.4,
+    build(W, H) {
+      const w = W + 220, R = opRamp(['#1c2c46', '#2c4260', '#46648a', '#7298b8', '#aacce0', '#e4f4fc']);
+      return { sky: opSky(W, H, ['#0a1430', '#101e42', '#1a3058', '#2a4c74', '#44708e', '#6e9aac'], 0.9), moon: opLay(170, 170, (x, y) => { const d = Math.hypot(x - 84.5, y - 84.5); if (d < 38) { const c = opFbm(x * 0.07, y * 0.07, 41); return opMix(opRamp(['#b4c8e0', '#d4e2f0', '#f2f6fa', '#ffffff']), 2.6 - (c > 0.56 ? 1.4 : 0) - d * 0.012, x, y); } return d < 84 && (1 - (d - 38) / 46) * 0.42 > opD(x, y) ? _pixCol('#8cb4cc') : 0; }),
+        a: opTrunks(w, H, { gap: 24, w: 7, s: 3, R: ['#23405c', '#2c4c68', '#3a5e7a', '#4c7690'], crown: 46, leaf: ['#1a3450', '#22405c', '#2c4e6a'] }), b: opTrunks(w, H, { gap: 58, w: 14, s: 7, R: ['#101e34', '#182c46', '#22405c', '#365a78'], crown: 36, leaf: ['#0c1a30', '#122640', '#1a3450'] }), c: opTrunks(w + 160, H, { gap: 230, w: 24, s: 12, R: ['#04070f', '#080e1a', '#0e1828', '#182840', '#2a4460'], crown: 22, leaf: ['#04070f', '#080e1a', '#0e1828'] }),
+        gr: opRidge(w, 74, { y: 22, amp: 14, f: 0.025, s: 6, R: ['#46648a', '#5e80a4', '#86acc6', '#b4d4e6', '#e4f4fc'], tex: 0.7 }), fog: opFog(460, 60, [150, 190, 214], 6, 0.55) };
+    },
+    draw(g, L, t, W, H) {
+      const p = t * 12, gy = H - 40 - Math.round(H * 0.14), st = 3.5, en = 5.9, sp = W * 0.13, h0 = t < st ? t : t < en ? st : t - (en - st), mv = t < st || t > en, mx = W * 0.6, hx = mx - 30 + (h0 - st) * sp; g.drawImage(L.sky, 0, 0); g.drawImage(L.moon, Math.round(mx - 85), Math.round(H * 0.34 - 85)); g.drawImage(L.a, Math.round(-p * 0.35), -14); opTile(g, L.fog, t * 5, H - 98, W); for (let i = 0; i < 5; i++) { const a = (t * 0.6 + hash2(i, 1, 4) * 5) % 5; if (a > 3.4 || a % 1.7 < 0.1) continue; const ex = Math.round(hash2(i, 2, 4) * W * 1.2 - p * 0.5), ey = Math.round(H * (0.36 + hash2(i, 3, 4) * 0.24)); g.fillStyle = '#ffe07a'; g.fillRect(ex, ey, 2, 2); g.fillRect(ex + 5, ey, 2, 2); g.fillStyle = '#101e34'; g.fillRect(ex + 1, ey, 1, 1); g.fillRect(ex + 6, ey, 1, 1); } g.drawImage(L.b, Math.round(-p * 0.75 - 24), -8);
+      for (let i = 0; i < 4; i++) { const a = 1.35 + i * 0.16 + Math.sin(t * 0.3 + i) * 0.02; g.fillStyle = `rgba(190,220,240,${0.05 + 0.03 * Math.sin(t * 0.8 + i * 2)})`; g.beginPath(); g.moveTo(mx, H * 0.34); g.lineTo(mx + Math.cos(a) * H, H * 0.34 + Math.sin(a) * H); g.lineTo(mx + Math.cos(a + 0.09) * H, H * 0.34 + Math.sin(a + 0.09) * H); g.fill(); } g.drawImage(L.gr, Math.round(-p), gy);
+      const y = H - Math.max(24, Math.round(H * 0.14)); for (let i = 0; i < 12; i++) { const fx = W * 0.08 + 10 + i * 19, age = (hx - fx) / 40; if (age < 0) continue; const q = Math.min(1, age * 1.4), X = Math.round(fx), Y = Math.round(y - 2 + (i % 2) * 5); for (let j = 0; j < 5; j++) { const a = j * 1.257 - 1.57; g.fillStyle = j % 2 ? '#ffffff' : '#c8ecff'; for (let r = 1; r < 6 * q; r++) g.fillRect(Math.round(X + Math.cos(a) * r), Math.round(Y - 4 + Math.sin(a) * r * 0.7), 1, 1); } }
+      g.fillStyle = 'rgba(16,30,60,.35)'; g.fillRect(Math.round(hx - 40), y - 2, 80, 4); opPut(g, MON_SPR.lord_hayan[mv ? Math.floor(h0 * 4.6) % 4 : Math.sin(t * 2) > 0.5 ? 1 : 0], hx, y + 1);
+      if (!mv) { const a = Math.min(1, (t - st) / 0.7, (en - t) / 0.5); for (let i = 0; i < 26; i++) { const q = (t * 0.5 + hash2(i, 1, 2)) % 1, an = hash2(i, 2, 2) * 6.28; g.fillStyle = `rgba(${i % 2 ? '255,255,255' : '190,236,255'},${a * Math.sin(q * 3.14)})`; g.fillRect(Math.round(hx + 40 + Math.cos(an) * (14 + q * 34)), Math.round(y - 116 + Math.sin(an) * (8 + q * 22) - q * 8), i % 5 ? 1 : 2, i % 5 ? 1 : 2); } const br = (t * 0.55) % 1; g.fillStyle = `rgba(226,240,250,${0.5 * (1 - br) * a})`; for (let i = 0; i < 5; i++) g.fillRect(Math.round(hx + 60 + br * 22 + i * 3), Math.round(y - 90 - br * 5 + (i % 2) * 2), 3, 2); }   // 뿔에 모이는 달빛과 입김
+      opTile(g, L.fog, t * 11 + 160, H - 52, W); g.drawImage(L.c, Math.round(-p * 2.1 - 30), 0);
+      for (let i = 0; i < 46; i++) { const s = 0.5 + hash2(i, 1, 9), x = (hash2(i, 2, 9) * W - t * 9 * s + Math.sin(t * s + i) * 6 + W * 4) % W, yy = (hash2(i, 3, 9) * H + t * 13 * s) % H; g.fillStyle = s > 1.2 ? '#ffffff' : '#a8cce0'; g.fillRect(x | 0, yy | 0, s > 1.3 ? 2 : 1, s > 1.3 ? 2 : 1); }
+    } },
+  { // ── 5. 푸른 빙하 ──
+    text: '얼음 밑으로는, 강보다 긴 것이 헤엄쳐 간다.', dur: 8, boom: 1.5,
+    build(W, H) {
+      const hz = Math.round(H * 0.66), w = W + 120, ic = opRamp(['#e8f8ff', '#b4e0f4', '#74b4dc', '#3e80b8', '#24548e', '#163468', '#0c1e46']), au = ['#40f0b0', '#58e8c8', '#6cc8e8', '#8a94f0', '#b070e8'].map(c => _pixCol(c) & 0xffffff);
+      return { hz, sky: opSky(W, hz, ['#050a20', '#0a1434', '#12204c', '#1c3464', '#2e5480']), au: opLay(360, 110, (x, y) => { const wr = (f, q) => { const b = opEase((x - 280) / 80), a = smoothNoise(x * f, q, 4); return b ? a * (1 - b) + smoothNoise(x * f - 360 * f, q, 4) * b : a; }, top = 8 + wr(0.02, 1) * 34, len = 34 + wr(0.035, 5) * 44, d = (y - top) / len; if (d < 0 || d > 1) return 0; const ray = 0.55 + wr(0.35, 3) * 0.6, a = Math.min(1, (1 - d) * 5, d * 7) * (1 - d * 0.75) * ray, q = Math.ceil(a * 6 - opD(x, y)) / 6; return q <= 0 ? 0 : (Math.round(q * 200) << 24 | au[Math.min(4, Math.max(0, Math.floor((1 - d) * 5 + (opD(x, y) - 0.5))))]) >>> 0; }),
+        mt: opRidge(w, 96, { y: 94, amp: 88, f: 0.02, s: 14, sharp: 0.75, R: ['#1e3c6c', '#2c5486', '#4678a8', '#6ea4cc'], snow: ['#6ea0cc', '#a4d0ea', '#e4f6ff'], sl: 34, haze: '#2e5480', hz: 120 }), pk: opRidge(w, 60, { y: 58, amp: 44, f: 0.045, s: 22, sharp: 0.8, R: ['#2c5c94', '#4a8ac0', '#7cbce4', '#bce4f8', '#f0fcff'], tex: 0.8 }),
+        ice: opLay(w, H - hz, (x, y) => { if (y < 1) return _pixCol('#ffffff'); const n = opFbm(x * 0.02, y * 0.06, 9), cr = Math.abs(opFbm(x * 0.035 + y * 0.02, y * 0.05, 17) - 0.5); if (cr < 0.008) return _pixCol(y < 22 ? '#ffffff' : '#74b4dc'); return opMix(ic, y / (H - hz) * 5.4 + 0.6 + (n - 0.5) * 3, x, y); }) };
+    },
+    draw(g, L, t, W, H) {
+      const p = t * 9, hz = L.hz; g.drawImage(L.sky, 0, 0); for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(220,236,255,${0.3 + 0.6 * Math.abs(Math.sin(t * 0.8 + i))})`; g.fillRect(hash2(i, 1, 5) * W | 0, hash2(i, 2, 5) * hz * 0.8 | 0, 1, 1); }
+      for (let pass = 0; pass < 2; pass++) for (let x = 0; x < W; x += 2) { const u = (x + t * (pass ? -5 : 7) + pass * 170 + Math.sin(x * 0.02 + t * 0.5) * 16 + 720) % 360 | 0; g.globalAlpha = pass ? 0.45 : 0.85; g.drawImage(L.au, Math.min(358, u), 0, 2, 110, x, Math.round(-6 + pass * 14 + Math.sin(x * 0.025 + t * 0.7) * 7), 2, 110); } g.globalAlpha = 1;
+      g.drawImage(L.mt, Math.round(-p * 0.25), hz - 92); g.drawImage(L.pk, Math.round(-p * 0.6), hz - 52); g.drawImage(L.ice, Math.round(-p), hz);
+      const ys = hz + 20, ht = Math.max(0, t - 0.9), hx = -80 + ht * (W + 230) / 7.1, k = 0.022, wv = x => ys + 16 - Math.sin(x * k + 0.9) * 66, seg = []; for (let i = 21; i >= 0; i--) { const x = hx - 20 - i * 14; seg.push([x, wv(x), i]); }
+      if (t < 1.8) { const a = Math.min(1, t / 1.5); g.fillStyle = '#ffffff'; for (let i = 0; i < 7; i++) { let cx = W * 0.02, cy = ys + 6; const an = -0.5 + i * 0.22; for (let q = 0; q < 26 * a; q++) { cx += Math.cos(an) * 5; cy += Math.sin(an) * 3 + (hash2(i, q, 3) - 0.5) * 4; if (cy > hz) g.fillRect(cx | 0, cy | 0, 4, 1); } } }   // 먼저 얼음에 금이 간다
+      for (const [x, y, i] of seg) if (y > ys + 4) { const r = Math.max(6, 17 - i * 0.6); g.fillStyle = 'rgba(6,20,58,.42)'; for (let q = -r; q <= r; q++) { const h = Math.sqrt(r * r - q * q) * 0.6; g.fillRect(Math.round(x + q), Math.round(ys + 12 + (y - ys) * 0.35 - h), 1, Math.round(h * 2)); } }
+      g.save(); g.beginPath(); g.rect(0, 0, W, ys); g.clip(); for (const [x, y, i] of seg) { if (y > ys + 40) continue; const c = SEORI_SEG[i < 4 ? 1 : i < 9 ? 0 : i < 14 ? 1 : i < 18 ? 2 : 3]; g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height + 22)); } g.drawImage(MON_SPR.lord_seori[t > 3.4 && t < 5.2 ? (t < 3.7 ? 4 : 5) : Math.floor(t * 3) % 2 ? 0 : 1], Math.round(hx - 40), Math.round(wv(hx) - 66)); g.restore();
+      if (t > 3.7 && t < 5.4) for (let i = 0; i < 40; i++) { const q = (t * 1.6 + hash2(i, 1, 6)) % 1, a = 0.12 + (hash2(i, 2, 6) - 0.5) * 0.5; g.fillStyle = `rgba(${i % 2 ? '255,255,255' : '176,232,255'},${(1 - q) * 0.9})`; const w = 1 + (q * 3 | 0); g.fillRect(Math.round(hx + 56 + Math.cos(a) * q * 90), Math.round(wv(hx) - 10 + Math.sin(a) * q * 90), w, w); }   // 서리 숨결
+      for (let n = -1; n < 8; n++) for (const s of [0, 1]) { const x = ((s ? Math.PI - 0.27 : 0.27) + n * 6.283 - 0.9) / k; if (x < -20 || x > W + 20 || x > hx + 14) continue; const age = Math.min(1, (hx + 14 - x) / 60); for (let i = 0; i < 9; i++) { const h = (4 + hash2(i, n + 9, s) * 9) * age, X = Math.round(x + (i - 4) * 4.6); for (let q = 0; q < h; q++) { const w = Math.max(1, Math.round((1 - q / h) * 5)); g.fillStyle = q > h * 0.6 ? '#ffffff' : i % 2 ? '#a8dcf4' : '#d8f2ff'; g.fillRect(X - (w >> 1), Math.round(ys + 3 - q), w, 1); } } if (age < 1) for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#a8dcf4'; g.fillRect(Math.round(x + (hash2(i, 4, n + 3) - 0.5) * 60 * age), Math.round(ys - Math.sin(age * Math.PI) * (14 + hash2(i, 5, 2) * 26)), 2, 2); } }
+    } },
+  { // ── 6. 언덕 위의 사람 ──
+    text: '그리고 오늘 저녁, 한 사람이 그 땅에 닿았다.', dur: 12.4,
+    build(W, H) {
+      const w = W + 80, G2 = opRamp(['#0e0c1e', '#161430', '#221c40', '#382850', '#5e3c5c']), cen = W * 0.36 + 40;
+      const val = opRamp(['#2c2850', '#3e345e', '#58446e', '#7a5676', '#a4707a']); const rv = y => w * 0.56 + Math.sin(y * 0.11) * 34 + y * 0.3;
+      const hill = opLay(w, H, (x, y) => { const top = H * 0.74 + Math.pow(Math.abs(x - cen) / (w * 0.5), 1.7) * H * 0.3 - smoothNoise(x * 0.05, 1, 3) * 4, bl = hash2(x, 3, 6) * 5 + (hash2(x >> 1, 4, 6) > 0.86 ? 5 : 0), d = y - top + bl; if (d < 0) return 0; return d < bl + 1.5 ? G2[4 - (hash2(x, 8, 2) > 0.5 ? 1 : 0)] : opMix(G2, 2.6 - (d - bl) * 0.05 + (opFbm(x * 0.12, y * 0.2, 5) - 0.5) * 2, x, y); });
+      const sh = charSheets(Object.assign({}, LOOK_DEFAULT, { hair: 'messy3', cape: 'solid', capeColor: 'maroon' }), { weapon: null, armor: null, boots: true }), pc = mkCanvas(64, 64); drawCharFrame(pc.getContext('2d'), sh, 'walk', 'up', 0, 32, 61);
+      return { cen, sky: opSky(W, H * 0.66, ['#241c4c', '#3c2860', '#64386e', '#9c4a70', '#d8686a', '#f8965e', '#ffc670', '#ffe8a0'], 1.1), nt: opSky(W, H * 0.66, ['#080a24', '#0e1234', '#181c48', '#28285a', '#443868', '#744e70', '#a86a70']), cl: opClouds(460, 74, ['#5a2e60', '#96446c', '#dc6a66', '#ffa464', '#ffe09a'], 23, 0.52, 0.016, 0.06), sun: OPN.lay[0] && OPN.lay[0].sun,
+        far: opRidge(w, 90, { y: 86, amp: 76, f: 0.013, s: 31, sharp: 0.3, R: ['#5a3c70', '#704a7a', '#8e5c80', '#b87884'], snow: ['#b07c94', '#e8a898', '#ffdcb0'], sl: 22, haze: '#c87a78', hz: 90, dir: -1 }), mid: opRidge(w, 60, { y: 56, amp: 34, f: 0.022, s: 13, R: ['#40305c', '#523a66', '#6c4a70', '#8e5e74'], jag: 3, haze: '#8a5a72', hz: 74, dir: -1 }),
+        val: opLay(w, H * 0.5, (x, y) => { const r = Math.abs(x - rv(y)), rw = 1.5 + y * 0.075; if (r < rw) return _pixCol(hash2(x >> 2, y, 3) > 0.6 ? '#ffe8a8' : r > rw - 1 ? '#e08a68' : '#ffbe78'); const n = opFbm(x * 0.05, y * 0.13, 6), tr = hash2(x >> 1, y >> 1, 4) > 0.8 && n > 0.52; return tr ? val[y < 30 ? 1 : 0] : opMix(val, 3.4 - y * 0.035 + (n - 0.5) * 3, x, y); }), hill, man: opTint(pc, '#1a1030', 0.36) };
+    },
+    draw(g, L, t, W, H) {
+      const p = t * 4, hz = Math.round(H * 0.5), n = opEase((t - 1.5) / 5), up = Math.round((1 - opEase(t / 5)) * 26); g.drawImage(L.sky, 0, -up); if (n > 0) { g.globalAlpha = n; g.drawImage(L.nt, 0, -up); g.globalAlpha = 1; for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,244,230,${n * (0.3 + 0.7 * Math.abs(Math.sin(t + i)))})`; g.fillRect(hash2(i, 1, 6) * W | 0, hash2(i, 2, 6) * hz * 0.7 | 0, 1, 1); } }
+      if (L.sun) g.drawImage(L.sun, Math.round(W * 0.66 - 48), Math.round(hz - 56 + t * 5 - up)); g.globalAlpha = 1 - n * 0.72; opTile(g, L.cl, t * 4, hz - 92 - up, W); g.globalAlpha = 1; g.drawImage(L.far, Math.round(-p * 0.3), hz - 80 - up); g.drawImage(L.mid, Math.round(-p * 0.6), hz - 44 - up); g.drawImage(L.val, Math.round(-p * 0.8), hz + 8 - up); if (n > 0) { g.fillStyle = `rgba(14,10,40,${n * 0.56})`; g.fillRect(0, hz - 84 - up, W, H); }
+      if (t > 3.2) for (let i = 0; i < 15; i++) { const a = Math.min(1, (t - 3.2 - i * 0.2) / 0.3); if (a <= 0) continue; const x = Math.round(W * 0.7 - p * 0.8 + (hash2(i, 1, 5) - 0.5) * 78), y = Math.round(hz + 26 + (hash2(i, 2, 5) - 0.5) * 26 - up), f = 0.75 + 0.25 * Math.sin(t * 5 + i * 3); g.fillStyle = `rgba(255,150,60,${0.2 * a * f})`; for (const r of [6, 3]) for (let q = -r; q <= r; q++) { const w = Math.sqrt(r * r - q * q); g.fillRect(Math.round(x - w), y + q, Math.round(w * 2), 1); } g.fillStyle = '#1a1430'; g.fillRect(x - 3, y - 2, 7, 4); g.fillRect(x - 2, y - 4, 5, 2); g.fillStyle = f > 0.8 ? '#fff0a8' : '#ffc860'; g.fillRect(x, y - 1, 2, 2); }   // 골짜기 마을에 하나둘 켜지는 불
+      if (t > 6 && t < 7) { const q = t - 6; g.fillStyle = '#ffffff'; for (let i = 0; i < 16; i++) { g.globalAlpha = (1 - i / 16) * Math.sin(q * 3.14); g.fillRect(Math.round(W * 0.82 - q * W * 0.36 + i * 3), Math.round(H * 0.14 + q * H * 0.12 - i), 2, 1); } g.globalAlpha = 1; }   // 별똥별
+      const hx = Math.round(-40 - p * 0.25), hs = Math.round(H * 0.72); g.drawImage(L.hill, 0, hs, L.hill.width, H - hs, hx, up + hs, L.hill.width, H - hs); for (let y = 0; y < H * 0.72; y += 24) g.drawImage(L.hill, 0, y, L.hill.width, 24, hx, up + y, L.hill.width, 24);
+      const mx = L.cen + hx, my = Math.round(H * 0.74) + 3 + up, wind = 0.6 + 0.4 * Math.sin(t * 0.9), X = Math.round(mx - 32), Y = my - 61; for (let r = 0; r < 64; r++) { const cape = r > 30 && r < 57 ? (r - 30) / 27 : 0, hair = r < 26 ? 0.25 : 0; const o = Math.round((cape * (2.4 + Math.sin(t * 5 - r * 0.24) * 1.7) + hair * Math.sin(t * 4 + r * 0.3)) * wind); if (cape) { g.drawImage(L.man, 0, r, 64, 1, X, Y + r, 64, 1); g.drawImage(L.man, 22, r, 20, 1, X + 22 + o, Y + r, 20, 1); if (o > 1) { g.drawImage(L.man, 36, r, 6, 1, X + 36 + o, Y + r, 6, 1); } } else g.drawImage(L.man, 0, r, 64, 1, X + o, Y + r, 64, 1); }
+      for (let i = 0; i < 70; i++) { const x = hash2(i, 1, 9) * W, h = 5 + hash2(i, 2, 9) * 9, y0 = up + H * 0.74 + Math.pow(Math.abs(x - hx - L.cen) / (W * 0.62), 1.7) * H * 0.3 + 5 + hash2(i, 3, 9) * 12; g.fillStyle = i % 4 ? '#2c2048' : n > 0.6 ? '#3e2c58' : '#6e4460'; for (let q = 0; q < h; q++) g.fillRect(Math.round(x + (q / h) ** 2 * (3 + Math.sin(t * 3 + x * 0.05) * 2.6) * wind), Math.round(y0 - q), 1, 1); }
+      g.drawImage(opBranch(), Math.round(-14 + Math.sin(t * 0.8) * 2 - (1 - opEase(t / 4)) * 30), Math.round(H * 0.1 - 6 + Math.sin(t * 1.1) * 1.4));
+      for (let i = 0; i < 16; i++) { const q = (t * 0.22 + hash2(i, 1, 4)) % 1; g.fillStyle = i % 3 ? '#e08a5a' : '#ffc070'; g.fillRect(Math.round((q * 1.2 - 0.1) * W), Math.round(H * (0.4 + hash2(i, 2, 4) * 0.45) - Math.sin(q * 9 + i) * 9), i % 4 ? 1 : 2, 1); }
+    } },
+];
+function opSceneLay(i, W, H) { const k = W + 'x' + H; if (OPN.key !== k) { OPN.key = k; OPN.lay = {}; } return OPN.lay[i] || (OPN.lay[i] = OPEN_SCENES[i].build(W, H)); }
+
+// 오프닝: 대륙의 풍경 여섯 장면이 점무늬로 녹아들며 이어지고, 마지막에 땅의 이름이 뜬다 (그림은 opening_art.js)
 
 // ------------------------------------------------------------
 //  오프닝
 // ------------------------------------------------------------
-const OPENING = [
-  '태초에, 모든 존재의 이름이 적힌 한 권의 책이 있었다.',
-  '사람들은 그것을 『운명의 서』라 불렀다.',
-  '책에 한번 적힌 운명은, 누구도 바꿀 수 없다.',
-  '…그리고 오늘, 비어 있던 한 페이지에 새로운 이름이 적히려 한다.',
-];
+TRACKS.dawn = { root: 57, scale: 'major', bpm: 74, prog: [0, 4, 5, 3, 0, 2, 3, 4], lead: 'triangle', bass: 'sine', pad: 0.07, mel: 0.42, arp: true, bells: true, seed: 29 };
+const OP_MELT = 1.1, OP_NAME = 6.6;   // 장면이 녹아드는 시간 · 마지막 장면에서 이름이 뜨는 때
+// 장면마다 울리는 소리 [몇 초, 소리]
+const OP_SOUND = [[], [[1.2, 'flutter'], [2.6, 'step']], [[1.7, 'warn'], [2.4, 'roar']], [[3.6, 'holy']], [[1.4, 'shatter'], [3.6, 'roar']], [[OP_NAME, 'levelup']]];
 
 function showOpening() {
-  G.scene = 'opening'; M.openT = 0; M.line = -1; M.bookOpen = 0; M.openDone = false;
+  G.scene = 'opening'; M.op = { i: 0, t: 0, said: false, end: false, snd: 0 };
   setScreen(`<div class="opening"><div id="oline" class="oline"></div><button class="skip" onclick="skipOpening()">건너뛰기 ▶▶</button></div>`);
-  document.querySelector('.opening').onclick = e => { if (e.target.classList.contains('skip')) return; nextLine(); };
-  setTimeout(nextLine, 1400);
+  document.querySelector('.opening').onclick = e => { if (!e.target.classList.contains('skip')) nextLine(); };
 }
 
+// 누르면: 글자를 치는 중이면 다 보여 주고, 아니면 다음 장면으로
 function nextLine() {
-  if (G.scene !== 'opening' || M.bookOpen) return;
-  const el = document.getElementById('oline');
-  if (el && el._tw && !el._tw.done) { el._tw.finish(); clearTimeout(M.lineTimer); M.lineTimer = setTimeout(nextLine, 2000); return; }   // 치는 중에 누르면 먼저 다 보여준다
-  clearTimeout(M.lineTimer);
-  M.line++;
-  if (M.line >= OPENING.length) { el.classList.remove('show'); M.bookOpen = G.t; return; }
-  el.classList.remove('show'); void el.offsetWidth;
-  el.textContent = OPENING[M.line]; el.classList.add('show');
-  typeHTML(el, { speed: 60 });
-  M.lineTimer = setTimeout(nextLine, 2200 + OPENING[M.line].length * 60);
+  const O = M.op; if (G.scene !== 'opening' || !O || O.end || !O.said) return; const el = document.getElementById('oline'), S = OPEN_SCENES[O.i];
+  if (el && el._tw && !el._tw.done) return void el._tw.finish(); if (O.i === OPEN_SCENES.length - 1 && O.t < OP_NAME) O.t = OP_NAME; else O.t = Math.max(O.t, S.dur - (O.i === OPEN_SCENES.length - 1 ? 0 : OP_MELT));
+}
+function endOpening() { const O = M.op; if (!O || O.end) return; O.end = true; const el = document.getElementById('oline'); if (el && el._tw) el._tw.finish(); auRain(0); transition(() => { OPN.lay = {}; OPN.key = ''; showCustom(); }); }
+function skipOpening() { endOpening(); }
+
+const OP_PIX = [];   // 도트 화면 두 장 (낮은 해상도로 그려 크게 옮긴다)
+function pixBegin(n, W, H) { let P = OP_PIX[n]; if (!P || P.width !== W || P.height !== H) { P = OP_PIX[n] = mkCanvas(W, H); } const g = P.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; return g; }
+const opZoom = (w, h) => { const z = Math.floor(Math.min(h / 200, w / 200)); return z >= 1 && h / z <= 268 ? z : Math.min(h / 215, w / 200); };   // 도트 하나의 크기: 화면 높이가 200~268도트가 되게
+const OP_MASK = []; const opMask = q => OP_MASK[q] || (OP_MASK[q] = opLay(8, 8, (x, y) => q / 16 > opD(x, y) ? 0xffffffff : 0));   // 열여섯 단계 점무늬
+
+function drawOpening(g, w, h, dt) {
+  const O = M.op, last = OPEN_SCENES.length - 1, z = opZoom(w, h), W = Math.ceil(w / z), H = Math.ceil(h / z), el = document.getElementById('oline'); if (!O.end) O.t += dt;
+  if (O.t >= OPEN_SCENES[O.i].dur) { if (O.i === last) endOpening(); else { O.t = O.t - OPEN_SCENES[O.i].dur + OP_MELT; O.i++; O.said = O.pre = false; O.snd = 0; if (el) el.classList.remove('show'); for (const k in OPN.lay) if (+k < O.i && +k !== 0) delete OPN.lay[k]; } }
+  const S = OPEN_SCENES[O.i], t = O.t, a = pixBegin(0, W, H); S.draw(a, opSceneLay(O.i, W, H), t, W, H);
+  if (O.i === last) opName(a, t, W, H);
+  // 다음 장면이 점점이 스며든다
+  const m = (t - S.dur + OP_MELT) / OP_MELT; if (O.i < last && m > 0) { const b = pixBegin(1, W, H), N = OPEN_SCENES[O.i + 1]; N.draw(b, opSceneLay(O.i + 1, W, H), m * OP_MELT, W, H); b.globalCompositeOperation = 'destination-in'; b.fillStyle = b.createPattern(opMask(Math.min(16, Math.round(opEase(m) * 16))), 'repeat'); b.fillRect(0, 0, W, H); b.globalCompositeOperation = 'source-over'; a.drawImage(OP_PIX[1], 0, 0); }
+  // 얼음이 깨질 때 화면이 흔들린다
+  let sx = 0, sy = 0; if (S.boom && t > S.boom && t < S.boom + 0.9) { const k = 1 - (t - S.boom) / 0.9; sx = Math.round((Math.random() - 0.5) * 5 * k); sy = Math.round((Math.random() - 0.5) * 5 * k); }
+  g.imageSmoothingEnabled = false; g.fillStyle = '#05060f'; g.fillRect(0, 0, w, h); g.drawImage(OP_PIX[0], sx * z, sy * z, W * z, H * z);
+  const f = O.i ? 0 : 1 - t / 1.8; if (f > 0) { g.fillStyle = `rgba(5,6,16,${f})`; g.fillRect(0, 0, w, h); }
+  const b = Math.round(h * 0.115 * opEase((O.i ? 9 : t) / 1.2)); g.fillStyle = '#05060f'; g.fillRect(0, 0, w, b); g.fillRect(0, h - b, w, b);
+  if (AU.ctx) auRain(O.end ? 0 : O.i === 0 ? 0.9 + Math.sin(t * 1.1) * 0.6 : O.i === 1 || O.i === last ? 0.45 + Math.sin(t * 0.8) * 0.25 : 0.15);   // 파도와 바람
+  const Q = OP_SOUND[O.i]; while (O.snd < Q.length && t >= Q[O.snd][0]) sfx(Q[O.snd++][1]);
+  if (!O.said && t > 1.3 && el) { O.said = true; el.textContent = S.text; el.classList.add('show'); typeHTML(el, { speed: 55 }); }
+  if (O.said && el && t > (O.i === last ? OP_NAME - 0.4 : S.dur - OP_MELT - 0.3)) el.classList.remove('show');
+  if (O.i < last && t > 3 && !O.pre) { O.pre = true; const i = O.i + 1; setTimeout(() => { if (G.scene === 'opening') opSceneLay(i, W, H); }, 0); }   // 다음 장면을 미리 그려 둔다
 }
 
-function skipOpening() { clearTimeout(M.lineTimer); const el = document.getElementById('oline'); if (el && el._tw) el._tw.finish(); M.line = OPENING.length - 1; nextLine(); }
+// 땅의 이름: 별하늘에 한 글자씩 새겨진다
+function opName(g, t, W, H) {
+  const k = t - OP_NAME; if (k <= 0) return; const T = ['아', '르', '텔'], fs = 11 * Math.max(2, Math.min(3, Math.round(H * 0.15 / 11))), gap = fs * 1.35, y = Math.round(H * 0.25), out = 1;
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${fs}px Galmuri11`; T.forEach((c, i) => { const a = opEase((k - i * 0.35) / 0.7); if (a <= 0) return; const x = Math.round(W / 2 + (i - 1) * gap), yy = y + Math.round((1 - a) * 6); g.globalAlpha = Math.ceil(a * 6) / 6 * out; g.fillStyle = '#1a0c2c'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 2], [0, 2], [2, 1]]) g.fillText(c, x + dx, yy + dy); g.fillStyle = '#ffe9a8'; g.fillText(c, x, yy); });
+  const a = opEase((k - 1.2) / 0.8), hw = Math.round(gap * 1.9 * a); g.globalAlpha = 1; if (a > 0) { for (const s of [-1, 1]) { g.fillStyle = '#c8963c'; g.fillRect(s < 0 ? W / 2 - hw | 0 : W / 2 + 6 | 0, y + fs * 0.85 | 0, Math.max(0, hw - 6), 1); } g.fillStyle = '#ffe9a8'; for (let q = -3; q <= 3; q++) { const r = 3 - Math.abs(q); g.fillRect(Math.round(W / 2) - r, Math.round(y + fs * 0.85) + q, r * 2 + 1, 1); } g.globalAlpha = Math.ceil(a * 6) / 6; g.font = '11px Galmuri11'; g.fillStyle = '#1a0c2c'; g.fillText('지도에 다 그려지지 않은 땅', W / 2 + 1, y + fs * 0.85 + 15); g.fillStyle = '#e8d8c8'; g.fillText('지도에 다 그려지지 않은 땅', W / 2, y + fs * 0.85 + 14); }
+  for (let i = 0; i < 12; i++) { const q = (k * 0.6 + i / 12) % 1; if (k < 0.5) break; g.globalAlpha = Math.sin(q * 3.14); g.fillStyle = '#fff6d0'; g.fillRect(Math.round(W / 2 + (hash2(i, 1, 3) - 0.5) * gap * 3.6), Math.round(y - fs * 0.6 + hash2(i, 2, 3) * fs * 1.2 - q * 5), 1, 1); } g.restore();
+}
 
 // 운명 뽑기 화면
 
@@ -17502,7 +17678,7 @@ DRAW_HOOKS.push((list, g, cx, cy) => {
     else if (b.el === 'fire') { pxGlow(g, b.x, b.y, 11, 11, cx, cy, 'fire', 0.8); D(-ca * 5, -sa * 5, 3, 3, R[3]); D(0, 0, 4.4, 4.4, R[2]); D(ca, sa, 2.6, 2.6, R[0]); if (Math.random() < 0.3) G.fx.parts.push({ x: b.x, y: b.y, vx: -b.vx * 0.1, vy: -14, life: 0.35, col: '#ff9a1a', g: -10, size: 1, add: true }); }
     else if (b.el === 'volt') { D(0, 0, 3.4, 3.4, '#ffffff'); for (let i = 0; i < 3; i++) { const q = t * 20 + i * 2.1; pxLine(g, b.x, b.y, b.x + Math.cos(q) * 9, b.y + Math.sin(q * 1.3) * 9, cx, cy, i % 2 ? '#ffff90' : '#7cc4ff'); } }
     else if (b.el === 'sting' || b.el === 'bullet') { pxLine(g, b.x - ca * 12, b.y - sa * 12, b.x, b.y, cx, cy, b.el === 'sting' ? '#8ad84a' : '#a8a29c', 0.3); D(0, 0, 2.8, 2.8, hi); D(-ca * 3, -sa * 3, 2, 2, R[3]); }
-    else if (b.el === 'snowball') { D(0, 0, 9, 9, '#a0b8d8'); D(-1.5, -2, 7, 6.4, '#e6eefa'); D(-3, -4, 3, 2.6, '#ffffff'); }
+    else if (b.el === 'snowball') { const k = b.grow ? b.r / 9 : 1; D(0, 0, 9 * k, 9 * k, '#a0b8d8'); D(-1.5 * k, -2 * k, 7 * k, 6.4 * k, '#e6eefa'); D(-3 * k, -4 * k, 3 * k, 2.6 * k, '#ffffff'); if (b.grow) { const q = G.t * 9; for (let i = 0; i < 3; i++) D(Math.cos(q + i * 2.1) * 6 * k, Math.sin(q + i * 2.1) * 6 * k, 2, 2, '#7a98c0'); } }
     else if (b.el === 'snowflake') { for (let i = 0; i < 3; i++) { const q = t * 3 + i * Math.PI / 3; pxLine(g, b.x - Math.cos(q) * 6, b.y - Math.sin(q) * 6, b.x + Math.cos(q) * 6, b.y + Math.sin(q) * 6, cx, cy, i ? '#8ad8ff' : '#ffffff'); } }
     else if (b.el === 'page') { const q = t * 9 + b.x * 0.01, w = Math.abs(Math.cos(q)) * 6 + 1.5; D(0, 0, w, 4.6, '#fff4e0'); D(0, 0, Math.max(0.8, w - 2.6), 1, '#8a1838'); pxLine(g, b.x - ca * 13, b.y - sa * 13, b.x - ca * 6, b.y - sa * 6, cx, cy, '#ff6a7a', 0.45); }
     else if (b.el === 'feather') { pxLine(g, b.x - ca * 9, b.y - sa * 9, b.x + ca * 6, b.y + sa * 6, cx, cy, '#ffffff'); pxLine(g, b.x - ca * 6 - sa * 2.4, b.y - sa * 6 + ca * 2.4, b.x + ca * 2, b.y + sa * 2, cx, cy, '#e0d0a0'); }
@@ -17955,7 +18131,7 @@ WINDOWS.isleshop = { html({ d, st }) { const i = G.ui.ishop || 1; return `<h2>${
 // ── 장비 창: 유물·음식 ──
 { const ih = WINDOWS.inv.html; WINDOWS.inv.html = function (c) {
   const h = ih.call(this, c), d = c.d, ch = (d.owned.charms || []).filter(k => RELICS[k]), fd = Object.entries(d.foods || {}).filter(([k, n]) => n > 0 && FOODS[k]); if (!ch.length && !fd.length) return h; let s = '';
-  if (ch.length) s += `<h3>군도의 유물 <small>(유물은 하나만 장착)</small></h3>` + ch.map(k => { const on = d.equip.charm === k, R = RELICS[k]; return `<div class="irow ${on ? 'on' : ''}">${rowIcon(k)}<div><b style="color:${R.col}">${R.name}</b><small>${R.desc}</small></div><button onclick="equip('charm',${on ? 'null' : `'${k}'`})">${on ? '해제' : '장착'}</button></div>`; }).join('');
+  if (ch.length) s += `<h3>유물 <small>(유물은 하나만 장착)</small></h3>` + ch.map(k => { const on = d.equip.charm === k, R = RELICS[k]; return `<div class="irow ${on ? 'on' : ''}">${rowIcon(k)}<div><b style="color:${R.col}">${R.name}</b><small>${R.desc}</small></div><button onclick="equip('charm',${on ? 'null' : `'${k}'`})">${on ? '해제' : '장착'}</button></div>`; }).join('');
   if (fd.length) s += `<h3>음식${d.food ? ` <small>먹은 음식: ${FOODS[d.food.id].name} · ${Math.ceil(d.food.t)}초</small>` : ''}</h3>` + fd.map(([k, n]) => `<div class="irow">${rowIcon(k)}<div><b>${FOODS[k].name} × ${n}</b><small>${FOODS[k].desc}</small></div><button onclick="eatFood('${k}')">먹기</button></div>`).join(''); return h + s; };
   const ic = invArmorCardHtml; invArmorCardHtml = function (d, id) { const h = ic(d, id), st = ARMOR_INFO[id].st; return st ? h.replace('<div><span>강화</span>', Object.entries(st).map(([k, v]) => `<div><span>${STAT_KO[k]}</span><b>+${v}</b></div>`).join('') + '<div><span>강화</span>') : h; }; }
 
@@ -18258,6 +18434,50 @@ const LAND_RULE = { chill: 75, thaw: 6, itemT: 240, hurt: 0.012, slow: 0.82, mud
 const LAND_FIND = { town: 0.12, sight: 0.08, camp: 0.05, secret: 0.2, chest: 0.16 };   // 발견·상자 경험치 (그 지역 레벨의 필요 경험치에 대한 비율)
 const MAP_DESC_LAND = '걸어도 걸어도 끝나지 않는 땅';
 
+// 대륙 대표 몬스터 10종과 지역 주인 3마리의 숫자. 동작은 world/land_mons.js · 그림은 render/land_mons_art.js · 이펙트는 render/land_mons_fx.js
+//   dorm : 숨어서 기다리다가 이 거리(px) 안에 들어오면 깨어난다     mild : 먼저 맞기 전에는 덤비지 않는다
+const LAND_SIG = {
+  l_boar: ['grass', 9, { name: '뿔멧돼지', hk: 1.2, dk: 1.2, speed: 44, r: 12, aggro: 130, ek: 1.3, pat: [['roll', 3.4, { len: 270 }], ['swipe', 2, { r: 34 }]] }, [['pelt', 0.5], ['fang', 0.4]]],
+  l_scare: ['farm', 8, { name: '살아난 허수아비', hk: 0.9, speed: 52, r: 9, dorm: 58, ek: 1.2, pat: [['swipe', 1.7, { r: 44 }]] }, [['bark', 0.4], ['page_scrap', 0.12]]],
+  l_bird: ['coast', 10, { name: '큰부리 물새', hk: 0.75, fly: true, keep: 120, speed: 62, r: 11, aggro: 170, pat: [['dive', 3.6, {}]] }, [['fang', 0.25], ['jelly', 0.2]]],
+  l_fox: ['maple', 13, { name: '낙엽 여우', hk: 0.8, speed: 74, r: 9, dorm: 78, pat: [['pounce', 2.1, { len: 104 }], ['leafhide', 7, {}]] }, [['pelt', 0.55], ['sap', 0.2]]],
+  l_croc: ['swamp', 17, { name: '늪악어', hk: 1.5, dk: 1.4, speed: 34, r: 14, dorm: 92, ek: 1.4, pat: [['swipe', 2.1, { r: 48 }], ['dash', 5, { len: 130 }]] }, [['fang', 0.5], ['pelt', 0.4]]],
+  l_rock: ['canyon', 19, { name: '바위 도마뱀', hk: 1.4, dk: 2, speed: 36, r: 13, dorm: 62, ek: 1.3, pat: [['roll', 4, { len: 200 }], ['breath', 5, { el: 'fire', n: 8 }], ['swipe', 2.2, { r: 38 }]] }, [['binding', 0.3], ['sap', 0.25]]],
+  l_deer: ['pine', 21, { name: '큰뿔 사슴', hk: 1.3, ak: 1.15, speed: 82, r: 12, mild: 1, aggro: 0.01, ek: 1.6, pat: [['dash', 3, { len: 170 }], ['stab', 1.9, { len: 60 }]] }, [['pelt', 0.8], ['sap', 0.4]]],
+  l_banner: ['ruin', 23, { name: '빈 군기', hk: 1.1, keep: 130, speed: 40, r: 11, ek: 1.4, flag: 180, pat: [['shot', 3.4, { el: 'moon', sp: 130 }], ['summon', 13, { mon: 'l_rust', n: 1, max: 2 }]] }, [['binding', 0.5], ['page_scrap', 0.35]]],
+  l_yeti: ['snow', 27, { name: '설인', hk: 1.7, dk: 1.2, speed: 34, r: 16, ek: 1.5, pat: [['snowroll', 4.2, {}], ['slam', 3, { r: 56, el: 'snow' }]] }, [['pelt', 0.7], ['binding', 0.3]]],
+  l_icefish: ['ice', 32, { name: '얼음 속 물고기', hk: 0.9, ak: 1.1, speed: 92, r: 12, dorm: 150, fish: 1, pat: [] }, [['fang', 0.5], ['ink', 0.35]]],
+};
+// 지역 주인: 한 자리에서 기다리지 않고 자기 땅을 한 바퀴씩 돌아다닌다. 지나간 자리에 자국이 남는다
+//   roam 걷는 빠르기 · give 이만큼 멀어지면 놓아준다 · back 다시 나타나기까지 (분, 실제 시간)
+const LORD_BACK = 20;
+const LAND_LORDS = {
+  lord_murga: { reg: 'swamp', lv: 18, name: '늪의 주인 무르가', kit: 'murga', o: { r: 30, speed: 46, hk: 2.2, ak: 1.1, dk: 1.2, aggro: 190 }, roam: 30, give: 620, relic: 'r_moss', drops: [['fang', 1], ['pelt', 1], ['sap', 1], ['venom', 1]],
+    clue: '진흙 위로 사람 키만 한 발자국이 이어진다', rumor: '늪 쪽에서 섬이 걸어 다닌다는 말이 있어. 등에 나무가 자라는 섬 말이야.' },
+  lord_hayan: { reg: 'pine', lv: 23, name: '솔숲의 주인 하얀뿔', kit: 'hayan', o: { r: 24, speed: 70, hk: 1.9, ak: 1.05, mild: 1, aggro: 0.01 }, roam: 42, give: 640, relic: 'r_antler', drops: [['pelt', 1], ['bark', 1], ['sap', 1], ['binding', 1]],
+    clue: '발굽 자국마다 하얀 서리꽃이 피어 있다', rumor: '솔숲에서 하얀 사슴을 보거든 소리 내지 말게. 먼저 건드리지 않으면 그쪽도 모른 척해 줄 걸세.' },
+  lord_seori: { reg: 'ice', lv: 34, name: '빙하의 주인 서리비늘', kit: 'seori', o: { r: 22, speed: 0, hk: 1.2, aggro: 250 }, roam: 52, give: 700, relic: 'r_rime', drops: [['binding', 1], ['binding', 1], ['ink', 1], ['page_scrap', 1]],
+    clue: '얼음 밑으로 무언가 길게 지나간 금이 나 있다', rumor: '빙하에서 발밑이 울리면 뛰지 말고 봐. 얼음 밑에 강보다 긴 게 지나가니까.' },
+};
+// 싸움 규칙 (world/isle_boss.js 의 틀을 그대로 쓴다)
+Object.assign(BOSSK, {
+  murga: { hp: 1, say: '진흙이 칼날을 삼킨다. 저 몸이 뭍에 올라온다면…', help: '진창 밖 마른 땅에 서 있자. 덤벼들다 뭍으로 나오면 진흙이 말라 굳는다!', mud: 0.14, land: 1, cd: 6, len: 400, sp: 430, crust: 2.6, open: 6, mul: 1.5,
+    pat: [['swipe', 2.2, { r: 74 }], ['fan', 4.6, { n: 5, el: 'ink', sp: 170, spread: 0.9 }]] },
+  hayan: { hp: 1, say: '하얀뿔이 귀를 세운다. 이 숲은 소리를 싫어한다.', help: '귀를 기울이는 동안에는 움직이지도, 휘두르지도 말자. 조용하면 가까이 다가온다!', cd: 10, warn: 1.3, listen: 2.8, base: 0.6, open: 5.5, mul: 1.7,
+    pat: [['stab', 2, { len: 92 }], ['dash', 5, { len: 270 }], ['icerow', 4.6, {}]] },
+  seori: { hp: 1, say: '비늘은 얼음보다 단단하다. 긴 몸 어딘가에서 금빛이 반짝인다.', help: '금빛 역린을 때리자! 눈이 붉어져 쫓아올 때 몸통 쪽으로 돌아 뛰면 제 몸을 문다!', head: 0.16, core: 1, n: 20, gap: 21, sp: 118, turn: 1.75, rush: { cd: 9, warn: 0.8, t: 4.2, sp: 196, turn: 2.4 }, open: 6, mul: 1.6, pat: [] },
+});
+Object.assign(MON, { bp_core: _bp('역린', 15, { spr: 'bp_core', walkN: 2, onDmg: '_coreDmg' }) });
+function landMonAdd(k, lv, q, drops) { const m = isleMon(lv, Object.assign({ spr: k, land: 1 }, q)); delete m.isle; if (!q.boss) { m.gold = [Math.round(lv * 1.3), Math.round(lv * 2.1)]; m.respawn = 40; } m.onDmg = q.boss ? '_isleDmg' : '_landDmg'; MON[k] = m; MON_DROPS[k] = drops; }
+for (const k in LAND_SIG) { const [r, lv, o, drops] = LAND_SIG[k]; landMonAdd(k, lv, o, drops); LAND_REG[landReg(r)].mons.push(k); }
+for (const k in LAND_LORDS) { const L = LAND_LORDS[k]; landMonAdd(k, L.lv, Object.assign({ name: L.name, boss: true, lord: 1 }, L.o, { pat: BOSSK[L.kit].pat }), L.drops); Object.assign(MON[k], { kit: L.kit, respawn: LORD_BACK * 60, aggro: L.o.aggro }); }
+for (const k in LAND_MON) if (MON[k].ai === 'isle' && !MON[k].onDmg) MON[k].onDmg = '_landDmg';
+Object.assign(RELICS, {
+  r_moss: { name: '이끼 낀 심장', isle: 1, col: '#8ad06a', desc: '진창과 얕은 물에서 느려지지 않는다 · 물가에서 초당 HP 1% 회복 · 체력 +8', st: { vit: 8 } },
+  r_antler: { name: '하얀뿔 가지', isle: 2, col: '#f4ead0', desc: '1.5초 동안 가만히 서 있으면 다음 공격 피해 +70% · 민첩 +8', st: { agi: 8 } },
+  r_rime: { name: '서리 역린', isle: 4, col: '#a8e4ff', desc: '추위를 타지 않는다 · 공격이 20% 확률로 적을 2초 동안 늦춘다 · 마력 +10', st: { mag: 10 } },
+});
+
 // 맵: 아르텔 대륙 (400×300칸). data/land.js 의 지역·장소·길·강으로 만들어 낸다
 //   m.big = true: 땅 그림을 조각으로 그리고(render/land_terrain.js), 물건·몬스터는 가까운 것만 다룬다(systems/land.js)
 //   m.all = 물건 전체, m.objects = 지금 가까이 있는 물건
@@ -18310,7 +18530,7 @@ function buildLand() {
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (reg[i] === 255) continue; const g = m.tiles[i]; if ([T.WATER, LT.PLANK, LT.CLIFF, T.DIRT, LT.SHOAL, T.WALL, T.COBBLE].includes(g)) continue; let sea = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (reg[i + b * W + a] === 255) sea = 1; if (sea && !['snow', 'ice'].includes(R[reg[i]].id)) m.set(x, y, T.SAND); }
   _landPeople(m); _landThings(m); buildCollision(Object.assign(m, { objects: m.all = m.objects }));
   { const [ax, ay] = m.block2; for (const [a, b] of [[-82, -42], [44, 82]]) for (let y = ay - 4; y < ay + 10; y += 4) for (let x = ax + a; x < ax + b; x += 4) m.col[(y >> 3) * m.cw + (x >> 3)] = 1; }   // 하늘 문은 두 기둥만 막힌다
-  _landSpawns(m); m.objects = []; m.zones = [...LAND_PLACES.map(p => ({ n: p.n, d: p.d, e: [p.x + 0.5, p.y + 0.5, p.r + 1, p.r + 1], pl: p.id })), ...R.map((r, i) => ({ n: r.n, d: r.d, reg: i }))]; m.zoneDefault = { n: '아르텔 대륙', d: MAP_DESC_LAND };
+  _landSpawns(m); _landSig(m); m.objects = []; m.zones = [...LAND_PLACES.map(p => ({ n: p.n, d: p.d, e: [p.x + 0.5, p.y + 0.5, p.r + 1, p.r + 1], pl: p.id })), ...R.map((r, i) => ({ n: r.n, d: r.d, reg: i }))]; m.zoneDefault = { n: '아르텔 대륙', d: MAP_DESC_LAND };
   m.fromField = tc(149.5, 265.5); m.arrive = m.fromField; m.playerStart = m.arrive; for (const p of LAND_PLACES) if (p.k === 'town') m['at_' + p.id] = tc(p.x - 0.5, p.y + 3);
   m.exits.push({ x: 149 * TS, y: 271 * TS, w: 2 * TS, h: 14, to: 'field', at: 'fromLand' });
   return m;
@@ -18372,6 +18592,12 @@ function _landSpawns(m) {
     const x = Math.floor((gx + hash2(gx, gy, 930) * 0.9 - 0.45) * G), y = Math.floor((gy + hash2(gx, gy, 931) * 0.9 - 0.45) * G), i = m.reg[y * W + x]; if (i === undefined || i === 255 || !at(x, y)) continue; if (LAND_PLACES.some(p => Math.hypot(p.x - x, p.y - y) < p.r + (p.k === 'town' ? 9 : 6))) continue;
     const r = LAND_REG[i], mon = r.mons[Math.floor(hash2(gx, gy, 932) * r.mons.length)], n = MON[mon].pack ? 2 + (hash2(gx, gy, 933) > 0.6 ? 1 : 0) : MON[mon].r > 11 ? 1 : 2; for (let k = 0; k < n; k++) put(mon, x + Math.round(Math.cos(k * 2.2 + gx) * (k ? 2.4 : 0)), y + Math.round(Math.sin(k * 2.2 + gx) * (k ? 2.2 : 0)));
   }
+}
+// 늪악어는 진창에, 얼음 물고기는 언 땅에. 지역 주인은 한 자리씩 (실제 자리는 떠도는 길이 정한다)
+function _landSig(m) {
+  const want = { l_croc: LT.MUD, l_icefish: LT.ICE };
+  for (const s of m.spawns) { const t = want[s.mon]; if (t == null) continue; const X = Math.floor(s.x / TS), Y = Math.floor(s.y / TS); let b = null, bd = 1e9; for (let j = -8; j < 9; j++) for (let i = -8; i < 9; i++) { const x = X + i, y = Y + j, e = Math.hypot(i, j); if (e < bd && m.get(x, y) === t && m.reach[y * m.w + x]) { bd = e; b = [x, y]; } } if (b) Object.assign(s, tc(b[0], b[1])); else s.mon = LAND_REG[m.reg[Y * m.w + X]].mons[0]; }
+  for (const k in LAND_LORDS) { const r = LAND_REG[landReg(LAND_LORDS[k].reg)]; let b = null; for (let i = 0; i < 400 && !b; i++) { const a = i * 2.4, d = Math.sqrt(i) * 1.5, x = Math.round(r.x + Math.cos(a) * d), y = Math.round(r.y + Math.sin(a) * d); if (m.reach[y * m.w + x]) b = [x, y]; } m.spawns.push({ mon: k, ...tc(b[0], b[1]) }); }
 }
 // 들판 북쪽 바위 언덕에 고갯길을 낸다
 { const bm = buildMaps; buildMaps = function () {
@@ -18505,6 +18731,52 @@ function landRecolor(src, H) {
 ITEM_ICON.warmer = t => { t.poly(ICP.red, [[5, 7], [19, 7], [21, 12], [19, 20], [5, 20], [3, 12]], 1); t.line(ICP.gold, 5, 8, 19, 8, 2); t.flame(ICP.fire, 12, 18, 7, 9); };
 ITEM_ICON.flask = t => { t.poly(ICP.wood, [[9, 2], [15, 2], [15, 6], [20, 12], [18, 21], [6, 21], [4, 12], [9, 6]], 1); t.line(ICP.wood, 9, 4, 15, 4, 2); t.disc(ICP.blue, 12, 14, 4); };
 
+// 대륙 대표 몬스터 10종과 지역 주인 3마리의 그림. 6칸 (0~3 걷기 · 4 힘 모으기 · 5 공격), 모두 오른쪽을 본다
+//   LAND_DOR = 숨어 있을 때의 그림 (허수아비·낙엽 더미·눈만 내민 악어·바위)
+Object.assign(IR, { hide: ['#24140e', '#40261a', '#5e3a28', '#7e5238', '#a2744e', '#c8a078'], bogs: ['#0e1a12', '#1c3020', '#2e4a2c', '#46683a', '#66884a', '#94b06a'], straw: ['#5a3a10', '#8a5e1c', '#b8862e', '#dcae48', '#f2d072', '#fff0b0'], ghost: ['#1c1a30', '#34304e', '#544e74', '#7c78a0', '#aaa8cc', '#dcdcf2'] });
+const _legs = (A, xs, y, len, w, R, f, amp = 3, k0 = 2.6) => xs.forEach((x, i) => { const s = f === 5 ? (i < xs.length / 2 ? -5 : 6) : f === 4 ? 0 : Math.sin(f * 1.57 + i * 1.57) * amp; A.line(x, y, x + s, y + len, w, R, i % 2 ? k0 - 0.8 : k0, w * 0.72); });
+const LAND_ART = {
+  // 뿔멧돼지: 앞이 크고 뒤가 작은 몸, 휜 엄니
+  l_boar: [58, 40, (A, f) => { const c = f === 4 ? 4 : f === 5 ? 1 : [0, 1, 0, 1][f], hx = f === 5 ? 3 : f === 4 ? -2 : 0; _legs(A, [13, 18, 33, 38], 24 + c * 0.5, 14 - c * 0.5, 4.4, IR.hide, f); A.curve([[7, 18 + c], [2, 14 + c], [4, 9 + c]], 2, 1.2, IR.hide, 2); A.ell(19, 20 + c * 0.6, 14, 10, IR.hide, 2.6, 2.2, { n: 3, na: 1 }); A.ell(33, 17 + c, 14, 12.6, IR.hide, 2.9, 2.2, { n: 4, na: 1 }); for (let i = 0; i < 9; i++) A.poly([[14 + i * 3, 11 + c - Math.sin(i / 8 * 3.1) * 4], [14 + i * 3 - 2, 4 + c - Math.sin(i / 8 * 3.1) * 4], [18 + i * 3, 10 + c - Math.sin(i / 8 * 3.1) * 4]], IR.hide, 1, 1); A.ell(44 + hx, 21 + c, 9, 8, IR.hide, 3.2); A.ell(52 + hx, 24 + c, 4.4, 4.8, IR.flesh, 2.8, 1.4); A.dots([[53 + hx, 23 + c], [53 + hx, 26 + c]], '#24140e'); A.curve([[47 + hx, 27 + c], [54 + hx, 29 + c], [55 + hx, 18 + c]], 3, 1.2, IR.bone, 4); A.poly([[37 + hx, 14 + c], [36 + hx, 7 + c], [42 + hx, 12 + c]], IR.hide, 2.2); A.poly([[45 + hx, 14 + c], [49 + hx, 5 + c], [50 + hx, 15 + c]], IR.bone, 4, 1.4); _eye(A, 46 + hx, 18 + c, f >= 4 ? '#ff6a4a' : '#ffe08a'); }],
+  // 살아난 허수아비: 한 발로 콩콩
+  l_scare: [46, 56, (A, f) => { const h = [0, -3, 0, -2, 2, -1][f], a = f === 4 ? -12 : f === 5 ? 10 : Math.sin(f * 1.57) * 3; A.line(23, 55, 23, 34 + h, 3, IR.wood, 3); A.poly([[14, 21 + h], [32, 21 + h], [34, 43 + h], [30, 40 + h], [27, 45 + h], [22, 41 + h], [18, 46 + h], [15, 41 + h], [11, 44 + h]], IR.blue, 2.6, 1.8, 5); A.poly([[19, 28 + h], [25, 27 + h], [25, 33 + h], [19, 34 + h]], IR.red, 3, 1); A.line(15, 24 + h, 4, 25 + h + a, 4.4, IR.blue, 3); A.line(31, 24 + h, 42, 25 + h - a * 0.6, 4.4, IR.blue, 2.2); for (const [x, y] of [[4, 25 + h + a], [42, 25 + h - a * 0.6]]) for (let i = -2; i < 3; i++) A.line(x, y, x + (x < 23 ? -4 : 4), y + i * 2, 1, IR.straw, 4); A.line(42, 25 + h - a * 0.6, 44, 9 + h - a, 1.8, IR.wood, 3); A.curve([[38, 10 + h - a], [44, 5 + h - a], [46, 12 + h - a]], 2.4, 1, IR.steel, 4); for (let i = 0; i < 8; i++) A.line(16 + i * 2, 21 + h, 14 + i * 2.6, 25 + h, 1, IR.straw, 4); A.ell(23, 14 + h, 8, 7.4, IR.straw, 3.2, 1.8, { n: 3 }); A.poly([[9, 10 + h], [37, 9 + h], [29, 6 + h], [26, -1 + h], [17, 1 + h], [16, 7 + h]], IR.hide, 2.8, 1.8, 3); A.dots([[20, 13 + h], [21, 13 + h], [20, 14 + h], [27, 13 + h], [28, 13 + h], [28, 14 + h]], '#ff7a2a'); A.dots([[21, 14 + h], [27, 14 + h]], '#ffe08a'); for (let x = 19; x < 29; x++) A.px(x, 17 + h + (x % 2), '#3a1c0c'); }],
+  // 큰부리 물새
+  l_bird: [58, 46, (A, f) => { const w = [-14, -4, 8, -2, -16, 4][f], d = f === 5 ? 5 : 0; A.poly([[8, 24], [0, 21], [2, 26], [0, 30], [12, 29]], IR.cloud, 3, 1.6); A.poly([[30, 23], [20, 10 + w], [6, 4 + w * 1.3], [2, 9 + w * 1.3], [14, 24]], IR.navy, 3, 2); A.ell(24, 25, 15, 8.6, IR.cloud, 3.8, 2); A.poly([[32, 24], [28, 9 + w], [17, 1 + w * 1.4], [10, 5 + w * 1.4], [15, 26]], IR.cloud, 3.6, 2.2); for (let i = 0; i < 5; i++) A.line(12 + i * 2.6, 5 + w * 1.4 + i, 17 + i * 3, 20, 1, IR.navy, 3); A.ell(38, 18 + d, 7, 6.6, IR.cloud, 4.2, 1.6); A.poly([[42, 14 + d], [57, 19 + d * 1.6], [54, 23 + d * 1.6], [42, 21 + d]], IR.gold, 3.6, 1.6); A.line(43, 18 + d, 56, 20 + d * 1.6, 1, IR.red, 2); A.ell(47, 23 + d * 1.2, 5, 4, IR.coral, 3, 1.6); A.line(20, 32, 16, 38, 1.4, IR.gold, 3); A.line(25, 32, 21, 38, 1.4, IR.gold, 2.4); _eye(A, 38, 15 + d, '#ffd84a'); }],
+  // 낙엽 여우: 꼬리 끝이 단풍잎
+  l_fox: [56, 36, (A, f) => { const c = f === 4 ? 5 : f === 5 ? -2 : [0, 1, 0, 1][f], t = Math.sin(f * 1.57) * 3; _legs(A, [19, 23, 35, 39], 22 + c * 0.4, 12 - c * 0.4, 3, IR.maple, f, 4); for (const [x, i] of [[19, 0], [39, 1]]) A.ell(x + (f === 5 ? (i ? 6 : -5) : 0), 33, 2.4, 2, IR.ash, 1.6); A.curve([[16, 19 + c], [4, 17 + t], [7, 6 + t]], 7, 9, IR.maple, 3); for (const [a, l] of [[-2.6, 9], [-1.9, 11], [-1.2, 9], [-0.4, 7], [2.8, 6]]) A.poly([[7 + Math.cos(a + 0.5) * 3, 6 + t + Math.sin(a + 0.5) * 3], [7 + Math.cos(a) * l, 6 + t + Math.sin(a) * l * 0.8], [7 + Math.cos(a - 0.5) * 3, 6 + t + Math.sin(a - 0.5) * 3]], IR.gold, 3.4, 1.4); A.ell(27, 19 + c, 13, 6.6, IR.maple, 3.2, 2); A.ell(30, 23 + c, 9, 3, IR.cream, 4, 1); A.ell(41, 14 + c, 7, 6, IR.maple, 3.6); A.poly([[44, 11 + c], [55, 16 + c], [44, 19 + c]], IR.cream, 4, 1.2); A.px(54, 16 + c, '#1a1020'); A.poly([[36, 10 + c], [36, 0 + c], [41, 8 + c]], IR.maple, 3); A.poly([[41, 9 + c], [44, 0 + c], [46, 10 + c]], IR.maple, 3.6); A.px(38, 5 + c, IR.ash[1]); _eye(A, 44, 12 + c, '#a8ff7a'); }],
+  // 늪악어: 등에 이끼와 수초
+  l_croc: [78, 34, (A, f) => { const o = f === 5 ? 10 : f === 4 ? 4 : 1, s = Math.sin(f * 1.57) * 2; for (const [x, i] of [[24, 0], [30, 1], [44, 2], [49, 3]]) A.line(x, 22, x + 4 + Math.sin(f * 1.57 + i * 1.57) * 3, 32, 5, IR.bogs, i % 2 ? 1.6 : 2.6, 3.6); A.curve([[22, 20], [10, 24 + s], [0, 16 - s * 2]], 11, 2, IR.bogs, 2.6); A.ell(34, 20, 18, 8.4, IR.bogs, 2.7, 2.2, { n: 3, na: 1 }); A.ell(34, 25, 15, 4, IR.straw, 2.6, 1); for (let i = 0; i < 10; i++) { const x = 8 + i * 4.6, y = 14 - Math.sin(Math.min(1, (i + 2) / 6) * 1.57) * 3 + (i < 2 ? 4 : 0); A.poly([[x - 2, y + 2], [x + 1, y - 4], [x + 3, y + 2]], IR.bogs, 1.4, 1.4); } for (const x of [22, 33, 41]) A.ell(x, 12.6, 4, 2, IR.leaf, 3.4); A.line(28, 12, 26, 4, 1, IR.leaf, 4); A.line(29, 12, 31, 3, 1, IR.leaf, 3); A.ell(54, 17, 8, 7, IR.bogs, 3); A.poly([[56, 20], [76, 22 + o * 0.5], [74, 26 + o * 0.6], [56, 27]], IR.bogs, 2, 1.2); if (o > 2) A.poly([[58, 18], [74, 20 - o * 0.4], [74, 21 + o * 0.5], [58, 22]], IR.red, 1.6, 1); A.poly([[54, 11], [62, 12 - o * 0.4], [77, 16 - o * 0.6], [77, 20 - o * 0.6], [56, 20]], IR.bogs, 3.2, 1.4); for (let i = 0; i < 5; i++) A.poly([[60 + i * 3.6, 18 - o * 0.45], [61.4 + i * 3.6, 22 - o * 0.45], [62.8 + i * 3.6, 18 - o * 0.45]], IR.bone, 5); A.ell(55, 10, 3.4, 3.4, IR.bogs, 3.6); _eye(A, 55, 9, '#ffd84a'); A.px(75, 15 - o * 0.6 | 0, '#0e1a12'); }],
+  // 바위 도마뱀: 등이 붉은 바위
+  l_rock: [62, 38, (A, f) => { const s = Math.sin(f * 1.57) * 3, q = f === 5 ? 4 : f === 4 ? -3 : 0; _legs(A, [18, 24, 38, 43], 24, 12, 5, IR.sand, f, 3, 2.4); A.curve([[17, 26], [6, 30 + s], [1, 24 - s]], 7, 2, IR.sand, 2.4); A.ell(30, 25, 16, 7, IR.sand, 2.6); A.poly([[9, 26], [12, 13], [20, 9], [23, 2], [32, 1], [36, 7], [43, 8], [48, 17], [49, 26]], IR.red, 3, 2.6, 6); A.poly([[32, 2], [36, 7], [43, 8], [48, 17], [49, 26], [36, 26]], IR.red, 1.8, 1.4, 7); A.line(20, 10, 26, 24, 1, IR.red, 0.8); A.line(33, 8, 30, 20, 1, IR.red, 0.8); A.line(12, 15, 20, 11, 1, IR.red, 5); A.line(23, 3, 31, 2, 1, IR.red, 5); A.ell(51 + q, 24, 8, 6, IR.sand, 3.4); A.poly([[53 + q, 21], [61 + q * 0.4, 25], [53 + q, 29]], IR.sand, 3.2, 1.2); A.poly([[46 + q, 20], [46 + q, 14], [51 + q, 19]], IR.red, 3); _eye(A, 52 + q, 21, '#ffe04a'); if (f >= 4) A.line(57 + q, 26, 61, 28, 1.4, IR.coral, 4); }],
+  // 큰뿔 사슴
+  l_deer: [62, 68, (A, f) => { const c = f === 4 ? 8 : f === 5 ? 6 : [0, 1, 0, 1][f], hx = f >= 4 ? 4 : 0; _legs(A, [16, 21, 35, 40], 46, 21, 3.6, IR.hide, f, 4); A.poly([[9, 38], [3, 40], [8, 45]], IR.cream, 4); A.ell(27, 41, 17, 9, IR.hide, 3, 2.2, { n: 3, na: 0.8 }); A.ell(26, 47, 12, 3, IR.cream, 3.4, 1); A.curve([[39, 40], [45, 34 + c], [46 + hx, 25 + c]], 11, 7, IR.hide, 3); A.ell(42, 38, 6, 7, IR.cream, 3.2, 1.6); A.ell(49 + hx, 23 + c, 6.4, 5, IR.hide, 3.4); A.poly([[51 + hx, 20 + c], [60 + hx, 25 + c], [57 + hx, 29 + c], [50 + hx, 27 + c]], IR.hide, 3); A.px(59 + hx, 25 + c, '#1a1020'); A.poly([[43 + hx, 21 + c], [36 + hx, 18 + c], [44 + hx, 17 + c]], IR.hide, 3.6); for (const [s, k] of [[-1, 2.6], [1, 4]]) { const X = x => 47 + hx + (s > 0 ? x * 0.7 : -x), Y = y => 19 + c - y; A.curve([[X(0), Y(0)], [X(14), Y(5)], [X(13), Y(19)]], 3, 1.6, IR.bone, k); for (const [a, b, d, e] of [[8, 4, 6, 12], [12, 8, 20, 11], [14, 13, 21, 18], [13, 17, 8, 22]]) A.line(X(a), Y(b), X(d), Y(e), 2, IR.bone, k, 0.9); } _eye(A, 50 + hx, 21 + c, f >= 4 ? '#ff8a5a' : '#ffffff'); }],
+  // 빈 군기: 주인 없이 떠 있는 깃발과 갑옷 장갑
+  l_banner: [44, 72, (A, f) => { const w = i => Math.sin(i * 0.34 + f * 1.4) * 2.4, u = f === 4 ? -5 : f === 5 ? 4 : 0; A.line(14, 70 + u * 0.4, 14, 4 + u, 3, IR.wood, 2.6); A.line(13, 6 + u, 13, 68, 1, IR.wood, 4.4); A.poly([[10, 6 + u], [14, -2 + u], [18, 6 + u]], IR.gold, 4, 1.4); for (let y = 0; y < 38; y++) { const W = 24 - (y > 26 ? (hash2(y >> 1, 3, 5) * 12) : 0) - Math.max(0, y - 30) * 1.2; for (let x = 0; x < W; x++) { const Y = 9 + y + u + w(x + y * 0.2) * (x / 24); if (hash2(x >> 1, y >> 1, 9) > 0.965) continue; A.px(16 + x, Y, A.tone(IR.red, 2.4 + Math.sin(x * 0.5 + f * 1.4) * 0.9 - y * 0.02, x, y)); } } A.ell(27, 23 + u, 7, 7, IR.ghost, 3.6, 1.4); A.ell(24.6, 22 + u, 1.8, 2.2, IR.ghost, 0, 0); A.ell(30, 22 + u, 1.8, 2.2, IR.ghost, 0, 0); A.rect(24, 28 + u, 7, 3, IR.ghost, 3); A.dots([[25, 29 + u], [27, 29 + u], [29, 29 + u]], '#1c1a30'); for (const y of [40, 52]) { A.ell(14, y + u, 5, 4.4, IR.steel, 3, 2); A.rect(8, y - 3 + u, 4, 7, IR.steel, 2.4, 1); } A.ell(14, 68, 9, 3, IR.ghost, 2.4, 1.4); }],
+  // 설인: 긴 팔, 푸른 얼굴
+  l_yeti: [66, 66, (A, f) => { const b = f % 2, up = f === 4 ? -26 : f === 5 ? 6 : 0; for (const [x, s] of [[23, 1], [42, -1]]) { A.line(x, 46, x + (f < 4 ? Math.sin(f * 1.57) * 3 * s : 0), 62, 11, IR.snow, 2.4, 9); A.ell(x + 2, 63, 7, 3, IR.navy, 2.6, 1); } A.ell(33, 36 + b, 19, 17, IR.snow, 3, 2.2, { n: 5, na: 1.3 }); for (let i = 0; i < 16; i++) A.line(18 + i * 2, 48 + b, 17 + i * 2.1, 53 + b + (i % 3) * 2, 2, IR.snow, i % 2 ? 2 : 3.4, 0.8); A.ell(35, 40 + b, 9, 8, IR.ice, 3, 1.4); A.ell(36, 18 + b, 14, 13, IR.snow, 3.6, 2, { n: 6, na: 1.2 }); A.ell(40, 20 + b, 8, 7.4, IR.blue, 3.4, 1.4); A.poly([[27, 9 + b], [20, 1 + b], [24, 13 + b]], IR.bone, 3.6, 1.6); A.poly([[42, 7 + b], [50, 0 + b], [47, 11 + b]], IR.bone, 4, 1.4); _eye(A, 38, 17 + b, '#ffffff'); _eye(A, 44, 17 + b, '#ffffff'); A.rect(37, 23 + b, 9, f >= 4 ? 5 : 2, IR.navy, 0.6); A.dots([[38, 23 + b], [44, 23 + b], [38, 24 + b], [44, 24 + b]], '#fffef2'); A.curve([[17, 30 + b], [6, 38 + up * 0.6], [9, 52 + up * 1.5]], 11, 8, IR.snow, 3); A.curve([[50, 30 + b], [60, 38 + up * 0.6], [57, 52 + up * 1.5]], 11, 8, IR.snow, 2.4); for (const x of [9, 57]) { A.ell(x, 54 + up * 1.5, 6, 5, IR.blue, 3.2, 1.6); for (let i = -1; i < 2; i++) A.line(x + i * 3, 56 + up * 1.5, x + i * 3.6, 60 + up * 1.5, 1.6, IR.navy, 2, 0.8); } if (f === 4) A.ell(33, 6, 13, 6, IR.snow, 4.4, 1.4); }],
+  // 얼음 속 물고기: 튀어나와 퍼덕인다
+  l_icefish: [60, 48, (A, f) => { const t = [-6, 0, 6, 0, -10, 8][f], o = f >= 4 ? 6 : 2; A.poly([[14, 25], [1, 12 + t], [6, 25 + t * 0.4], [2, 38 + t], [15, 30]], IR.ice, 3.2, 2); A.poly([[20, 16], [26, 2], [31, 7], [35, 1], [39, 9], [44, 8], [42, 18]], IR.ice, 3.8, 2); A.ell(31, 26, 19, 12.6, IR.blue, 2.6, 2.6); A.ell(33, 32, 15, 6, IR.ice, 4, 1.4); for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) A.curve([[17 + i * 5, 20 + j * 6], [20 + i * 5, 23 + j * 6], [17 + i * 5, 26 + j * 6]], 1, 1, IR.ice, 3); A.poly([[28, 33], [22, 44 + t * 0.3], [36, 37]], IR.ice, 3, 1.6); A.ell(45, 25, 10, 10, IR.blue, 3.2); A.poly([[45, 26], [59, 20 - o * 0.4], [59, 30 + o * 0.6], [45, 33]], IR.navy, 0.8, 0.4); for (let i = 0; i < 4; i++) { A.poly([[47 + i * 3.4, 23 - i * 0.6], [48.6 + i * 3.4, 29 - i], [50 + i * 3.4, 22 - i * 0.6]], IR.bone, 5); A.poly([[47 + i * 3.4, 33 + i * 0.5], [48.6 + i * 3.4, 28 + i * 0.4], [50 + i * 3.4, 33 + i * 0.5]], IR.bone, 4.4); } A.curve([[41, 14], [50, 4], [56, 9]], 1.6, 1, IR.ice, 4); A.ell(57, 10, 2.8, 2.8, IR.gold, 4.8, 0.6); A.ell(43, 21, 3, 3, IR.cream, 5, 0.3); A.px(44, 21, '#0c1a44'); A.px(44, 22, '#0c1a44'); }],
+  // ── 늪의 주인 무르가 ── 등에 숲을 얹은 늙은 악어
+  lord_murga: [168, 104, (A, f) => { const o = f === 5 ? 22 : f === 4 ? 12 : 3, s = Math.sin(f * 1.57) * 4; for (const [x, i] of [[46, 0], [60, 1], [98, 2], [110, 3]]) { const q = Math.sin(f * 1.57 + i * 1.57) * 6; A.line(x, 72, x + 8 + q, 96, 15, IR.bogs, i % 2 ? 1.2 : 2.4, 11); A.ell(x + 11 + q, 99, 10, 4, IR.bogs, 2.4); for (let k = 0; k < 3; k++) A.poly([[x + 14 + q + k * 3, 97], [x + 19 + q + k * 3, 103], [x + 13 + q + k * 3, 101]], IR.bone, 4); } A.curve([[48, 66], [22, 80 + s], [2, 58 - s * 2]], 28, 4, IR.bogs, 2.4); for (let i = 0; i < 8; i++) A.poly([[6 + i * 6, 62 + Math.sin(i * 0.6) * 9], [8 + i * 6, 50 + Math.sin(i * 0.6) * 9], [13 + i * 6, 62 + Math.sin(i * 0.6) * 9]], IR.bogs, 1.2, 1.6); A.ell(76, 64, 44, 24, IR.bogs, 2.5, 2.4, { n: 3, na: 1.1 }); A.ell(78, 80, 36, 9, IR.straw, 2.2, 1.4); for (let i = 0; i < 9; i++) A.line(48 + i * 7, 74, 50 + i * 7, 86, 1, IR.straw, 0.8); for (const [x, y, r] of [[44, 48, 11], [62, 42, 14], [82, 41, 15], [102, 46, 12]]) A.ell(x, y, r, r * 0.55, IR.leaf, 2.8, 2.2, { n: 6, na: 1.4 }); for (const [x, h, l] of [[56, 40, -4], [84, 38, 3]]) { A.line(x, h, x + l, h - 25, 4, IR.wood, 2.4, 2.6); for (const [a, b, r] of [[-7, -24, 8], [6, -27, 9], [0, -33, 8]]) A.ell(x + l + a, h + b + 4, r, r * 0.72, IR.bog, 3, 2.4, { n: 4, na: 1.2 }); for (let i = 0; i < 6; i++) A.line(x + l - 12 + i * 5, h - 18, x + l - 12 + i * 5, h - 10 + (i % 3) * 3, 1, IR.bog, 3); } A.poly([[69, 36], [72, 26], [77, 25], [78, 37]], IR.stone, 3, 1.8, 3); A.ell(122, 58, 20, 17, IR.bogs, 2.8, 2.2, { n: 4, na: 1 }); A.poly([[124, 62], [164, 68 + o * 0.5], [160, 78 + o * 0.6], [124, 80]], IR.bogs, 1.8, 1.4, 3); if (o > 5) A.poly([[126, 60], [160, 64 - o * 0.3], [160, 68 + o * 0.45], [126, 72]], IR.red, 1.2, 1); A.poly([[118, 42], [136, 44 - o * 0.3], [166, 53 - o * 0.6], [167, 62 - o * 0.6], [124, 64]], IR.bogs, 3, 1.8, 4); for (let i = 0; i < 8; i++) { A.poly([[130 + i * 4.6, 61 - o * 0.42 - i * 0.2], [132 + i * 4.6, 69 - o * 0.42 - i * 0.2], [134 + i * 4.6, 61 - o * 0.42 - i * 0.2]], IR.bone, 4.6); if (o > 5) A.poly([[130 + i * 4.4, 68 + o * 0.42], [132 + i * 4.4, 61 + o * 0.42], [134 + i * 4.4, 68 + o * 0.42]], IR.bone, 4); } for (let i = 0; i < 5; i++) A.poly([[106 + i * 7, 44 - (i % 2) * 2], [108 + i * 7, 32 - (i % 2) * 3], [113 + i * 7, 45]], IR.bogs, 1.6, 1.8); A.ell(124, 42, 8, 7, IR.bogs, 3.4); A.ell(126, 41, 4.4, 4.4, IR.gold, 4.4, 1); A.line(127, 38, 127, 44, 1.6, IR.ash, 0); A.ell(162, 51 - o * 0.6, 3.4, 2.4, IR.bogs, 1); A.curve([[112, 52], [118, 58], [116, 68]], 2, 1.4, IR.flesh, 3.6); }],
+  // ── 솔숲의 주인 하얀뿔 ── 뿔이 겨울나무처럼 뻗은 흰 사슴
+  lord_hayan: [128, 148, (A, f) => { const c = f === 4 ? 20 : f === 5 ? 14 : [0, 2, 0, 1][f], hx = f >= 4 ? 8 : 0; [34, 45, 74, 85].forEach((x, i) => { const s = f === 5 ? (i < 2 ? -11 : 13) : f === 4 ? 0 : Math.sin(f * 1.57 + i * 1.57) * 7; A.line(x, 100, x + s * 0.4, 122, 9, IR.snow, i % 2 ? 1.6 : 2.8, 6); A.line(x + s * 0.4, 122, x + s, 143, 6, IR.snow, i % 2 ? 1.6 : 3, 4.6); A.poly([[x + s - 4, 142], [x + s + 5, 142], [x + s + 7, 147], [x + s - 4, 147]], IR.navy, 2, 1); }); A.poly([[20, 82], [6, 86], [12, 92], [4, 98], [22, 98]], IR.cloud, 4, 1.4); A.ell(58, 89, 38, 20, IR.snow, 3.2, 2.4, { n: 3, na: 0.8 }); for (let i = 0; i < 12; i++) A.line(34 + i * 4.4, 100, 32 + i * 4.6, 108 + (i % 3) * 3, 2, IR.cloud, i % 2 ? 3 : 4, 0.8); A.curve([[84, 88], [98, 74 + c], [99 + hx, 56 + c]], 25, 14, IR.snow, 3.2); for (let i = 0; i < 9; i++) A.line(82 + i * 2.6, 78 + c * 0.5 + i, 78 + i * 3, 96 + c * 0.3 + (i % 3) * 3, 3, IR.cloud, 3 + (i % 2), 1); for (const [x, y] of [[44, 76], [56, 74], [67, 77], [50, 86], [62, 87]]) A.ell(x, y, 2.2, 1.6, IR.ice, 3.4, 0.6); A.ell(105 + hx, 50 + c, 13, 9.6, IR.snow, 3.8, 1.8); A.poly([[108 + hx, 44 + c], [125 + hx * 0.4, 54 + c], [121 + hx * 0.4, 61 + c], [106 + hx, 59 + c]], IR.snow, 3.4, 1.4); A.ell(122 + hx * 0.4, 55 + c, 2.6, 2, IR.navy, 1); A.poly([[93 + hx, 46 + c], [80 + hx, 40 + c], [94 + hx, 39 + c]], IR.snow, 3, 1.6); const G2 = (sx, k) => { const X = x => 100 + hx + x * sx, Y = y => 42 + c - y; A.curve([[X(0), Y(0)], [X(26), Y(6)], [X(24), Y(38)]], 6, 2.4, IR.cream, k); for (const [a, b, d, e, w] of [[12, 5, 8, 24, 3.6], [8, 20, 2, 30, 2], [19, 11, 36, 18, 3.4], [30, 16, 36, 30, 2], [24, 22, 40, 34, 3], [25, 30, 15, 42, 2.6], [24, 36, 32, 44, 2], [36, 30, 45, 31, 1.6]]) A.line(X(a), Y(b), X(d), Y(e), w, IR.cream, k, 1); for (const [a, b] of [[8, 25], [36, 31], [40, 35], [15, 42], [32, 44]]) A.ell(X(a), Y(b), 3, 2.4, IR.pine, 4, 1); }; G2(-1, 3); G2(0.62, 4.4); A.ell(108 + hx, 48 + c, 2.6, 3, IR.ice, f >= 4 ? 5 : 3.4, 0.4); A.px(108 + hx, 48 + c, '#143a70'); }],
+  // ── 빙하의 주인 서리비늘 ── 머리 (몸은 마디마다 따로 그린다)
+  lord_seori: [104, 84, (A, f) => { const o = f === 5 ? 18 : f === 4 ? 10 : 3 + (f % 2), b = f % 2; A.ell(28, 46 + b, 25, 23, IR.ice, 2.6, 2.6, { n: 3, na: 0.7 }); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) A.curve([[10 + i * 9, 32 + j * 10 + b], [17 + i * 9, 37 + j * 10 + b], [10 + i * 9, 42 + j * 10 + b]], 1.4, 1, IR.ice, 4.4); for (const [x, y, x1, y1] of [[14, 28, -2, 6], [24, 24, 14, -2], [36, 24, 32, 0]]) A.poly([[x - 5, y + 4 + b], [x1 + 4, y1 + 4 + b], [x + 8, y + b]], IR.ice, 4, 2.4); A.ell(52, 40 + b, 20, 17, IR.ice, 3, 2.2); A.poly([[48, 46 + b], [94, 56 + b + o * 0.5], [88, 66 + b + o * 0.6], [48, 66 + b]], IR.blue, 2.6, 1.6, 3); if (o > 6) A.poly([[52, 46 + b], [92, 48 + b - o * 0.2], [90, 55 + b + o * 0.5], [52, 60 + b]], IR.navy, 0.8, 0.8); A.poly([[44, 26 + b], [66, 27 + b - o * 0.2], [98, 38 + b - o * 0.5], [101, 47 + b - o * 0.5], [50, 52 + b]], IR.ice, 3.4, 2, 3); for (let i = 0; i < 7; i++) { A.poly([[60 + i * 5.4, 46 + b - o * 0.36], [62 + i * 5.4, 56 + b - o * 0.36], [65 + i * 5.4, 46 + b - o * 0.36]], IR.bone, 5); if (o > 6) A.poly([[60 + i * 4.6, 60 + b + o * 0.3], [62 + i * 4.6, 51 + b + o * 0.3], [64 + i * 4.6, 60 + b + o * 0.3]], IR.bone, 4); } A.poly([[50, 26 + b], [36, 10 + b], [58, 20 + b]], IR.snow, 4, 1.6); A.poly([[62, 25 + b], [56, 8 + b], [70, 22 + b]], IR.snow, 4.4, 1.4); for (const k of [0, 1]) A.curve([[88, 46 + b], [96, 62 + b + k * 6], [84 - k * 12, 76 + b]], 1.8, 1, IR.snow, 4); A.ell(66, 33 + b - o * 0.2, 4.4, 3.6, IR.gold, 4.6, 0.8); A.line(67, 30 + b - o * 0.2, 67, 36 + b - o * 0.2, 1.4, IR.navy, 0); A.ell(97, 40 + b - o * 0.5, 2, 1.6, IR.navy, 1); }],
+};
+const LAND_DOR = {
+  l_scare: () => { const A = new PxArt(46, 56); LAND_ART.l_scare[2](A, 0); for (const [x, y] of [[20, 13], [21, 13], [20, 14], [27, 13], [28, 13], [28, 14], [21, 14], [27, 14]]) A.px(x, y, '#2a160c'); return A.canvas('#140e1a'); },
+  l_fox: () => pxArt(42, 18, A => { for (let i = 0; i < 60; i++) { const a = hash2(i, 1, 5) * 6.28, r = Math.sqrt(hash2(i, 2, 5)), x = 21 + Math.cos(a) * r * 18, y = 13 - Math.abs(Math.sin(a)) * r * 9; A.poly([[x - 3, y + 1], [x, y - 2], [x + 3, y + 1], [x, y + 2]], [IR.maple, IR.gold, IR.red][i % 3], 2.6 + (i % 4) * 0.5); } A.poly([[27, 6], [30, 0], [33, 7]], IR.maple, 3.4); }),
+  l_croc: () => pxArt(44, 12, A => { for (let i = 0; i < 5; i++) A.poly([[3 + i * 5, 10], [5 + i * 5, 5], [8 + i * 5, 10]], IR.bogs, 1.8, 1.4); A.ell(32, 7, 5, 4.4, IR.bogs, 3, 2, { top: 10 }); A.ell(41, 9, 2.6, 2, IR.bogs, 2.6, 1); _eye(A, 32, 5, '#ffd84a'); }, '#0e1a12'),
+  l_rock: () => pxArt(50, 30, A => { A.poly([[2, 29], [6, 14], [14, 9], [17, 2], [28, 1], [32, 7], [41, 9], [46, 18], [48, 29]], IR.red, 3, 2.6, 6); A.poly([[28, 2], [32, 7], [41, 9], [46, 18], [48, 29], [33, 29]], IR.red, 1.8, 1.4, 7); A.line(15, 9, 21, 25, 1, IR.red, 0.8); A.line(6, 15, 14, 10, 1, IR.red, 5); A.line(18, 3, 27, 2, 1, IR.red, 5); }),
+};
+const SEORI_SEG = [];   // 서리비늘의 몸 마디: 목에서 꼬리로 갈수록 작다
+const LAND_LORD_SPR = {};
+{ const bs = buildMonsterSprites; buildMonsterSprites = function () { bs();
+  for (const k in LAND_ART) { const [w, h, fn, line] = LAND_ART[k]; MON_SPR[k] = [0, 1, 2, 3, 4, 5].map(f => { const A = new PxArt(w, h); fn(A, f); return A.canvas(line || '#140e1a'); }); MON_SPR[k + '_w'] = MON_SPR[k].map(whiteOf); }
+  for (const k in LAND_DOR) MON_SPR[k + '_dor'] = [LAND_DOR[k]()];
+  for (let i = 0; i < 4; i++) { const r = [21, 18, 14, 10][i]; SEORI_SEG.push(pxArt(r * 2 + 10, r * 2 + 16, A => { const c = r + 5, y = r + 11; for (const s of [-1, 1]) A.poly([[c + s * r * 0.5, y - r * 0.7], [c + s * (r + 4), y - r - 6], [c + s * r, y - r * 0.2]], IR.ice, 3.4, 2); A.ell(c, y, r, r * 0.9, IR.ice, 2.7, 2.6, { n: 3, na: 0.7 }); A.ell(c, y + r * 0.5, r * 0.7, r * 0.34, IR.snow, 3.6, 1); for (let j = 0; j < 3; j++) A.curve([[c - r * 0.6, y - r * 0.4 + j * r * 0.36], [c, y - r * 0.1 + j * r * 0.36], [c + r * 0.6, y - r * 0.4 + j * r * 0.36]], 1.4, 1, IR.ice, 4.6); A.poly([[c - 5, y - r * 0.7], [c, y - r - 10], [c + 5, y - r * 0.7]], IR.snow, 4, 2); })); }
+  MON_SPR.bp_core = [0, 1].map(k => pxArt(24, 30, A => { A.poly([[12, 1], [21, 12], [17, 28], [7, 28], [3, 12]], IR.gold, 3 + k * 0.8, 2.4); A.poly([[12, 1], [21, 12], [12, 16]], IR.gold, 5, 0.6); A.poly([[12, 6], [16, 13], [12, 22], [8, 13]], IR.cream, 5, 0.4); })); MON_SPR.bp_core_w = MON_SPR.bp_core.map(whiteOf); }; }
+
 // 큰 섬 진행: 가까운 물건만 다루기 · 멀리 있는 몬스터 재우기 · 지역 규칙(추위·더위·진창) · 발견과 지도 안개 · 상자 · 마을 사람과 마차
 //   저장: data.land = { fog: 밝힌 지도, found: { 장소: 1 }, chest: { 장소: 1 }, reg: { 지역: 1 }, inn: 마지막 마을, warm·cool: 남은 시간, temp: 추위·더위 0~1 }
 const LAND_FOG = 5;   // 지도 안개 한 칸 = 땅 5칸
@@ -18628,12 +18900,205 @@ const LAND_SNOW = [];
     for (const q of LAND_PLACES) if (L.found[q.id]) { const x = q.x * k, y = q.y * k, col = q.k === 'town' ? '#ffd84a' : q.k === 'camp' ? (L.chest[q.id] ? '#8a8496' : '#ff8a5a') : q.k === 'secret' ? '#c89aff' : '#9ad8ff'; g.fillStyle = '#08061a'; g.fillRect(x - 4, y - 4, 8, 8); g.fillStyle = col; g.fillRect(x - 2.5, y - 2.5, 5, 5); T(q.n, Math.max(26, Math.min(W - 26, x)), y - 7, col); }
     const x = p.x / TS * k, y = p.y / TS * k; g.fillStyle = `rgba(255,255,255,${0.3 + (0.5 + 0.5 * Math.sin(G.t * 6)) * 0.4})`; g.fillRect(x - 6, y - 6, 12, 12); g.fillStyle = '#08061a'; g.fillRect(x - 4, y - 4, 8, 8); g.fillStyle = '#ffffff'; g.fillRect(x - 3, y - 3, 6, 6); el.querySelector('.bmtitle').textContent = `${m.name} · 발견 ${Object.keys(L.found).length}/${LAND_PLACES.length}`; }; }
 
+// 대륙 대표 몬스터의 버릇 · 지역 주인의 떠돌이 길과 싸움
+//   m.dorm 숨어 기다림 · m.under 얼음 밑 · m.crash 들이받고 기절 · m.dv 내리꽂기 · m.flagT 군기의 힘 (끝나는 시각)
+const landWet = (m, x, y) => { const t = m.get(Math.floor(x / TS), Math.floor(y / TS)); return t === LT.MUD || t === LT.SHOAL || t === T.WATER; };
+const lordD = (k, d) => { const L = landD(d), o = L.lord || (L.lord = {}); return o[k] || (o[k] = {}); };
+const lordLeft = (k, d) => { const q = lordD(k, d); return q.at ? Math.max(0, LORD_BACK * 60 - (Date.now() - q.at) / 1000) : 0; };   // 다시 나타나기까지 남은 초
+// 떠도는 길: 지역 가운데를 도는 여덟 자리를 걸을 수 있는 길로 잇는다 (처음 한 번만 계산)
+const _lordWay = {};
+function lordWay(k) {
+  if (_lordWay[k]) return _lordWay[k]; const m = MAPS.land, ri = landReg(LAND_LORDS[k].reg), R = LAND_REG[ri], S = [], W = m.w; let sx = 0, sy = 0, n = 0; for (let y = 0; y < m.h; y += 3) for (let x = 0; x < W; x += 3) if (m.reg[y * W + x] === ri) { sx += x; sy += y; n++; } sx /= n || 1; sy /= n || 1;
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; let b = null, bd = 1e9; for (let r = 34; r >= 12 && !b; r -= 3) for (let j = -3; j <= 3; j++) for (let q = -3; q <= 3; q++) { const x = Math.round(sx + Math.cos(a) * r + q), y = Math.round(sy + Math.sin(a) * r * 0.8 + j), c = y * W + x; if (m.reg[c] !== ri || !m.reach[c] || LAND_PLACES.some(p => p.k === 'town' && Math.hypot(p.x - x, p.y - y) < p.r + 12)) continue; const e = Math.hypot(q, j); if (e < bd) { bd = e; b = [x, y]; } } if (b) S.push(b); }
+  // 자기 땅을 벗어나지 않는 길 찾기 (칸 단위 너비 우선)
+  const go = a => { const from = new Int32Array(W * m.h).fill(-1), s = a[1] * W + a[0], Q = [s]; from[s] = s; for (let i = 0; i < Q.length; i++) { const c = Q[i]; for (const d of [1, -1, W, -W, W + 1, W - 1, 1 - W, -1 - W]) { const n = c + d; if (from[n] !== -1 || m.reg[n] !== ri || !m.reach[n]) continue; if (d !== 1 && d !== -1 && d !== W && d !== -W) { const dx = d === W + 1 || d === 1 - W ? 1 : -1; if (!m.reach[c + dx] || !m.reach[c + d - dx]) continue; } from[n] = c; Q.push(n); } } return from; };
+  let G = [], P = []; for (const a of S) { const f = go(a), L = S.filter(b => f[b[1] * W + b[0]] !== -1); if (L.length > G.length) G = L; if (G.length === S.length) break; }
+  G.forEach((a, i) => { const b = G[(i + 1) % G.length], f = go(b); for (let c = a[1] * W + a[0], n = 0; c !== b[1] * W + b[0] && n < 4000; c = f[c], n++) P.push([(c % W + 0.5) * TS, ((c / W | 0) + 0.5) * TS]); }); if (P.length < 4) P = [[R.x * TS, R.y * TS], [R.x * TS + 200, R.y * TS]];
+  for (let r = 0; r < 3; r++) P = P.map((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length]; return [(a[0] + p[0] * 2 + b[0]) / 4, (a[1] + p[1] * 2 + b[1]) / 4]; });   // 모서리를 둥글게
+  const D = [0]; for (let i = 1; i <= P.length; i++) { const a = P[i - 1], b = P[i % P.length]; D.push(D[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); } return _lordWay[k] = { P, D, L: D[P.length] };
+}
+function lordAt(k, d) { const { P, D, L } = lordWay(k); d = (d % L + L) % L; let a = 0, b = P.length; while (b - a > 1) { const c = a + b >> 1; if (D[c] <= d) a = c; else b = c; } const u = (d - D[a]) / (D[a + 1] - D[a] || 1), p = P[a], q = P[(a + 1) % P.length]; return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, q[0] - p[0], q[1] - p[1]]; }
+function lordNearest(k, x, y) { const { P, D } = lordWay(k); let b = 0, bd = 1e9; P.forEach((p, i) => { const e = Math.hypot(p[0] - x, p[1] - y); if (e < bd) { bd = e; b = D[i]; } }); return b; }
+
+(function landWild() {
+  'use strict';
+  const P = World.prototype, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), um = P._updMon, wi = P._isleWind, st = P._isleStrike, hp = P._hitPlayer, hm = P._hitMon, km = P._killMon, up = P.update, uz = P._updIsle;
+  P._landDmg = function (p, m, dmg, o) { if (m.under) return 0; if (m.def.ai === 'isle') dmg = this._isleDmg(p, m, dmg, o); if (m.stun > 0 && m.crash) dmg = Math.round(dmg * 1.5); if (m.flagT > this.time) dmg = Math.max(1, Math.round(dmg * 0.65)); return dmg; };
+  P._hitPlayer = function (m, p, atk) { if (m && m.flagT > this.time) atk *= 1.3; return hp.call(this, m, p, atk); };
+  const wake = (W, m, p, quiet) => { m.dorm = 0; m.target = p.id; m.state = 'chase'; m.pcd = m.def.pat.map((q, i) => i * 1.2 + 0.15); if (!quiet) W.emit({ t: 'fx', kind: 'ld_wake', x: m.x, y: m.y, m: m.type }); };
+  P._updMon = function (m, dt) {
+    const d = m.def; if (!m.alive || !d.land) return um.call(this, m, dt);
+    if (d.lord) return this._lordUpd(m, dt);
+    if (d.dorm && !m.target && m.state !== 'return') {   // 숨어서 기다린다
+      if (!m.dorm) { m.dorm = 1; m.under = d.fish ? 1 : 0; m.stun = m.windup = 0; m.kx = m.ky = 0; m.z = 0; } m.hp = m.maxHp; m.flash = 0; m.anim = 0; m.face = m.sid % 2 ? 1 : -1;
+      for (const p of this.players.values()) if (!p.dead && !(p.invis > 0) && Math.hypot(p.x - m.x, p.y - m.y) < d.dorm * sitv(p, 'stealth')) { wake(this, m, p); break; } return;
+    }
+    if (m.dorm) { const p = this.players.get(m.target); if (p) wake(this, m, p); else m.dorm = 0; }
+    if (d.fish) return this._fishUpd(m, dt);
+    if (m.dv) return this._diveUpd(m, dt);
+    if (m.crash && !(m.stun > 0)) m.crash = 0;
+    if (d.flag && (m.flagN = (m.flagN || 0) - dt) <= 0) { m.flagN = 0.5; for (const q of this.monsters) if (q !== m && q.alive && q.def.land && !q.def.flag && !q.def.lord && Math.hypot(q.x - m.x, q.y - m.y) < d.flag) { q.flagT = this.time + 0.9; if (m.target && !q.target && q.state !== 'return') q.alerted = true; } }
+    const run = m.type === 'l_boar' && m.lungeT > 0 && !(m.stun > 0), x = m.x, y = m.y; um.call(this, m, dt);
+    if (run && dt > 0) { const go = Math.hypot(m.lvx, m.lvy) * dt; if (Math.hypot(m.x - x, m.y - y) < go * 0.45) { m.lungeT = 0; m.stun = 2.8; m.crash = 1; this.emit({ t: 'fx', kind: 'ld_crash', x: m.x + m.face * 14, y: m.y }); this.emit({ t: 'shake', a: 5 }); } }   // 돌진하다 나무나 바위에 들이받으면 기절
+  };
+  // 얼음 밑을 헤엄쳐 와서 발밑에서 튀어나온다. 얼음 위에서 퍼덕이는 동안만 때릴 수 있다
+  P._fishUpd = function (m, dt) {
+    const d = m.def, tp = m.target && this.players.get(m.target); m.flash = Math.max(0, m.flash - dt); m.hpShow = Math.max(0, m.hpShow - dt); m.anim += dt * 9; m.slow = Math.max(0, m.slow - dt); m.slamShow = 0;
+    if (m.stun > 0) { m.stun -= dt; return; } if (m.kx || m.ky) { this._moveEnt(m, m.kx * dt, m.ky * dt, 8); m.kx *= Math.pow(0.0008, dt); m.ky *= Math.pow(0.0008, dt); }
+    if (!m.under) { m.flop -= dt; const a = d.flopT - m.flop; m.z = a < 0.45 ? Math.sin(a / 0.45 * Math.PI) * 34 : Math.abs(Math.sin(m.flop * 8)) * 4; if (m.flop <= 0) { m.under = 1; m.z = 0; m.fcd = 1.1; this.emit({ t: 'fx', kind: 'ld_dip', x: m.x, y: m.y }); } return; }
+    if (!tp || tp.dead || Math.hypot(m.x - m.hx, m.y - m.hy) > 330) { m.target = null; const dx = m.hx - m.x, dy = m.hy - m.y, l = Math.hypot(dx, dy); m.state = l > 12 ? 'return' : 'idle'; if (l > 12) this._moveEnt(m, dx / l * 80 * dt, dy / l * 80 * dt, 8); return; }
+    m.fcd = Math.max(0, (m.fcd || 0) - dt); if (m.lock) { m.lock -= dt; if (m.lock <= 0) { m.lock = 0; m.under = 0; m.flop = d.flopT; this.emit({ t: 'fx', kind: 'ld_leap', x: m.x, y: m.y }); } return; }
+    const dx = tp.x - m.x, dy = tp.y - m.y, l = Math.hypot(dx, dy) || 1; m.face = dx < 0 ? -1 : 1; if (l < 20 && m.fcd <= 0) { m.lock = 0.72; return void this._iz({ x: m.x, y: m.y, r: 34, delay: 0.72, dmg: d.atk, el: 'icicle', src: m, shake: 3 }); } if (l > 8) this._moveEnt(m, dx / l * d.speed * dt, dy / l * d.speed * dt, 8);
+  };
+  MON.l_icefish.flopT = 2.9;
+  // 물새: 높이 솟았다가 찍어 둔 자리로 내리꽂힌다. 부리가 박힌 동안 쉰다
+  P._diveUpd = function (m, dt) {
+    const v = m.dv; v.t += dt; m.flash = Math.max(0, m.flash - dt); m.hpShow = Math.max(0, m.hpShow - dt); m.anim += dt * 10; if (m.stun > 0) { m.stun -= dt; m.dv = null; m.z = 0; return; }
+    if (v.t < 0.5) { m.z = v.t / 0.5 * 90; return; } if (v.t < 1) { const k = (v.t - 0.5) / 0.5; m.z = 90 * (1 - k * k); m.x = v.x0 + (v.x - v.x0) * k; m.y = v.y0 + (v.y - v.y0) * k; m.slamShow = 0.2; return; } m.z = 0; m.dv = null; m.restT = 1.6; this.unstickMon(m);
+  };
+  P._isleWind = function (m, tp, k, o, ux, uy, fs, l) { if (k !== 'dive' && k !== 'leafhide' && k !== 'snowroll') return wi.call(this, m, tp, k, o, ux, uy, fs, l); m.windup = m.windMax = (k === 'snowroll' ? 0.8 : 0.35) * fs; m.strikeDir = m.dirv = [ux, uy]; m.act = { k, o, ux, uy }; if (k === 'snowroll') this._iz({ shape: 'l', x: m.x, y: m.y, x2: m.x + ux * 260, y2: m.y + uy * 260, w: 20, src: m, dmg: 0, delay: m.windup, el: 'path', wu: 1 }); };
+  P._isleStrike = function (m, tp) {
+    const A = m.act; if (!A || !tp || A.k !== 'dive' && A.k !== 'leafhide' && A.k !== 'snowroll') return st.call(this, m, tp); m.act = null;
+    if (A.k === 'dive') { m.dv = { t: 0, x0: m.x, y0: m.y, x: tp.x, y: tp.y }; this._iz({ x: tp.x, y: tp.y, r: 30, delay: 1, dmg: m.def.atk, el: 'stab', src: m, shake: 3 }); }
+    if (A.k === 'snowroll') { m.slamShow = 0.35; const b = Math.atan2(A.uy, A.ux); this._ip(m, b, 150, { el: 'snowball', r: 9, grow: 13, big: 1, life: 3.2, dmg: m.def.atk }); }
+    if (A.k === 'leafhide') { m.hideT = 1.25; this.emit({ t: 'fx', kind: 'ld_leaf', x: m.x, y: m.y }); const id = tp.id, map = this.map; this._later(0.6, () => { const p = this.players.get(id); if (!p || !m.alive || this.map !== map) return; for (let i = 0; i < 12; i++) { const a = rnd(0, TAU), x = p.x + Math.cos(a) * 82, y = p.y + Math.sin(a) * 66; if (!blockedCircle(this.map, x, y, 7)) { m.x = x; m.y = y; m.pcd[0] = 0; break; } } }); }
+  };
+  P._updIsle = function (dt) { for (const b of this.iproj) if (b.grow) b.r = Math.min(26, b.r + b.grow * dt); return uz.call(this, dt); };
+
+  // ── 지역 주인 ──
+  P._lordPlace = function (m) { const p = [...this.players.values()][0], left = p ? lordLeft(m.type, p.data) : 0, L = LAND_LORDS[m.type]; m.pd = Date.now() / 1000 * L.roam; const a = lordAt(m.type, m.pd); m.x = m.hx = a[0]; m.y = m.hy = a[1]; if (left > 0) { m.alive = false; m.respawnAt = this.time + left; } };
+  P._lordFree = function (m) { this._bClear(m); this.bobj = this.bobj.filter(b => b.own !== m.id); m.target = null; m.state = 'idle'; m.bk = null; m.openT = m.windup = m.lungeT = m.hideT = 0; m.act = null; m.pcd = null; m.pd = lordNearest(m.type, m.x, m.y); };
+  P._lordUpd = function (m, dt) {
+    const L = LAND_LORDS[m.type]; let tp = m.target && this.players.get(m.target); if (m.pd == null) this._lordPlace(m); if (!m.alive) return;
+    if (m.target && (!tp || tp.dead || tp.invis > 0 || Math.hypot(tp.x - m.x, tp.y - m.y) > L.give)) { this._lordFree(m); tp = null; }
+    if (!tp && !m.def.mild) for (const p of this.players.values()) if (!p.dead && !(p.invis > 0) && Math.hypot(p.x - m.x, p.y - m.y) < m.def.aggro * sitv(p, 'stealth')) { m.target = p.id; m.state = 'chase'; tp = p; this.emit({ t: 'aggro', id: m.id, x: m.x, y: m.y }); this.emit({ t: 'fx', kind: 'is_roar', x: m.x, y: m.y - 30 }); break; }
+    if (tp && (m.farT = (m.farT || 0) - dt) <= 0) { m.farT = 1; const a = lordAt(m.type, lordNearest(m.type, m.x, m.y)); if (Math.hypot(a[0] - m.x, a[1] - m.y) > 900) { this._lordFree(m); tp = null; } }   // 자기 땅을 너무 벗어나면 돌아간다
+    if (tp) { m.hx = m.x; m.hy = m.y; if (m.type !== 'lord_murga') return um.call(this, m, dt); const x = m.x, y = m.y, wet = landWet(this.map, x, y); um.call(this, m, dt); if (wet && m.bk && !m.bk.ch && !(m.openT > 0) && !landWet(this.map, m.x, m.y)) { m.x = x; m.y = y; } return; }   // 무르가는 제 발로 진창을 나오지 않는다
+    // 떠돌기: 길을 따라 천천히. 싸우다 벗어났으면 길로 돌아간다
+    m.flash = Math.max(0, m.flash - dt); m.hpShow = Math.max(0, m.hpShow - dt); m.slow = 0; m.kx = m.ky = 0; if (m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * 0.08 * dt); const a = lordAt(m.type, m.pd), dx = a[0] - m.x, dy = a[1] - m.y, l = Math.hypot(dx, dy); let vx = a[2];
+    if (l > 6) { const s = Math.min(l, 90 * dt); m.x += dx / l * s; m.y += dy / l * s; vx = dx; } else { m.pd += L.roam * dt; const b = lordAt(m.type, m.pd); m.x = b[0]; m.y = b[1]; } if (Math.abs(vx) > 0.5) m.face = vx < 0 ? -1 : 1; m.hx = m.x; m.hy = m.y; m.anim += dt * L.roam / 9;
+  };
+  P._hitMon = function (p, m, base, ...r) {
+    const c = p.data.equip.charm; if (c === 'r_antler' && p.stillT > 1.5 && !m.def.passive) { base *= 1.7; p.stillT = 0; this.emit({ t: 'fx', kind: 'ld_still', x: m.x, y: m.y - 16 }); }
+    const h = m.hp, q = hm.call(this, p, m, base, ...r); if (c === 'r_rime' && m.alive && m.hp < h && Math.random() < 0.2) m.slow = Math.max(m.slow, m.def.boss ? 0.6 : 2); return q;
+  };
+  P.update = function (dt) { up.call(this, dt); for (const p of this.players.values()) { const s = Math.hypot(p.x - (p._lx0 == null ? p.x : p._lx0), p.y - (p._ly0 || 0)); p.stillT = s > 0.3 ? 0 : (p.stillT || 0) + dt; p._lx0 = p.x; p._ly0 = p.y; if (p.data.equip.charm === 'r_moss' && !p.dead && p.hp < p.st.maxHp) { p.mossT = (p.mossT || 0) + dt; if (p.mossT >= 1) { p.mossT = 0; if (this._nearWater(p) || this.map.big && landWet(this.map, p.x, p.y)) p.hp = Math.min(p.st.maxHp, p.hp + Math.ceil(p.st.maxHp * 0.01)); } } } };
+  P._killMon = function (p, m) {
+    if (!m.def.lord) return km.call(this, p, m); this._bClear(m); const r = km.call(this, p, m), d = p.data, q = lordD(m.type, d), L = LAND_LORDS[m.type]; m.bk = null; m.pd = null; q.n = (q.n || 0) + 1; q.at = Date.now();
+    d.owned.charms = d.owned.charms || []; const fresh = !d.owned.charms.includes(L.relic); if (fresh) d.owned.charms.push(L.relic); this.emit({ t: 'lordkill', pid: p.id, m: m.type, relic: fresh ? L.relic : null }); return r;
+  };
+
+  // ── 늪의 주인 무르가 ── 진창에서는 칼이 안 든다. 덤벼들다 뭍에 올라오면 진흙이 말라 굳는다
+  P._wetNear = function (x, y, max) { const M = this.map, X = Math.floor(x / TS), Y = Math.floor(y / TS); for (let r = 0; r <= max; r++) { let b = null, bd = 1e9; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r || M.get(X + i, Y + j) !== LT.MUD) continue; const e = Math.hypot(i, j); if (e < bd) { bd = e; b = { x: (X + i + 0.5) * TS, y: (Y + j + 0.5) * TS }; } } if (b) return b; } return null; };
+  P._bk_murga = function (m, tp, dt, K, B, hr) {
+    const wet = landWet(this.map, m.x, m.y), dx = tp.x - m.x, dy = tp.y - m.y, l = Math.hypot(dx, dy) || 1; K.wet = wet; K.cd -= dt * (hr < 0.5 ? 1.35 : 1);
+    if (K.ch) {   // 덮치기: 예고 → 곧게 튀어나간다
+      const c = K.ch; if (c.w > 0) { c.w -= dt; m.windup = 0; return true; } const s = Math.min(c.l, B.sp * dt); c.l -= s; m.lungeT = 0.05; m.slamShow = 0.2; const x = m.x, y = m.y; this._moveEnt(m, c.ux * s, c.uy * s, 10, false, true); if (!c.hit && Math.hypot(tp.x - m.x, tp.y - m.y) < m.def.r + 14) { c.hit = 1; this._bDmg(m, tp, 1.15); } if (Math.random() < 0.4) this._bFx('ld_mud', m.x, m.y); if (c.l <= 0 || Math.hypot(m.x - x, m.y - y) < s * 0.3) { K.ch = null; m.lungeT = 0; K.dry = 0; this.emit({ t: 'shake', a: 6 }); } return true;
+    }
+    if (K.home) { const q = K.home, hx = q.x - m.x, hy = q.y - m.y, hl = Math.hypot(hx, hy); m.face = hx < 0 ? -1 : 1; q.t += dt; if (hl < 10 || wet && hl < 40 || q.t > 9) { K.home = null; if (!wet) { m.x = q.x; m.y = q.y; } this._bFx('ld_mud', m.x, m.y); this._bSay(m, tp, '무르가가 진창으로 돌아갔다'); return true; } this._moveEnt(m, hx / hl * 66 * dt, hy / hl * 66 * dt, 8, false, true); return true; }
+    if (!wet) { K.dry = (K.dry || 0) + dt; if (K.dry > B.crust && !K.done) { K.done = 1; this._bOpen(m, B.open, B.mul, '진흙이 말라 굳었다! 무르가가 움직이지 못한다'); return true; } return false; }
+    K.done = 0; K.dry = 0; if (m.windup > 0) return false;
+    if (K.cd <= 0 && l > 50 && l < 420) { K.cd = B.cd; const ux = dx / l, uy = dy / l; let L = Math.min(B.len, l + 130); if (landWet(this.map, tp.x, tp.y)) { L = Math.min(L, l + 40); while (L > 24 && !landWet(this.map, m.x + ux * L, m.y + uy * L)) L -= 16; } m.face = ux < 0 ? -1 : 1; K.ch = { w: 0.95, l: L, ux, uy }; m.act = null; this._bLine(m, m.x, m.y, m.x + ux * L, m.y + uy * L, m.def.r, 0.95, 0, 'path'); this._bFx('is_roar', m.x, m.y - 30); return true; }
+    if (l > 190) { K.far = (K.far || 0) + dt; if (K.far > 3) { K.far = 0; const q = this._wetNear(tp.x, tp.y, 9); if (q && Math.hypot(q.x - m.x, q.y - m.y) > 40) { this._bFx('ld_mud', m.x, m.y); m.hideT = 1.1; m.x = q.x; m.y = q.y; K.cd = 1.2; this._bCirc(m, q.x, q.y, 62, 1.05, 1, 'ink', { shake: 5 }); return true; } } } else K.far = 0;   // 멀리 있으면 진창 밑으로 다가온다
+    return m.hideT > 0;
+  };
+  P._bkHit_murga = function (p, m, d, K, B) { return m.hideT > 0 ? 0 : landWet(this.map, m.x, m.y) ? B.mud : B.land; };
+  P._bkClose_murga = function (m, tp, K) { const q = this._wetNear(m.x, m.y, 26); if (q) K.home = { ...q, t: 0 }; else { K.done = 0; K.dry = -4; } };
+
+  // ── 솔숲의 주인 하얀뿔 ── 귀 기울이는 동안 가만히 있으면 다가와 고개를 숙인다
+  P._bk_hayan = function (m, tp, dt, K, B) {
+    const S = K.ls; if (!S) { K.cd -= dt; if (K.cd > 0 || m.windup > 0 || m.lungeT > 0) return false; K.ls = { t: -B.warn, noise: 0, cd: 0 }; m.act = null; this._bFx('ld_ear', m.x, m.y - 90, {}); if (!K.told) { K.told = 1; this._bSay(m, tp, '하얀뿔이 귀를 세운다. 움직이지 말자!', true); } return true; }
+    m.face = tp.x < m.x ? -1 : 1; S.t += dt; const loud = Math.hypot(tp.x - (S.x == null ? tp.x : S.x), tp.y - (S.y == null ? tp.y : S.y)) > 14 * dt || !!tp.action || !!tp.roll; S.x = tp.x; S.y = tp.y;
+    if (S.walk) { S.walk -= dt; const dx = tp.x - m.x, dy = tp.y - m.y, l = Math.hypot(dx, dy) || 1; m.anim += dt * 3; if (l < 66 || S.walk <= 0) { K.ls = null; K.cd = B.cd; this._bOpen(m, B.open, B.mul, '하얀뿔이 다가와 고개를 숙였다. 지금이다!'); return true; } this._moveEnt(m, dx / l * 120 * dt, dy / l * 120 * dt, 8, false, true); return true; }
+    if (S.t < 0) return true; if (loud) { S.noise += dt; S.cd -= dt; if (S.noise > 0.12 && S.cd <= 0) { S.cd = 0.42; S.heard = 1; this._bCirc(m, tp.x, tp.y, 30, 0.42, 0.75, 'tentacle'); this._bFx('ld_noise', tp.x, tp.y - 10); } }
+    if (S.t < B.listen) return true; if (S.heard) { K.ls = null; K.cd = B.cd * 0.75; if (m.pcd) m.pcd[1] = 0; this._bSay(m, tp, '들켰다! 하얀뿔이 뿔을 겨눈다', true); return true; } S.walk = 5; return true;
+  };
+  P._bkHit_hayan = function (p, m, d, K, B) { if (K.ls && K.ls.walk) { K.ls = null; K.cd = B.cd; this._bOpen(m, B.open * 0.7, B.mul, '고개를 숙이던 하얀뿔이 비틀거린다!'); } return B.base; };
+
+  // ── 빙하의 주인 서리비늘 ── 긴 몸으로 휘감아 돈다. 금빛 역린이 약점이고, 눈이 붉을 때 제 몸을 물게 하면 쓰러진다
+  P._seoSeg = function (m, i) { const T = m.bk && m.bk.tr, g = BOSSK.seori.gap; if (!T || !T.length) return [m.x, m.y]; return T[Math.min(T.length - 1, Math.round((i + 1) * g / 6))]; };
+  P._bk_seori = function (m, tp, dt, K, B, hr) {
+    if (!K.tr) { K.tr = []; const a = lordNearest(m.type, m.x, m.y); for (let i = 0; i < B.n * B.gap / 6 + 8; i++) { const q = lordAt(m.type, a - i * 6); K.tr.push([q[0], q[1]]); } K.a = Math.atan2(tp.y - m.y, tp.x - m.x); K.rcd = 5; K.pcd = 3; K.bite = 0; }
+    let c = this.monsters.find(q => q.alive && q.owner === m.id && q.type === 'bp_core'); const at = this._seoSeg(m, 8); if (!c) c = this._bProp(m, 'bp_core', at[0], at[1]); c.x = at[0]; c.y = at[1] + 3; c.anim += dt * 4; c.hp = c.maxHp = 1e6; c.flash = Math.max(0, c.flash - dt);
+    const R = B.rush; let sp = B.sp, tn = B.turn; K.rcd -= dt * (hr < 0.5 ? 1.3 : 1); if (K.r) { K.r.t += dt; if (K.r.t < 0) { sp = 40; tn = 3; } else { sp = R.sp; tn = R.turn; } if (K.r.t > R.t) { K.r = null; K.rcd = R.cd; } } else if (K.rcd <= 0) { K.r = { t: -R.warn }; this._bFx('is_roar', m.x, m.y - 30); if (!K.told) { K.told = 1; this._bSay(m, tp, '서리비늘의 눈이 붉어졌다! 쫓아온다', true); } }
+    const w = Math.atan2(tp.y - m.y, tp.x - m.x), df = Math.atan2(Math.sin(w - K.a), Math.cos(w - K.a)); K.a += Math.max(-tn * dt, Math.min(tn * dt, df)) + (K.r ? 0 : Math.sin(K.t * 2.4) * 0.7 * dt); let nx = m.x + Math.cos(K.a) * sp * dt, ny = m.y + Math.sin(K.a) * sp * 0.92 * dt; const M = this.map; nx = Math.max(60, Math.min(M.w * TS - 60, nx)); ny = Math.max(80, Math.min(M.h * TS - 60, ny)); m.x = nx; m.y = ny; m.face = Math.cos(K.a) < 0 ? -1 : 1;
+    const h = K.tr[0]; if (!h || Math.hypot(h[0] - nx, h[1] - ny) >= 6) { K.tr.unshift([nx, ny]); if (K.tr.length > B.n * B.gap / 6 + 8) K.tr.pop(); }
+    K.bite -= dt; if (K.bite <= 0 && Math.hypot(tp.x - m.x, tp.y - m.y) < 30) { K.bite = 1.1; m.slamShow = 0.3; this._bDmg(m, tp, K.r ? 1.15 : 0.85); } else if (K.bite <= 0) for (let i = 1; i < B.n; i++) { const s = this._seoSeg(m, i); if (Math.hypot(tp.x - s[0], tp.y - s[1]) < (i < 13 ? 17 : 12)) { K.bite = 1; this._bDmg(m, tp, 0.32); break; } }
+    if (K.r && K.r.t > 0.6) for (let i = 10; i < B.n; i++) { const s = this._seoSeg(m, i); if (Math.hypot(s[0] - m.x, s[1] - m.y) < 20) { K.r = null; K.rcd = R.cd; this._bHurt(m, m.maxHp * 0.03); this.emit({ t: 'shake', a: 8 }); this._bOpen(m, B.open, B.mul, '제 몸을 물었다! 서리비늘이 얼음 위에 늘어진다'); return true; } }
+    K.pcd -= dt; if (K.pcd <= 0 && !K.r) { K.pcd = hr < 0.5 ? 4 : 5.5; m.slamShow = 0.4; for (let i = 0; i < (hr < 0.5 ? 4 : 3); i++) this._later(i * 0.3, () => { const q = this.players.get(tp.id); if (q && m.alive) this._bCirc(m, q.x + (q.vx || 0) * 0.3, q.y + (q.vy || 0) * 0.3, 27, 0.8, 0.8, 'icicle', { slow: 0.8 }); }); }
+    return true;
+  };
+  P._bkHit_seori = function (p, m, d, K, B) { return B.head; };
+  P._coreDmg = function (p, q, dmg) { const m = this.monsters.find(o => o.id === q.owner); if (!m || !m.alive) return 0; dmg = Math.round(dmg * (m.openT > 0 ? m.openK : BOSSK.seori.core)); m.bk.used = this.time; q.flash = 0.12; m.hpShow = 3; m.hp -= dmg; this.emit({ t: 'dmg', x: q.x, y: q.y - 34, v: dmg, crit: true, pid: p.id }); this._bFx('bk_gold', q.x, q.y - 16); if (m.hp <= 0) { m.hp = 0; this._killMon(p, m); } return 0; };
+})();
+{ const f = landSpeedK; landSpeedK = function (W, p) { const c = p.data.equip.charm === 'r_moss'; if (!c) return f(W, p); const t = W.map.get(Math.floor(p.x / TS), Math.floor(p.y / TS)); return t === LT.MUD || t === LT.SHOAL ? (landD(p.data).temp >= 1 ? LAND_RULE.slow : 1) : f(W, p); }; const s = landSafe; landSafe = function (m, p, k) { return k === 'cold' && p.data && p.data.equip.charm === 'r_rime' || s(m, p, k); }; }
+
+// ── 자국과 소문 ──
+{ const lt = landTick; let next = 0; landTick = function (dt, p) {
+  lt(dt, p); if (G.t < next && next - G.t < 2) return; next = G.t + 0.5; for (const m of G.world.monsters) { if (!m.def.lord || !m.alive || m.pd == null) continue; const q = lordD(m.type), L = LAND_LORDS[m.type]; if (Math.hypot(m.x - p.x, m.y - p.y) < 460) { q.trk = 1; q.x = Math.round(m.x / TS); q.y = Math.round(m.y / TS); }
+    if (m.target || p.dead || G.ui.dialog) continue; if (!q.trk || !(q.hint > G.t && q.hint - G.t < 200)) for (let i = 3; i < 110; i += 2) { const a = lordAt(m.type, m.pd - i * 34); if (Math.hypot(a[0] - p.x, a[1] - p.y) < 90) { const f = !q.trk; q.trk = 1; q.hint = G.t + 180; q.x = Math.round(a[0] / TS); q.y = Math.round(a[1] / TS); toast(L.clue); if (f) { sfx('quest'); toast('자국을 따라가 보자'); } break; } } }
+}; }
+{ const lr = landRumor; landRumor = function (at) { const K = Object.keys(LAND_LORDS).filter(k => !lordLeft(k)); if (K.length && Math.random() < 0.28) return LAND_LORDS[K[Math.floor(Math.random() * K.length)]].rumor; return lr(at); }; }
+{ const oe = onEvent; onEvent = function (e) { if (e.t !== 'lordkill') return oe(e); if (e.pid !== G.pid) return; const L = LAND_LORDS[e.m]; setTimeout(() => { banner(`${L.name}${landIga(L.name)} 쓰러졌다`); if (e.relic) { toast(`유물 「${RELICS[e.relic].name}」${RELICS[e.relic].name.charCodeAt(RELICS[e.relic].name.length - 1) % 28 === 16 ? '을' : '을(를)'} 얻었다!`); toast('I 장비 창의 유물에서 장착할 수 있다'); } }, 900); saveGame(); }; }
+// 큰 지도: 마지막으로 본 곳
+{ const db = drawBigMap; drawBigMap = function (p) { db(p); if (!landOn() || !G.bigMap || G.ui.win) return; const c = document.querySelector('#bigmap canvas'), g = c.getContext('2d'), k = parseFloat(c.style.width) / G.world.map.w; g.textAlign = 'center'; for (const id in LAND_LORDS) { const q = lordD(id); if (!q.trk || q.x == null) continue; const x = q.x * k, y = q.y * k, off = lordLeft(id) > 0; g.fillStyle = '#08061a'; g.fillRect(x - 6, y - 6, 12, 12); g.fillStyle = off ? '#6a6478' : '#ff4a5a'; g.fillRect(x - 4, y - 4, 8, 8); g.fillStyle = '#ffffff'; g.fillRect(x - 2, y - 2, 1.6, 1.6); g.fillRect(x + 1, y - 2, 1.6, 1.6); g.lineWidth = 3; g.strokeStyle = '#08061a'; const t = LAND_LORDS[id].name + (off ? ' (쉬는 중)' : ''); g.strokeText(t, x, y + 17); g.fillStyle = off ? '#9a94a8' : '#ff9aa4'; g.fillText(t, x, y + 17); } }; }
+
+// 대륙 대표 몬스터·지역 주인의 그리기: 숨은 모습 · 얼음 밑 그림자 · 군기의 기운 · 긴 몸 · 지나간 자국
+const landNoShadow = m => m.under || m.dorm && m.type === 'l_croc' || m.type === 'lord_seori' || m.type === 'lord_murga' && landWet(G.world.map, m.x, m.y);
+{ const dm = drawMon; drawMon = function (g, mo, cx, cy) {
+  const d = mo.def; if (!d.land) return dm(g, mo, cx, cy); const X = Math.round(mo.x - cx), Y = Math.round(mo.y - cy), put = (c, f, dy) => { g.save(); g.translate(X, Y + (dy || 0)); if (f < 0) g.scale(-1, 1); g.drawImage(c, -Math.round(c.width / 2), -c.height + 3); g.restore(); };
+  if (mo.under) { const w = Math.sin(G.t * 5 + mo.sid) * 2, f = mo.face; pxDisc(g, mo.x, mo.y, 17, 6, cx, cy, '#0c2a5c', mo.dorm ? 0.35 : 0.6); pxDisc(g, mo.x - f * 19, mo.y + w, 6, 4, cx, cy, '#0c2a5c', mo.dorm ? 0.3 : 0.5); if (Math.floor(G.t * 2 + mo.sid) % 3 === 0 || mo.lock) pxDisc(g, mo.x + f * 15, mo.y - 3, 2, 1.4, cx, cy, '#ffe690', 1); if (mo.lock) for (let i = 0; i < 5; i++) { const a = i * 1.257 + mo.sid; pxLine(g, mo.x, mo.y, mo.x + Math.cos(a) * 26, mo.y + Math.sin(a) * 17, cx, cy, '#ffffff', 0.8); } return; }
+  if (mo.dorm && MON_SPR[d.spr + '_dor']) return put(MON_SPR[d.spr + '_dor'][0], mo.face, d.spr === 'l_croc' ? Math.round(Math.sin(G.t * 1.6 + mo.sid)) : 0);
+  if (mo.hideT > 0 && d.spr === 'l_fox') { if (Math.random() < 0.3) G.fx.parts.push({ x: mo.x + (Math.random() - 0.5) * 30, y: mo.y - 8, vx: (Math.random() - 0.5) * 30, vy: -24, life: 0.6, col: Math.random() < 0.5 ? '#e0702a' : '#f0b040', g: 60, size: 2 }); return put(MON_SPR.l_fox_dor[0], 1, 0); }
+  if (mo.hideT > 0 && d.lord) { for (let i = 0; i < 3; i++) pxEllipse(g, mo.x, mo.y, 14 + (G.t * 40 + i * 14) % 42, (14 + (G.t * 40 + i * 14) % 42) * 0.45, cx, cy, '#8a6a48', 1, 0.7); return; }
+  if (mo.flagT > G.world.time) { pxEllipse(g, mo.x, mo.y, d.r + 7, (d.r + 7) * 0.45, cx, cy, '#e04a3a', 1, 0.8); if (Math.random() < 0.08) G.fx.parts.push({ x: mo.x + (Math.random() - 0.5) * 20, y: mo.y - 6, vx: 0, vy: -30, life: 0.6, col: '#ff6a4a', g: 0, size: 1 }); }
+  if (d.flag && mo.target) pxEllipse(g, mo.x, mo.y, d.flag, d.flag * 0.72, cx, cy, '#e04a3a', 1, 0.22);
+  if (mo.type === 'lord_murga') { const wet = landWet(G.world.map, mo.x, mo.y); if (wet && !(mo.openT > 0)) { g.save(); g.beginPath(); g.rect(X - 200, Y - 260, 400, 258); g.clip(); g.translate(0, 18); dm(g, mo, cx, cy); g.restore(); for (let i = 0; i < 2; i++) pxEllipse(g, mo.x, mo.y - 2, 52 + ((G.t * 14 + i * 12) % 24), 9 + ((G.t * 14 + i * 12) % 24) * 0.25, cx, cy, i ? '#6a4e34' : '#a8845c', 1, 0.7); return; } }
+  dm(g, mo, cx, cy);
+  if (mo.type === 'lord_murga' && (mo.openT > 0 || mo.bk && mo.bk.dry > 0.6)) { const k = mo.openT > 0 ? 1 : Math.min(1, mo.bk.dry / 2.6); for (let i = 0; i < 16 * k; i++) pxDisc(g, mo.x - 48 + hash2(i, 1, 4) * 92, mo.y - 18 - hash2(i, 2, 4) * 40, 3, 2, cx, cy, i % 2 ? '#b89468' : '#8a6a48', 0.9); }
+  if (mo.stun > 0 && mo.crash) for (let i = 0; i < 3; i++) { const a = G.t * 5 + i * 2.1; pxDisc(g, mo.x + mo.face * 16 + Math.cos(a) * 14, mo.y - 38 + Math.sin(a) * 4, 1.6, 1.6, cx, cy, '#ffe066', 1); }
+  if (mo.type === 'lord_seori' && mo.bk && mo.bk.r) pxGlow(g, mo.x + mo.face * 14, mo.y - 50, 14, 11, cx, cy, '#ff3a3a', 0.9);
+}; }
+DRAW_HOOKS.push((list, g, cx, cy) => {
+  const W = G.world; if (!W.map.big) return; const vis = (x, y, r) => x > cx - r && y > cy - r && x < cx + VW + r && y < cy + VH + r;
+  for (const m of W.monsters) { if (!m.def.lord || !m.alive || m.pd == null) continue;
+    // 지나간 자국 (오래된 것일수록 옅다)
+    for (let i = 2; i < 110; i++) { const q = lordAt(m.type, m.pd - i * 34); if (!vis(q[0], q[1], 40)) continue; const L = Math.hypot(q[2], q[3]) || 1, ux = q[2] / L, uy = q[3] / L, s = i % 2 ? 1 : -1, al = 0.62 * (1 - i / 115); list.push([-3.95e5, () => {
+      if (m.type === 'lord_seori') { const x = q[0], y = q[1]; pxLine(g, x - ux * 18, y - uy * 18, x + ux * 18, y + uy * 18, cx, cy, '#3a7ac8', al + 0.15); pxLine(g, x, y, x - uy * 15 * s + ux * 7, y + ux * 15 * s + uy * 7, cx, cy, '#e8f8ff', al + 0.2); pxLine(g, x + ux * 8, y + uy * 8, x + uy * 9 * s, y - ux * 9 * s, cx, cy, '#5a9ae0', al); return; }
+      const w = m.type === 'lord_murga' ? 17 : 8, x = q[0] - uy * w * s, y = q[1] + ux * w * s; if (m.type === 'lord_murga') { pxDisc(g, x, y, 8, 5.6, cx, cy, '#1c120c', al); for (let j = -1; j < 2; j++) pxDisc(g, x + ux * 10 - uy * j * 6, y + uy * 8 + ux * j * 6, 2.6, 2, cx, cy, '#1c120c', al); pxLine(g, q[0] - ux * 17, q[1] - uy * 17, q[0] + ux * 17, q[1] + uy * 17, cx, cy, '#2a1c12', al * 0.7); return; }
+      for (const j of [-1, 1]) pxDisc(g, x - uy * j * 2.4, y + ux * j * 2.4, 2 + Math.abs(ux) * 1.6, 2 + Math.abs(uy) * 1.2, cx, cy, '#e8f4ff', al); if (i % 3 === 0) for (let j = 0; j < 5; j++) { const a = j * 1.257 + i; pxLine(g, x, y - 5, x + Math.cos(a) * 6, y - 5 + Math.sin(a) * 4, cx, cy, j % 2 ? '#bfe6ff' : '#ffffff', al + 0.2); } }]); }
+    if (m.type === 'lord_seori') { const B = BOSSK.seori, K = m.bk; for (let i = B.n - 1; i >= 0; i--) { let s = K && K.tr ? W._seoSeg(m, i) : lordAt(m.type, m.pd - (i + 1) * B.gap); if (!vis(s[0], s[1], 60)) continue; const c = SEORI_SEG[i < 7 ? 0 : i < 12 ? 1 : i < 16 ? 2 : 3], dy = Math.round(Math.sin(G.t * 3 - i * 0.55) * (m.openT > 0 ? 0 : 2)), x = s[0], y = s[1]; list.push([y - 2, () => { pxDisc(g, x, y + 3, c.width * 0.42, 6, cx, cy, '#0c2a5c', 0.35); g.drawImage(c, Math.round(x - cx - c.width / 2), Math.round(y - cy - c.height + 9 + dy)); }]); } }
+    const S = m.bk && m.bk.ls; if (S && !S.walk) list.push([-3.3e5, () => { const k = S.t < 0 ? 1 + S.t / BOSSK.hayan.warn : 1, r = 330 * k; pxEllipse(g, m.x, m.y, r, r * 0.72, cx, cy, S.t < 0 ? '#ffe9a0' : '#ff8a7a', 1); if (S.t >= 0) for (let i = 0; i < 3; i++) { const q = ((G.t * 0.9 + i / 3) % 1) * 330; pxEllipse(g, m.x, m.y, q, q * 0.72, cx, cy, '#e8f4ff', 1, 0.35); } }]);
+  }
+});
+{ const bt = bossTag; bossTag = function (m, p) { const K = m.bk; if (!m.def.lord) return bt(m, p); const T = (t, c) => ` <small class="btag" style="color:${c}">${t}</small>`; if (m.openT > 0) return T(`약점 노출 ${m.openT.toFixed(0)}초`, '#ffe066'); if (!m.target) return T(m.def.mild ? '이쪽을 신경 쓰지 않는다' : '아직 눈치채지 못했다', '#b8c4d8'); if (!K) return ''; return K.wet != null ? T(K.wet ? '진창 속 · 칼이 잘 안 든다' : K.home ? '진창으로 돌아가는 중' : '뭍에 올라왔다', K.wet ? '#c8a878' : '#8ae08a') : K.ls ? T(K.ls.walk ? '다가온다' : K.ls.t < 0 ? '귀를 세운다' : '듣고 있다 · 움직이지 말 것', K.ls.t < 0 || K.ls.walk ? '#ffe9a0' : '#ff8a7a') : K.r ? T('눈이 붉다 · 쫓아온다', '#ff7a7a') : ''; }; }
+{ const fk = fxKind; fxKind = function (e) {
+  if (!String(e.kind).startsWith('ld_')) return fk(e); const X = G.fx.pix, S = (k, q) => sfx(k, q == null ? 0.05 : q), x = e.x, y = e.y, leaf = n => { for (let i = 0; i < n; i++) G.fx.parts.push({ x: x + (Math.random() - 0.5) * 24, y: y - 6, vx: (Math.random() - 0.5) * 130, vy: -40 - Math.random() * 60, life: 0.8, col: ['#e0702a', '#f0b040', '#c03a20'][i % 3], g: 130, size: 2 }); };
+  switch (e.kind) {
+    case 'ld_wake': S('dash'); if (e.m === 'l_fox') return leaf(18); X.puffs(x, y, 6, 8, e.m === 'l_icefish' ? 'ice' : e.m === 'l_scare' ? 'gold' : 'earth', 60); return;
+    case 'ld_leaf': S('dash'); return leaf(16);
+    case 'ld_crash': S('explode'); X.puffs(x, y - 6, 8, 9, 'earth', 90); X.sparks(x, y - 14, 14, 'gold', 140, { life: 0.5, up: 60 }); G.fx.text(x, y - 40, '쿵!', { col: '#ffe066', size: 14, life: 0.8, stroke: '#3a1c0c' }); return;
+    case 'ld_leap': S('is_boom', 0.1); X.sparks(x, y, 16, 'ice', 150, { up: 70, life: 0.6 }); X.ring(x, y, 34, 'ice', { life: 0.35, th: 2 }); return;
+    case 'ld_dip': X.ring(x, y, 24, 'ice', { life: 0.4, th: 2 }); return;
+    case 'ld_mud': X.puffs(x, y, 6, 9, 'earth', 70); return;
+    case 'ld_ear': S('is_choir', 0.2); X.ring(x, y + 40, 50, 'gold', { life: 0.5, th: 2 }); return;
+    case 'ld_noise': S('is_metal', 0.1); X.ring(x, y, 20, 'red', { life: 0.3, th: 2 }); return;
+    case 'ld_still': X.glint(x, y, 'ice', { size: 18, life: 0.3 }); return;
+  } }; }
+{ const at = aimTarget; aimTarget = function (p) { const L = G.world.monsters, H = []; for (const m of L) if (m.alive && (m.dorm || m.under || m.def.mild && !m.target)) { m.alive = false; H.push(m); } const r = at(p); for (const m of H) m.alive = true; return r; }; }   // 숨은 몬스터와 순한 사슴은 자동 조준에서 뺀다
+Object.assign(ITEM_ICON, {
+  r_moss: t => { t.poly(ICP.green, [[12, 21], [3, 12], [4, 5], [9, 3], [12, 7], [15, 3], [20, 5], [21, 12]], 2); t.disc(ICP.green, 8, 8, 3); t.line(ICP.wood, 12, 7, 12, 18, 1.2); t.disc(ICP.green, 15, 13, 2.4); },
+  r_antler: t => { t.line(ICP.holy, 7, 22, 12, 10, 3.2, 2.4); t.line(ICP.holy, 12, 10, 18, 2, 2.4, 1); t.line(ICP.holy, 11, 13, 20, 11, 1.8, 0.8); t.line(ICP.holy, 11, 11, 5, 4, 1.8, 0.8); t.line(ICP.holy, 9, 17, 3, 13, 1.6, 0.8); },
+  r_rime: t => { t.poly(ICP.ice, [[12, 1], [20, 9], [17, 20], [12, 23], [7, 20], [4, 9]], 1); t.poly(ICP.gold, [[12, 6], [16, 11], [12, 18], [8, 11]], 0); },
+});
+
 // 월드 퀘스트: 관리자가 불시에 여는 이벤트. 깃허브의 index.html 옆에 event.json 을 올리면 접속 중인 게임이 읽는다
 //   { "id": "wy-1226-2300", "type": "wyvern", "until": "2026-12-26T15:00:00.000Z", "note": "한 줄 알림(생략 가능)" }
+//   "count": 5 를 넣으면 5마리가 한꺼번에 내려온다 (1~5). "call" 은 내려올 때 나오는 말 (생략하면 무리는 「와이번 무리가 몰려온다!」)
 //   id 가 같으면 같은 이벤트로 보고 보상은 한 번만 준다. 끄려면 파일 내용을 {} 로 바꾼다
 //   진행 js/systems/world_quest.js · 와이번 전투 js/world/wyvern.js · 그림 js/render/wyvern_art.js
 const WQ_FILE = 'event.json', WQ_POLL = 60, WQ_MINLV = 5;
-const WQ_TYPES = { wyvern: { title: '하늘의 사냥꾼', call: '하늘에서 날갯짓 소리가 들린다…', wait: '마을과 건물, 던전 밖으로 나가면 와이번이 내려온다', go: '와이번을 쓰러뜨리자' } };
+const WQ_TYPES = { wyvern: { title: '하늘의 사냥꾼', call: '하늘에서 날갯짓 소리가 들린다…', wait: '마을과 건물, 던전 밖으로 나가면 와이번이 내려온다', go: '와이번을 쓰러뜨리자', packTitle: '하늘을 덮은 날개', packCall: '와이번 무리가 몰려온다!', packGo: '와이번 무리를 쓰러뜨리자' } };
 const WY = {
   hpAtk: [[5, 52], [20, 100], [37, 125], [60, 170]], hpLv: 0.4, melee: [[5, 0.5], [20, 0.38], [37, 0.5], [60, 0.6]], meleeSky: 0.66, defAtk: 0.12, pen: 0.3,
   omen: 3.4, lock: 0.95, land: { r: 60, mul: 1.1 }, ground: 8.5, groundLow: 6, sky: 8, skyLow: 5.5, alt: 70, speed: 64,
@@ -18641,6 +19106,8 @@ const WY = {
   fire: { cd: 1.2, r: 30, w: 0.95, mul: 0.62 }, strafe: { w: 24, wind: 0.95, len: 250, mul: 0.9 }, dive: { aim: 1.05, lock: 0.42, r: 44, mul: 1.25 },
   stuck: 5, stuckMul: 1.6, fall: 0.08, fleeAt: 0.3, flee: 45, drop: 0.15, pity: 0.1, retry: 40, again: 75,
 };
+// 무리: 한 마리의 체력·공격·경험치·골드 비율, 내려오는 간격(초), 동시에 땅에서 싸우는 수, 하늘에서 불 뱉는 간격 배율, 모두 잡았을 때 더 주는 비늘
+const WYP = { hp: 0.4, hpFar: 0.24, atk: 0.62, exp: 0.5, gold: 0.4, gap: 0.55, ground: 2, fire: 2.2, fall: 0.3, scale: 4 };
 const wyLerp = (L, T) => { for (let i = 1; i < T.length; i++) if (L <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + (y - x) * Math.max(0, (L - a) / (b - a)); } const [a, x] = T[T.length - 2], [b, y] = T[T.length - 1]; return y + (y - x) / (b - a) * (L - b); };
 const wyAtk = L => Math.round(wyLerp(L, [[5, 16], [12, 26], [20, 42], [28, 56], [37, 70], [44, 84], [51, 98], [58, 109], [67, 130]]));   // 주인의 레벨만큼 자라는 무기
 const wyFoe = L => Math.round(L < 21 ? 11 + (L - 5) * 2.6 : 53 + (L - 21) * 2.55);
@@ -18665,12 +19132,18 @@ worldMethods(function () {
       m.def = Object.assign({}, MON.wyvern, { lvl: L, hp: Math.round(Math.max(B * wyLerp(L, WY.hpAtk), lv * WY.hpLv) * (MELEE.includes(p.st.kind) ? wyLerp(L, WY.melee) : 1)), atk: wyFoe(L), def: Math.round(B * WY.defAtk), exp: Math.round(expToNext(L) * 0.22), gold: [120 + L * 26, 180 + L * 36] }); m.hp = m.maxHp = m.def.hp; m.x = p.x; m.y = p.y;
       m.wy = { s: 'omen', t: 0, a: Math.random() * TAU, bite: 1, tail: 3, gust: 4.5, fire: 1, hurt: 0 }; m.sh = WY.alt; m.up = 300; this.emit({ t: 'wy', k: 'omen', x: p.x, y: p.y }); return m;
     },
+    // 무리: n 마리가 차례로 내려온다. 둘은 땅에서, 나머지는 하늘에서 싸우다가 자리가 나면 내려온다
+    _wyPack(p, n, all) {
+      const id = 'pk' + Math.floor(this.time * 1000); for (let i = 0; i < n; i++) { const m = this._wyCall(p), d = m.def; Object.assign(d, { hp: Math.round(d.hp * (MELEE.includes(p.st.kind) ? WYP.hp : WYP.hpFar)), atk: Math.round(d.atk * WYP.atk), exp: Math.round(d.exp * WYP.exp), gold: d.gold.map(v => Math.round(v * WYP.gold)) }); m.hp = m.maxHp = d.hp; m.wy.pk = { id, i, all: all || n }; m.wy.t = -i * WYP.gap; m.wy.a = i / n * TAU; }
+    },
+    _wyMates(m) { return m.wy.pk ? this.monsters.filter(o => o !== m && o.alive && o.type === 'wyvern' && o.wy && o.wy.pk && o.wy.s !== 'leave') : []; },
+    _wyDown(m) { return this._wyMates(m).filter(o => ['ground', 'stuck', 'dive'].includes(o.wy.s)).length; },
     _wyGo(m, s) { const w = m.wy; w.s = s; w.t = 0; w.done = 0; w.act = null; if (s === 'sky') { w.hurt = 0; w.did = 0; w.fire = 0.9; } },
     _wyZone(m, x, y, r, delay, mul, el, o) { return this._iz(Object.assign({ x, y, r, delay, dmg: Math.round(m.def.atk * mul), el, src: m }, o)); },
     _wyMove(m, x, y, k) { m.x += (x - m.x) * k; m.y += (y - m.y) * k; m.x = Math.max(50, Math.min(this.map.w * TS - 50, m.x)); m.y = Math.max(40, Math.min(this.map.h * TS - 50, m.y)); },
     _wyFree(x, y, tp) { for (let r = 0; r <= 90; r += 10) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (!blockedCircle(this.map, X, Y, 14)) return { x: X, y: Y }; if (!r) break; } return { x: tp.x, y: tp.y }; },
     _wyTick(m, dt) {
-      const w = m.wy, tp = this.players.get(m.target) || [...this.players.values()][0], hr = m.hp / m.maxHp, low = hr < WY.fleeAt; m.flash = Math.max(0, m.flash - dt); m.hpShow = Math.max(0, m.hpShow - dt); m.anim += dt; m.kx = m.ky = 0; m.slow = Math.max(0, m.slow - dt); w.t += dt; if (!tp) return;
+      const w = m.wy, tp = this.players.get(m.target) || [...this.players.values()][0], hr = m.hp / m.maxHp, low = !m.wy.pk && hr < WY.fleeAt; m.flash = Math.max(0, m.flash - dt); m.hpShow = Math.max(0, m.hpShow - dt); m.anim += dt; m.kx = m.ky = 0; m.slow = Math.max(0, m.slow - dt); w.t += dt; if (!tp) return;
       const sdt = m.slow > 0 ? dt * 0.6 : dt, dx = tp.x - m.x, dy = tp.y - m.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
       if (tp.dead && w.s !== 'leave') { this._wyGo(m, 'leave'); this.emit({ t: 'wy', k: 'lost', why: 'dead' }); }
       if (low && !m.flee && w.s !== 'omen' && w.s !== 'leave') { m.flee = WY.flee; this.emit({ t: 'msg', text: `와이번이 달아날 틈을 노린다! ${WY.flee}초 안에 쓰러뜨리자`, pid: tp.id, warn: true }); }
@@ -18679,14 +19152,16 @@ worldMethods(function () {
       switch (w.s) {
         case 'omen': {
           const lk = WY.omen - WY.lock; if (w.t < lk) { const r = 130 * (1 - w.t / lk) + 8, a = w.a + w.t * 3.1; m.x = tp.x + Math.cos(a) * r; m.y = tp.y + Math.sin(a) * r * 0.7; m.face = Math.sin(a) > 0 ? -1 : 1; return; }
-          if (!w.at) { const q = this._wyFree(tp.x, tp.y, tp); w.at = q; m.x = q.x; m.y = q.y; this._wyZone(m, q.x, q.y, WY.land.r, WY.lock, WY.land.mul, 'sand', { shake: 9 }); }
+          if (w.pk && w.pk.i >= WYP.ground) { const k = Math.max(0, (WY.omen - w.t) / WY.lock); if (!w.up0) { w.up0 = 1; m.y -= WY.alt; } m.up = k * 300; m.sh = WY.alt; if (k <= 0) { m.up = 0; const a = w.a; this._wyGo(m, 'sky'); w.a = a; } return; }   // 무리의 나머지는 하늘에 머문다
+          if (!w.at) { const q = this._wyFree(tp.x + (w.pk ? (w.pk.i ? 74 : -74) : 0), tp.y, tp); w.at = q; m.x = q.x; m.y = q.y; this._wyZone(m, q.x, q.y, WY.land.r, WY.lock, WY.land.mul, 'sand', { shake: 9 }); }
           const k = Math.max(0, (WY.omen - w.t) / 0.45); m.up = Math.min(300, k * 300); if (w.t >= WY.omen) { m.up = 0; m.sh = 0; this._wyGo(m, 'ground'); w.rest = 0.9; this.emit({ t: 'wy', k: 'land', x: m.x, y: m.y, first: 1 }); } return; }
         case 'ground': return this._wyGround(m, tp, sdt, w, l, ux, uy, low);
         case 'rise': m.sh = Math.min(WY.alt, WY.alt * w.t / 0.6); if (w.t < 0.6) { m.y -= WY.alt * dt / 0.6; } else { m.sh = WY.alt; this._wyGo(m, 'sky'); } return;
         case 'sky': {
-          w.a += sdt * 0.95; m.face = dx < 0 ? -1 : 1; this._wyMove(m, tp.x + Math.cos(w.a) * 128, tp.y - WY.alt + Math.sin(w.a) * 52, Math.min(1, sdt * 2.4)); w.fire -= sdt;
-          if (w.fire <= 0) { w.fire = WY.fire.cd * (low ? 0.8 : 1); w.spit = 0.3; const x = tp.x + (tp.vx || 0) * 0.3, y = tp.y + (tp.vy || 0) * 0.3; this._wyZone(m, x, y, WY.fire.r, WY.fire.w, WY.fire.mul, 'fire'); this.emit({ t: 'wy', k: 'spit', x: m.x + m.face * 48, y: m.y - 14, x2: x, y2: y }); } w.spit = Math.max(0, (w.spit || 0) - dt);
-          const T = (low ? WY.skyLow : WY.sky) * (MELEE.includes(tp.st.kind) ? WY.meleeSky : 1); if (!w.did && w.t > T * 0.45) { w.did = 1; const t0 = w.t, h = w.hurt; this._wyGo(m, 'strafe'); w.did = 1; w.back = t0; w.hurt = h; return; } if (w.t > T) this._wyGo(m, 'dive'); return; }
+          w.a += sdt * 0.95; m.face = dx < 0 ? -1 : 1; this._wyMove(m, tp.x + Math.cos(w.a) * (w.pk ? 190 : 128), tp.y - WY.alt - (w.pk ? 34 : 0) + Math.sin(w.a) * (w.pk ? 58 : 52), Math.min(1, sdt * 2.4)); w.fire -= sdt;
+          if (w.fire <= 0) { w.fire = WY.fire.cd * (low ? 0.8 : 1) * (w.pk && this._wyMates(m).length ? WYP.fire : 1); w.spit = 0.3; const x = tp.x + (tp.vx || 0) * 0.3, y = tp.y + (tp.vy || 0) * 0.3; this._wyZone(m, x, y, WY.fire.r, WY.fire.w, WY.fire.mul, 'fire'); this.emit({ t: 'wy', k: 'spit', x: m.x + m.face * 48, y: m.y - 14, x2: x, y2: y }); } w.spit = Math.max(0, (w.spit || 0) - dt);
+          const T = (low ? WY.skyLow : WY.sky) * (MELEE.includes(tp.st.kind) ? WY.meleeSky : 1); if (w.pk) { const dn = this._wyDown(m), mates = this._wyMates(m); if (!w.did && w.t > T * 0.45) { w.did = 1; if (!mates.some(o => o.wy.s === 'strafe')) { const t0 = w.t; this._wyGo(m, 'strafe'); w.did = 1; w.back = t0; return; } } if (dn < WYP.ground && (w.t > T || w.t > 1.6 && !dn)) this._wyGo(m, 'dive'); return; }
+          if (!w.did && w.t > T * 0.45) { w.did = 1; const t0 = w.t, h = w.hurt; this._wyGo(m, 'strafe'); w.did = 1; w.back = t0; w.hurt = h; return; } if (w.t > T) this._wyGo(m, 'dive'); return; }
         case 'strafe': {
           const F = WY.strafe; if (!w.act) { w.act = { d: dx < 0 ? -1 : 1, x: tp.x, y: tp.y }; this._iz({ shape: 'l', x: tp.x - w.act.d * F.len, y: tp.y, x2: tp.x + w.act.d * F.len, y2: tp.y, w: F.w, delay: F.wind + 0.3, dmg: Math.round(m.def.atk * F.mul), el: 'fire', src: m, beam: 1, shake: 5 }); } const a = w.act; m.face = a.d;
           if (w.t < F.wind) this._wyMove(m, a.x - a.d * F.len, a.y - WY.alt, Math.min(1, dt * 5)); else { m.x += a.d * F.len * 2 * dt / 0.6; m.y = a.y - WY.alt; w.spit = 0.2; if (Math.random() < 0.7) this.emit({ t: 'wy', k: 'flame', x: m.x + a.d * 30, y: a.y }); } m.x = Math.max(50, Math.min(this.map.w * TS - 50, m.x));
@@ -18707,12 +19182,13 @@ worldMethods(function () {
         return later(F.wind, () => { this.emit({ t: 'wy', k: 'gust', x: m.x, y: m.y - 20, ang: a }); for (const p of this.players.values()) { if (p.dead || p.roll) continue; const X = p.x - m.x, Y = p.y - m.y, f = X * ux + Y * uy, s = Math.abs(-X * uy + Y * ux); if (f < -10 || f > F.len || s > F.w) continue; const h = p.hp; this._rng = true; this._pen = 0; this._hitPlayer(m, p, m.def.atk * F.mul); if (p.hp < h && !trHas(p.data, 'def')) { p.kx = ux * F.push; p.ky = uy * F.push; } } }); }
       if (w.tail <= 0 && l < WY.tail.r) { w.tail = WY.tail.cd; w.act = { k: 'tail', t: WY.tail.w + 0.35, d: WY.tail.w + 0.35 }; this._wyZone(m, m.x, m.y, WY.tail.r, WY.tail.w, WY.tail.mul, 'swing', { shake: 5, ry: 0.74 }); return later(WY.tail.w, () => this.emit({ t: 'wy', k: 'tail', x: m.x, y: m.y - 12, r: WY.tail.r })); }
       if (w.bite <= 0 && l < WY.bite.d + 26) { const B = WY.bite; w.bite = B.cd; w.act = { k: 'bite', t: B.w + 0.3, d: B.w + 0.3 }; return this._wyZone(m, m.x + ux * B.d, m.y + uy * B.d * 0.8, B.r, B.w, B.mul, 'swing', { ry: 0.8 }); }
-      if (l > 40) { w.mv = 1; this._moveEnt(m, ux * WY.speed * dt, uy * WY.speed * dt, 14); } else w.mv = 0;
+      let sx = 0, sy = 0; for (const o of this._wyMates(m)) if (o.sh < 26) { const X = m.x - o.x, Y = (m.y - o.y) * 1.4, q = Math.hypot(X, Y); if (q < 104) { const f = (104 - q) / 104; sx += (q > 1 ? X / q : m.wy.pk.i ? 1 : -1) * f; sy += (q > 1 ? Y / q : 0) * f; } }   // 서로 겹치지 않게 벌어진다
+      if (l > 40 || sx || sy) { const k = l > 40 ? 1 : 0; w.mv = 1; this._moveEnt(m, (ux * k + sx * 1.8) * WY.speed * dt, (uy * k + sy * 1.8) * WY.speed * dt, 14); } else w.mv = 0;
     },
     _wyDmg(p, m, dmg, o) {
       const w = m.wy; if (!w || w.s === 'omen' || w.s === 'leave') return 0; if (w.s === 'stuck') return Math.round(dmg * WY.stuckMul); if (m.sh < 26) return dmg;
       if (MELEE.includes(p.st.kind)) { if (!(w.blk > this.time)) { w.blk = this.time + 0.9; this.emit({ t: 'wy', k: 'miss', x: m.x, y: m.y - 40 }); } return 0; }
-      w.hurt += dmg; if (w.s === 'sky' && w.hurt > m.maxHp * WY.fall) { this._later(0, () => { if (m.alive && w.s === 'sky') { const q = this._wyFree(m.x, m.y + WY.alt, p); m.x = q.x; m.y = q.y; m.sh = 0; this._wyGo(m, 'stuck'); this.emit({ t: 'wy', k: 'land', x: m.x, y: m.y }); this.emit({ t: 'msg', text: '날개를 맞고 추락했다! 지금이다!', pid: p.id }); } }); } return dmg;
+      w.hurt += dmg; if (w.s === 'sky' && w.hurt > m.maxHp * (w.pk ? WYP.fall : WY.fall)) { this._later(0, () => { if (m.alive && w.s === 'sky') { const q = this._wyFree(m.x, m.y + WY.alt, p); m.x = q.x; m.y = q.y; m.sh = 0; this._wyGo(m, 'stuck'); this.emit({ t: 'wy', k: 'land', x: m.x, y: m.y }); this.emit({ t: 'msg', text: '날개를 맞고 추락했다! 지금이다!', pid: p.id }); } }); } return dmg;
     },
   };
 }());
@@ -18777,11 +19253,12 @@ DRAW_HOOKS.push((list, g, cx, cy) => {
   for (const m of G.world.monsters) { if (m.type !== 'wyvern' || !m.alive || !m.wy) continue; const w = m.wy, sh = m.sh || 0, gy = m.y + sh, high = Math.min(1, (sh + (m.up || 0)) / 300), rx = 46 - high * 14, F = w.s === 'omen' ? 0.75 : 1;
     list.push([-2e5 + gy, () => { pxDisc(g, m.x, gy, rx, rx * 0.42, cx, cy, '#0a1408', 0.42 * F); if (sh > 20 || w.s === 'omen') { const f = 0.7 + Math.sin(G.t * 12) * 0.3; for (const s of [-1, 1]) pxDisc(g, m.x + s * (rx * 0.7), gy - 3, rx * 0.62 * f + 8, rx * 0.2, cx, cy, '#0a1408', 0.42 * F); } if (w.s === 'stuck') { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; pxLine(g, m.x + 16 + Math.cos(a) * 12, m.y + Math.sin(a) * 6, m.x + 16 + Math.cos(a) * (30 + i % 3 * 7), m.y + Math.sin(a) * (15 + i % 3 * 3), cx, cy, '#2a1c10'); } const r = m.def.r + 22; pxEllipse(g, m.x, m.y, r, r * 0.5, cx, cy, '#ffe066', 2); pxDisc(g, m.x, m.y, r, r * 0.5, cx, cy, '#ffc84a', 0.18); } }]);
     if (w.s === 'omen' && m.up > 290) continue; const top = m.y - (sh > 0 ? 58 : 100) - (m.up || 0);
-    list.push([sh > 24 || m.up > 0 ? m.y + 420 : m.y, () => { const S = MON_SPR[m.flash > 0 ? 'wyvern_w' : 'wyvern'], c = S[wyFrame(m)], k = Math.min(1, sh / WY.alt), base = Math.round(m.y + 6 * (1 - k) + 52 * k - (m.up || 0) - cy), bob = sh > 40 ? Math.round(Math.sin(G.t * 8) * 3) : 0, shk = w.s === 'stuck' ? Math.round(Math.sin(G.t * 26) * 1.2) : 0; const me = G.world.players.get(G.pid), hid = me && !me.dead && sh < 24 && me.y <= m.y + 3 && me.y > m.y - 84 && Math.abs(me.x - m.x) < 52; g.save(); if (hid) g.globalAlpha = 0.62; g.translate(Math.round(m.x - cx) + shk, base + bob); g.scale(m.face < 0 ? -1 : 1, 1); g.drawImage(c, -84, -WY_H); g.restore();
+    list.push([sh > 24 || m.up > 0 ? m.y + 420 : m.y, () => { const S = MON_SPR[m.flash > 0 ? 'wyvern_w' : 'wyvern'], c = S[wyFrame(m)], k = Math.min(1, sh / WY.alt), base = Math.round(m.y + 6 * (1 - k) + 52 * k - (m.up || 0) - cy), bob = sh > 40 ? Math.round(Math.sin(G.t * 8) * 3) : 0, shk = w.s === 'stuck' ? Math.round(Math.sin(G.t * 26) * 1.2) : 0; const me = G.world.players.get(G.pid), hid = me && !me.dead && sh < 24 && me.y <= m.y + 3 && me.y > m.y - 84 && Math.abs(me.x - m.x) < 52, pk = w.pk ? CHS : 1, over = w.pk && me && !me.dead && sh >= 24 && Math.abs(me.x - m.x) < 72 && me.y - cy > base - WY_H * pk && me.y - 34 - cy < base; g.save(); if (hid) g.globalAlpha = w.pk ? 0.5 : 0.62; else if (over) g.globalAlpha = 0.38; g.translate(Math.round(m.x - cx) + shk, base + bob); g.scale((m.face < 0 ? -1 : 1) * pk, pk); g.drawImage(c, -84, -WY_H); g.restore();
       if (w.spit > 0) pxGlow(g, m.x + m.face * 52, m.y - 20 - (m.up || 0), 14, 12, cx, cy, 'fire', 1.2); if (G.aimId === m.id) pxEllipse(g, m.x, m.y, 34, 15, cx, cy, '#ff5a4a');
+      if (w.pk && m.hp < m.maxHp && w.s !== 'omen' && w.s !== 'leave') monHpBar(g, m, m.x - cx, Math.round(top - 10 - cy));   // 무리는 머리 위에도 체력을 보여 준다
       if (w.s === 'stuck') { const y = top - 6 + Math.floor(G.t * 6) % 2 * 3; for (let i = 0; i < 2; i++) { pxLine(g, m.x - 8, y - i * 7 - 6, m.x, y - i * 7, cx, cy, '#ffe066'); pxLine(g, m.x + 8, y - i * 7 - 6, m.x, y - i * 7, cx, cy, '#ffe066'); } } }]); }
 });
-{ const dm = drawMon; drawMon = function (g, mo, cx, cy) { if (mo.type === 'wyvern') return; return dm(g, mo, cx, cy); }; const bt = bossTag; bossTag = function (m, p) { if (m.type !== 'wyvern' || !m.wy) return bt(m, p); const s = m.wy.s, T = (t, c) => ` <small class="btag" style="color:${c}">${t}</small>`; return (s === 'stuck' ? T(`약점 노출 ${Math.max(0, WY.stuck - m.wy.t).toFixed(0)}초`, '#ffe066') : s === 'ground' ? T('땅', '#c8e0a0') : s === 'omen' ? '' : T('하늘', '#a8d8ff')) + (m.flee > 0 && s !== 'leave' ? T(`도망까지 ${Math.ceil(m.flee)}초`, '#ff9a7a') : ''); }; }
+{ const dm = drawMon; drawMon = function (g, mo, cx, cy) { if (mo.type === 'wyvern') return; return dm(g, mo, cx, cy); }; const bt = bossTag; bossTag = function (m, p) { if (m.type !== 'wyvern' || !m.wy) return bt(m, p); const s = m.wy.s, T = (t, c) => ` <small class="btag" style="color:${c}">${t}</small>`; if (m.wy.pk) { const n = G.world.monsters.filter(o => o.alive && o.type === 'wyvern' && o.wy && o.wy.pk).length; return ' 무리' + T(`${n}마리 남음`, '#ffd08a'); } return (s === 'stuck' ? T(`약점 노출 ${Math.max(0, WY.stuck - m.wy.t).toFixed(0)}초`, '#ffe066') : s === 'ground' ? T('땅', '#c8e0a0') : s === 'omen' ? '' : T('하늘', '#a8d8ff')) + (m.flee > 0 && s !== 'leave' ? T(`도망까지 ${Math.ceil(m.flee)}초`, '#ff9a7a') : ''); }; }
 Object.assign(SFX, { wy_cry: () => { auTone({ type: 'sawtooth', f: 520, f2: 1180, dur: 0.22, v: 0.1, lp: 3400, verb: 0.4 }); auTone({ type: 'sawtooth', f: 1120, f2: 380, dur: 0.6, v: 0.13, delay: 0.2, lp: 3000, verb: 0.5 }); auNoise({ f: 1800, f2: 700, q: 1.2, dur: 0.7, v: 0.1, delay: 0.1 }); }, wy_flap: () => auNoise({ f: 260, f2: 90, ft: 'lowpass', dur: 0.28, v: 0.3, a: 0.05 }) });
 { const oe = onEvent; onEvent = function (e) {
   if (e.t !== 'wy') return oe(e); const X = G.fx.pix, { x, y } = e; if (typeof wqEvent === 'function') wqEvent(e);
@@ -19179,8 +19656,8 @@ function trCheck() {
     openDialog(`${STAT_NAME[k]} 초월`, [`<b style="color:${T.col}">${T.say}</b>`, `<b style="color:${T.col}">「${T.name}」</b>을 얻었다.<br>${T.desc}${T.active ? `<br><small>${d.skillBar.includes(T.id) ? (d.skillBar.indexOf(T.id) + 1) + '번 칸에 넣었다.' : '스킬 창(K)에서 칸에 넣어 쓸 수 있다.'}</small>` : '<br><small>늘 켜져 있는 능력이다.</small>'}`]); saveGame(); refreshHud(true); return;
   }
 }
-// ── 스탯 창: 초월까지 얼마나 남았는지 ──
-{ const w = WINDOWS.stat, h = w.html; w.html = function (c) { const d = c.d; if (taleOf(d)) return h.call(this, c); return h.call(this, c) + `<div class="destbox trbox"><span>스탯 초월</span><small>직접 찍은 스탯이 ${TR_AT}이 되면 경지에 오른다 (운명·장비 보너스 제외)</small><div class="trlist">${STATS.map(s => { const T = TRANS[s.k], on = trHas(d, s.k), v = Math.min(TR_AT, d.base[s.k]); return `<div class="trrow ${on ? 'on' : ''}"><b style="color:${on ? T.col : ''}">${s.n}</b><i><u style="width:${v / TR_AT * 100}%;background:${T.col}"></u></i><span>${on ? `「${T.name}」` : `${v}/${TR_AT}`}</span>${on ? `<small>${T.desc}</small>` : ''}</div>`; }).join('')}</div></div>`; }; }
+// ── 스탯 창: 초월은 히든이라 조건도 진행도도 알리지 않는다. 이미 얻은 것만 이름과 설명을 보여준다 ──
+{ const w = WINDOWS.stat, h = w.html; w.html = function (c) { const d = c.d, S = STATS.filter(s => trHas(d, s.k)); if (!S.length) return h.call(this, c); return h.call(this, c) + `<div class="destbox trbox"><span>오른 경지</span><div class="trlist">${S.map(s => { const T = TRANS[s.k]; return `<div class="trrow on"><b style="color:${T.col}">「${T.name}」</b><small>${T.desc}</small></div>`; }).join('')}</div></div>`; }; }
 // ── 마나회로 창 ──
 const TRW = () => { const p = G.world.players.get(G.pid); return [p, trCirc(p.data)]; };
 function trSet(v) { G.world.handle(G.pid, { type: 'trset', v }); sfx('ui'); saveGame(); renderWin(); }
@@ -19243,7 +19720,7 @@ addEventListener('mousedown', () => { TRK.key = false; }, true);
   const L = []; if (p.over) L.push(`<b style="color:#8ae0ff">회로 폭주 ${(p.over.dur - p.over.t).toFixed(1)}</b>`); else if (p.circ) { const n = trCirc(d).flow.reduce((a, b) => a + b, 0); L.push(`<span style="color:#7cc4ff">마나회로 -${n}%/초${trCirc(d).shot ? ' · 방출' : ''}</span>`); } if (d.trAfter > 0) L.push(`<b style="color:#ff8a8a">회로 과부하: 능력치 절반 ${Math.ceil(d.trAfter)}</b>`); if (p.focus) L.push(`<span style="color:#8ab8ff">초집중 ${p.focus.t.toFixed(0)}초</span>`); if (d.trSlow > 0) L.push(`<span style="color:#ff9aa8">집중 후유증 ${Math.ceil(d.trSlow)}</span>`);
   let el = document.getElementById('trbuf'); if (!el) { el = document.createElement('div'); el.id = 'trbuf'; document.getElementById('buffs').after(el); } const h = L.join(' · '); if (el._h !== h) { el._h = h; el.innerHTML = h; } }; }
 { const st = document.createElement('style'); st.textContent = `#trbuf{font-size:11px;line-height:1.5;text-shadow:0 1px 2px #000}#trbuf:empty{display:none}.slot.tron{border-color:#8ae0ff!important;box-shadow:0 0 0 2px rgba(90,192,255,.55),0 0 14px rgba(90,192,255,.8)}
-.trbox{margin-top:10px}.trrow{display:grid;grid-template-columns:44px 1fr auto;gap:4px 10px;align-items:center;padding:4px 0;font-size:12px}.trrow i{height:7px;background:#0a1028;border:1px solid #2a3a6a;display:block}.trrow u{display:block;height:100%}.trrow small{grid-column:1/4;margin:0 0 4px}.trrow span{color:#9ab0dc}.trrow.on span{color:#fff}
+.trbox{margin-top:10px}.trrow{padding:4px 0;font-size:12px}.trrow b{display:block}.trrow small{display:block;margin:0 0 4px}
 .crow{align-items:center}.cflow{display:flex;gap:4px}.cflow button,.cstat button,.crow>button,.trtabs button{min-width:54px;padding:8px 8px;opacity:.65}.cflow button.on,.cstat button.on,.crow>button.on,.trtabs button.on{opacity:1;background:#1c5ab8;border-color:#8ae0ff;color:#fff}.cstat{display:flex;flex-wrap:wrap;gap:4px;margin:-2px 0 8px}.cstat button{min-width:44px;padding:6px}
 .cbig{display:flex;gap:10px;margin-top:12px}.cbig button{flex:1;padding:12px}.cbig .over{flex:2;border-color:#ff8a6a;color:#ffd0b8}.cbig small{display:block;opacity:.85}.trtabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.trmap{text-align:center;min-width:min(70vw,560px)}#trmap{image-rendering:pixelated;border:2px solid #4a5a8a;cursor:crosshair;max-width:100%}`; document.head.appendChild(st); }
 
@@ -19303,7 +19780,7 @@ DRAW_HOOKS.push((list, g, cx, cy) => {
 //   d.wq = { done: [끝낸 이벤트 id…], miss: 무기가 안 나온 횟수 }
 const WQS = { ev: null, seen: '', poll: 6, calm: 0, cd: 0, told: '', busy: false, ok: null };
 function wqParse(o) {   // 파일 내용 검사: 모르는 종류·지난 시간·이상한 값은 버린다
-  if (!o || typeof o !== 'object' || !WQ_TYPES[o.type] || !Object.prototype.hasOwnProperty.call(WQ_TYPES, o.type)) return null; const id = String(o.id || '').slice(0, 40), t = Date.parse(o.until), f = o.from ? Date.parse(o.from) : 0; if (!id || !isFinite(t) || !isFinite(f) || t - Date.now() > 14 * 864e5) return null; return { id, type: o.type, until: t, from: f, note: String(o.note || '').replace(/[<>]/g, '').slice(0, 60) };
+  if (!o || typeof o !== 'object' || !WQ_TYPES[o.type] || !Object.prototype.hasOwnProperty.call(WQ_TYPES, o.type)) return null; const id = String(o.id || '').slice(0, 40), t = Date.parse(o.until), f = o.from ? Date.parse(o.from) : 0; if (!id || !isFinite(t) || !isFinite(f) || t - Date.now() > 14 * 864e5) return null; const n = Math.floor(+o.count), txt = v => String(v || '').replace(/[<>]/g, '').slice(0, 60); return { id, count: n >= 1 ? Math.min(5, n) : 1, call: txt(o.call), type: o.type, until: t, from: f, note: String(o.note || '').replace(/[<>]/g, '').slice(0, 60) };
 }
 const wqLive = () => { const e = WQS.ev, n = Date.now(); return e && n < e.until && n >= e.from ? e : null; };
 const wqDone = e => !!(G.data.wq && G.data.wq.done.includes(e.id));
@@ -19317,19 +19794,232 @@ function wqPlace(p) {   // 와이번이 내려올 수 있는 곳인가
 const wqBusy = p => { const W = G.world; return p.dead || G.ui.dialog || G.ui.win || G.warping || G.rest || G.fish || G.isleRun || G.bigMap || W.escort || W.ward || p.charge || p.lrun || W.monsters.some(m => m.alive && m.def.boss && Math.hypot(m.x - p.x, m.y - p.y) < 480); };
 function wqTick(dt) {
   if (!G.data || !G.world) return; WQS.poll -= dt; if (WQS.poll <= 0) { WQS.poll = WQ_POLL; wqPoll(); } const e = wqLive(), W = G.world, p = W.players.get(G.pid); if (!p || !e || wqDone(e) || !G.data.flags.tutorialDone) return; const T = WQ_TYPES[e.type];
-  if (WQS.seen !== e.id) { if (G.ui.dialog || G.warping) return; WQS.seen = e.id; WQS.cd = 0; sfx('warn'); sfx('quest'); banner(`월드 퀘스트 · ${T.title}`, true); setTimeout(() => toast(e.note || (G.data.level < WQ_MINLV ? `레벨 ${WQ_MINLV}부터 참여할 수 있다` : wqPlace(p) ? '곧 이곳으로 무언가 내려온다…' : T.wait)), 1500); refreshHud(true); }
+  if (WQS.seen !== e.id) { if (G.ui.dialog || G.warping) return; WQS.seen = e.id; WQS.cd = 0; sfx('warn'); sfx('quest'); banner(`월드 퀘스트 · ${e.count > 1 ? T.packTitle : T.title}`, true); setTimeout(() => toast(e.note || (G.data.level < WQ_MINLV ? `레벨 ${WQ_MINLV}부터 참여할 수 있다` : wqPlace(p) ? '곧 이곳으로 무언가 내려온다…' : T.wait)), 1500); refreshHud(true); }
   if (G.data.level < WQ_MINLV) return; WQS.cd = Math.max(0, WQS.cd - dt); if (W.monsters.some(m => m.type === 'wyvern' && m.alive)) return; if (WQS.cd > 0 || !wqPlace(p) || wqBusy(p)) { WQS.calm = 0; return; } WQS.calm += dt; if (WQS.calm < 5) return;
-  WQS.calm = 0; WQS.cd = WY.retry; toast(T.call, true); W._wyCall(p); refreshHud(true);
+  WQS.calm = 0; WQS.cd = WY.retry; if (e.count > 1) { const n = e.count - wqKilled(e); banner(e.call || T.packCall, true); sfx('warn'); G.shake = 5; W._wyPack(p, n, e.count); } else { toast(e.call || T.call, true); W._wyCall(p); } refreshHud(true);
 }
-function wqEvent(e) { if (e.k === 'lost') { WQS.cd = e.why === 'dead' ? WY.retry : WY.again; const live = wqLive() && !wqDone(wqLive()); toast((e.why === 'dead' ? '와이번이 하늘로 돌아갔다.' : '와이번이 달아났다!') + (live ? ' 잠시 뒤 다시 내려온다' : ''), true); refreshHud(true); } }
+// 무리: 이 이벤트에서 이미 잡은 수 (죽어도 남은 마릿수부터 이어진다)
+const wqKilled = e => { const P = G.data.wq && G.data.wq.part; return P && P.id === e.id ? Math.min(e.count - 1, P.n) : 0; };
+function wqEvent(e) { if (e.k === 'lost') { if (WQS.lostAt && G.t - WQS.lostAt < 3) return; WQS.lostAt = G.t; WQS.cd = e.why === 'dead' ? WY.retry : WY.again; const live = wqLive() && !wqDone(wqLive()); toast((e.why === 'dead' ? (wqLive() && wqLive().count > 1 ? '와이번 무리가 하늘로 돌아갔다.' : '와이번이 하늘로 돌아갔다.') : '와이번이 달아났다!') + (live ? ' 잠시 뒤 다시 내려온다' : ''), true); refreshHud(true); } }
+function wqKill() {   // 한 마리를 쓰러뜨렸을 때
+  const e = wqLive(), d = G.data, left = G.world.monsters.filter(m => m.type === 'wyvern' && m.alive && m.wy && m.wy.pk && m.wy.s !== 'leave').length; if (left) { if (e && e.count > 1 && !wqDone(e)) { d.wq = d.wq || { done: [], miss: 0 }; d.wq.part = { id: e.id, n: e.count - left }; } toast(`와이번을 쓰러뜨렸다! ${left}마리 남았다`); sfx('quest'); saveGame(); return refreshHud(true); }
+  wqWin();
+}
 function wqWin() {
-  const e = wqLive(), d = G.data; WQS.cd = 9; if (!e || e.type !== 'wyvern' || wqDone(e)) return; d.wq = d.wq || { done: [], miss: 0 }; d.wq.done.push(e.id); if (d.wq.done.length > 30) d.wq.done.shift(); d.rec = d.rec || {}; d.rec.wyvern = (d.rec.wyvern || 0) + 1; d.mats.wyvern_scale = (d.mats.wyvern_scale || 0) + 2;
+  const e = wqLive(), d = G.data; WQS.cd = 9; if (!e || e.type !== 'wyvern' || wqDone(e)) return; d.wq = d.wq || { done: [], miss: 0 }; d.wq.done.push(e.id); if (d.wq.done.length > 30) d.wq.done.shift(); d.rec = d.rec || {}; d.rec.wyvern = (d.rec.wyvern || 0) + 1; const pack = e.count > 1, sc = 2 + (pack ? WYP.scale : 0); delete d.wq.part; d.mats.wyvern_scale = (d.mats.wyvern_scale || 0) + sc;
   const kind = (WEAPON_INFO[d.equip.weapon] || {}).kind || 'sword', left = WY_ARMS.filter(k => !d.owned.weapons.includes(k)), mine = left.find(k => WEAPON_INFO[k].kind === kind) || left[0]; let got = null; if (mine && Math.random() < WY.drop + d.wq.miss * WY.pity) { got = mine; d.owned.weapons.push(mine); d.wq.miss = 0; } else if (mine) d.wq.miss++;
-  banner('와이번 토벌!'); sfx('quest'); saveGame(); refreshHud(true); const map = G.world.map.id; setTimeout(() => { if (G.scene !== 'play' || G.ui.dialog) return toast('월드 퀘스트 완료! 와이번 비늘 +2'); if (got) sfx('tr_luck'); openDialog('월드 퀘스트 완료', ['거대한 날개가 땅에 내려앉는다. 하늘이 다시 조용해졌다.', `참여 보상: <b style="color:#a6e08c">와이번 비늘 2개</b>${got ? `<br><b style="color:#ff9a5a">「${WEAPON_INFO[got].name}」</b>을 손에 넣었다!<br><small>${WEAPON_INFO[got].note}</small>` : `<br><small>비늘을 ${RECIPES.find(r => r.out === 'wy_sword').need.wyvern_scale}개 모으면 대장간에서 와이번 무기를 만들 수 있다.</small>`}`]); void map; }, 2600);
+  banner(pack ? '와이번 무리 토벌!' : '와이번 토벌!'); sfx('quest'); saveGame(); refreshHud(true); const map = G.world.map.id; setTimeout(() => { if (G.scene !== 'play' || G.ui.dialog) return toast(`월드 퀘스트 완료! 와이번 비늘 +${sc}`); if (got) sfx('tr_luck'); openDialog('월드 퀘스트 완료', [pack ? '마지막 날개가 땅에 내려앉는다. 하늘을 덮었던 그림자가 걷혔다.' : '거대한 날개가 땅에 내려앉는다. 하늘이 다시 조용해졌다.', `참여 보상: <b style="color:#a6e08c">와이번 비늘 ${sc}개</b>${got ? `<br><b style="color:#ff9a5a">「${WEAPON_INFO[got].name}」</b>을 손에 넣었다!<br><small>${WEAPON_INFO[got].note}</small>` : `<br><small>비늘을 ${RECIPES.find(r => r.out === 'wy_sword').need.wyvern_scale}개 모으면 대장간에서 와이번 무기를 만들 수 있다.</small>`}`]); void map; }, 2600);
 }
-function wqHudHtml() { if (!G.data) return ''; const e = wqLive(); if (!e || !G.data.flags.tutorialDone) return ''; const T = WQ_TYPES[e.type], m = Math.ceil((e.until - Date.now()) / 6e4), left = m > 90 ? `${Math.floor(m / 60)}시간` : `${m}분`, p = G.world.players.get(G.pid), on = G.world.monsters.some(q => q.type === 'wyvern' && q.alive); return `<div class="qt" style="margin-top:6px;color:#ff9a7a">월드 퀘스트</div>` + (wqDone(e) ? '<div class="ok">완료! ✓</div>' : `<div>${G.data.level < WQ_MINLV ? `레벨 ${WQ_MINLV}부터 참여` : on ? T.go : p && wqPlace(p) ? '하늘을 조심하자' : '마을 밖으로 나가기'} <small>(${left} 남음)</small></div>`); }
+function wqHudHtml() { if (!G.data) return ''; const e = wqLive(); if (!e || !G.data.flags.tutorialDone) return ''; const T = WQ_TYPES[e.type], m = Math.ceil((e.until - Date.now()) / 6e4), left = m > 90 ? `${Math.floor(m / 60)}시간` : `${m}분`, p = G.world.players.get(G.pid), on = G.world.monsters.some(q => q.type === 'wyvern' && q.alive); return `<div class="qt" style="margin-top:6px;color:#ff9a7a">월드 퀘스트</div>` + (wqDone(e) ? '<div class="ok">완료! ✓</div>' : `<div>${G.data.level < WQ_MINLV ? `레벨 ${WQ_MINLV}부터 참여` : on ? (e.count > 1 ? `${T.packGo} <b>${e.count - G.world.monsters.filter(q => q.type === 'wyvern' && q.alive).length}/${e.count}</b>` : T.go) : p && wqPlace(p) ? '하늘을 조심하자' : '마을 밖으로 나가기'} <small>(${left} 남음)</small></div>`); }
 { const pu = playUpdate; playUpdate = function (dt) { pu(dt); wqTick(dt); }; const gh = guildHudHtml; guildHudHtml = function () { return gh() + wqHudHtml(); };
-  const oe = onEvent; onEvent = function (e) { const r = oe(e); if (e.t === 'kill' && e.type === 'wyvern' && e.pid === G.pid) wqWin(); return r; }; }
+  const oe = onEvent; onEvent = function (e) { const r = oe(e); if (e.t === 'kill' && e.type === 'wyvern' && e.pid === G.pid) wqKill(); return r; }; }
+
+// 코어: 사람마다 가슴에 하나씩 있는 생명 에너지의 핵. 몬스터 코어(재료)를 정제해 먹이면 자라고, 먹인 성질에 따라 결이 새겨진다
+//   d.core = { lv 단계, xp, feed: { 성질: 먹인 양 }, eng: [새긴 결 …], med: '명상한 날' }   규칙은 world/core.js · 그림은 render/core_art.js · 창은 systems/core.js
+const CORE_NEED = [0, 40, 110, 240, 450, 800, 1400, 2400, 4000];   // CORE_NEED[lv] = lv → lv+1 에 필요한 양 (9단계가 끝)
+const CORE_MAX = 9, CORE_ENG_AT = [3, 6, 9];                        // 결을 새길 수 있는 단계
+const CORE_UP = { hp: 0.02, atk: 0.015, matk: 0.015 };              // 단계가 하나 오를 때마다
+const CORE_DEEP = [0, 1, 1.6, 2.1];                                 // 같은 결을 여러 번 새기면 깊어진다 (배율)
+const CORE_ERASE = { gold: 30000, ref: 3 };                         // 결 지우기: 금화 + 그 성질의 맑은 정제 코어
+const CORE_REF = { n: 5, gold: [120, 900, 5000] }, CORE_MIX = 3;    // 정제: 같은 성질·등급 5개 → 정제 코어 1개 · 합치기: 3개 → 한 등급 위 1개
+const CORE_FEED = [0.08, 0.3, 1];                                   // 정제 코어(흐린·맑은·찬란한)를 먹이면 이번 단계에 필요한 양의 이만큼이 바로 찬다
+const CORE_MED = { place: 0.15, yard: 0.08 };                       // 명상 (하루 한 번)
+const CORE_WISE = { lord: 0.4, boss: 0.2, secret: 0.2, camp: 0.08, sight: 0.06, town: 0.06 };   // 깨달음: 처음 한 번만
+const CORE_GRADE = ['흐린', '맑은', '찬란한'];
+// 성질: col = 어두움 → 밝음
+const CORE_KIND = {
+  beast: { n: '야수', col: ['#4a2410', '#8a4a1c', '#d08a34', '#ffd07a'], say: '심장이 사냥꾼처럼 뛴다.', eff: k => `적을 쓰러뜨리면 4초 동안 이동 속도 +${Math.round(20 * k)}%` },
+  rock: { n: '바위', col: ['#2e2a34', '#5c5664', '#958da0', '#d8d2dc'], say: '핏줄 속에 돌이 자란다.', eff: k => `잠시 가만히 서 있으면 받는 피해 -${Math.round(22 * k)}%` },
+  swamp: { n: '늪', col: ['#14281a', '#2c5a2a', '#62a03a', '#c4ea7a'], say: '숨결에 늪의 냄새가 스민다.', eff: k => `공격에 독이 스며 4초 동안 준 피해의 ${Math.round(24 * k)}%를 더 준다` },
+  frost: { n: '서리', col: ['#16326a', '#2e6cb4', '#7cc4ee', '#ecfaff'], say: '피가 천천히, 차갑게 돈다.', eff: k => `맞은 적이 점점 느려지다가 ${coreFreezeAt(k)}번째에 얼어붙는다` },
+  sea: { n: '바다', col: ['#0c3048', '#146a86', '#38b4b8', '#b4f6e4'], say: '마나가 밀물처럼 되돌아온다.', eff: k => `스킬을 쓰면 5초 안에 쓰는 다음 스킬의 MP -${Math.round(30 * k)}%` },
+  flame: { n: '불', col: ['#5a1408', '#b83a10', '#ff8a2a', '#ffe88a'], say: '가슴 한가운데서 불씨가 튄다.', eff: k => `치명타가 터지면 불이 번져 주변 적에게 준 피해의 ${Math.round(35 * k)}%` },
+  soul: { n: '혼', col: ['#1e1a48', '#4c3c94', '#8a7ae0', '#dcd4ff'], say: '죽은 것들이 등 뒤를 떠받친다.', eff: k => `죽을 피해를 입으면 HP ${Math.round(20 * k)}%로 버틴다 (${Math.round(180 / k)}초에 한 번)` },
+};
+const coreFreezeAt = k => k > 2 ? 4 : k > 1 ? 5 : 6;
+const CORE_IDS = Object.keys(CORE_KIND);
+// 몬스터마다 품은 성질 (적지 않은 몬스터는 코어를 품지 않는다)
+const CORE_OF = {}; for (const [k, l] of Object.entries({
+  beast: 'bat wolf l_dog l_boar l_bird l_fox l_deer l_bwolf nightrabbit stonegriff featherguard dreamtapir wyvern l_moth moonmoth nightmoth sparring lord_hayan',
+  rock: 'l_statue l_mud l_dust l_rock l_scorp steelbug sandscorp sandjinn scorpking snowgolem l_golem',
+  swamp: 'mushroom spider treant elder l_mush l_spider l_mtreant l_bogcap l_ptreant l_croc sleepcap lord_murga',
+  frost: 'frostwolf icewisp frostbear wintermother l_wisp l_swolf l_iwisp l_igolem l_yeti l_icefish lord_seori',
+  sea: 'slime kingslime l_slime l_crab l_jelly l_bogjelly shellcrab drowned voltjelly callie deephand stormcloud',
+  flame: 'salamander cinder furnace everflame',
+  soul: 'inkling tome warden shade hollow courtmage tornlord mummy kasim blankknight tearer l_scare l_rust l_banner dullahan mistknight stillguard timekeeper',
+})) for (const m of l.split(' ')) CORE_OF[m] = k;
+// 명상하기 좋은 곳 (대륙) — 그곳의 성질도 함께 스민다
+const CORE_SPOTS = { stones: 'rock', lake: 'sea', spring: 'flame', moonpond: 'soul', peak: 'frost', mapleking: 'beast', bogrest: 'swamp' };
+const coreRaw = (k, g) => `core_${k}_${g}`, coreRef = (k, g) => `cref_${k}_${g}`;
+for (const k of CORE_IDS) for (let g = 0; g < 3; g++) { const C = CORE_KIND[k]; MATS[coreRaw(k, g)] = { name: `${CORE_GRADE[g]} ${C.n} 코어`, price: [12, 70, 400][g], col: [C.col[1], C.col[3]], core: k, g }; MATS[coreRef(k, g)] = { name: `정제된 ${CORE_GRADE[g]} ${C.n} 코어`, price: [60, 350, 2000][g], col: [C.col[2], '#ffffff'], cref: k, g }; }
+
+function coreD(d) { const c = d.core || (d.core = { lv: 1, xp: 0, feed: {}, eng: [] }); return c; }
+const coreNeed = c => CORE_NEED[c.lv] || 0;
+const coreSlots = c => CORE_ENG_AT.filter(q => c.lv >= q).length;                                  // 지금 쓸 수 있는 결 자리
+const coreTop = c => CORE_IDS.map(k => [k, c.feed[k] || 0]).filter(a => a[1] > 0).sort((a, b) => b[1] - a[1]);   // 많이 먹인 순서
+const coreNext = c => c.eng.length < coreSlots(c) && coreTop(c)[0] ? coreTop(c)[0][0] : null;     // 지금 새기면 새겨질 성질
+const coreK = (d, k) => { const c = d.core; if (!c || !c.eng.length) return 0; let n = 0; for (const e of c.eng) if (e === k) n++; return CORE_DEEP[n]; };
+
+// 코어의 규칙: 몬스터 코어 드랍 · 자라기 · 결마다 다른 효과
+(function patchCore() {
+  'use strict';
+  const P = World.prototype, cs = calcStats, sv = sitv, km = P._killMon, hm = P._hitMon, hp = P._hitPlayer, um = P._updMon, us = P._useSlot, mi = P._miracle, quiet = { noProc: true, core: true };
+  const fx = (W, k, x, y, o) => W.emit(Object.assign({ t: 'fx', kind: 'core_' + k, x, y }, o));
+  calcStats = function (d) { const st = cs(d), n = d.core ? d.core.lv - 1 : 0; if (n > 0) { st.maxHp = Math.round(st.maxHp * (1 + CORE_UP.hp * n)); st.atk = Math.round(st.atk * (1 + CORE_UP.atk * n)); st.matk = Math.round(st.matk * (1 + CORE_UP.matk * n)); } return st; };
+  sitv = function (p, k) { let v = sv(p, k); if (!p || !p.data) return v; if (k === 'speedMul' && p.coreRun > 0) v *= 1 + 0.2 * coreK(p.data, 'beast'); if (k === 'dmgTaken' && p.stillT > 0.8) v *= 1 - 0.22 * coreK(p.data, 'rock'); return v; };
+  // 자라기. pct: 이번 단계에 필요한 양의 비율로 · kind 를 주면 그 성질도 먹인다
+  P.coreGain = function (p, v, kind, pct) {
+    const c = coreD(p.data); if (pct) v = pct * (coreNeed(c) || CORE_NEED[CORE_MAX - 1]); if (kind) c.feed[kind] = (c.feed[kind] || 0) + v; if (c.lv >= CORE_MAX) return; c.xp += v; let up = 0; while (c.lv < CORE_MAX && c.xp >= coreNeed(c) - 1e-6) { c.xp -= coreNeed(c); c.lv++; up++; } if (c.xp < 1e-6 || c.lv >= CORE_MAX) c.xp = Math.max(0, c.lv >= CORE_MAX ? 0 : c.xp);
+    if (up) { this._trRefresh ? this._trRefresh(p) : p.st = calcStats(p.data); this.emit({ t: 'coreup', pid: p.id, lv: c.lv }); }
+  };
+  P._killMon = function (p, m) {
+    const k = CORE_OF[m.type], d = m.def, own = !d.clone && !d.bprop; km.call(this, p, m); if (!k || !own || m.alive) return; const L = d.lvl || 1, boss = d.boss, far = L < p.data.level - 15 ? 0.3 : 1;
+    this.coreGain(p, (0.6 + L * 0.08) * (boss ? 22 : 1) * far, k);
+    if (boss) { const seen = coreD(p.data).seen || (p.data.core.seen = {}); if (!seen[m.type]) { seen[m.type] = 1; this._coreWise(p, d.lord ? 'lord' : 'boss', `${d.name}${d.lord ? '의 숨이 가슴에 스민다' : `${(d.name.charCodeAt(d.name.length - 1) - 44032) % 28 ? '을' : '를'} 넘어섰다`}`, k); } this._drop(m.x, m.y, 'mat', 1, coreRaw(k, L < 12 ? 0 : 1)); if (L >= 18 && this.luck(p, d.lord ? 0.35 : 0.15)) this._drop(m.x, m.y, 'mat', 1, coreRaw(k, 2)); return; }
+    const T = L < 16 ? [0.11, 0.008, 0] : L < 35 ? [0.085, 0.025, 0.001] : [0.06, 0.04, 0.003], q = 0.85 + p.st.luck * 0.3; for (let g = 2; g >= 0; g--) if (this.luck(p, T[g] * q * far)) { this._drop(m.x, m.y, 'mat', 1, coreRaw(k, g)); break; }
+  };
+  P._coreWise = function (p, w, text, kind) { this.coreGain(p, 0, kind, CORE_WISE[w]); this.emit({ t: 'corewise', pid: p.id, text }); };
+
+  // 결이 덧입히는 피해: 치명타·행운의 일격이 터지지 않고, 은신이나 다음 치명타 예약도 쓰지 않는다
+  const soft = (W, p, m, v, kb) => { const s = p.st, k = [s.crit, s.luckyStrike, p.guaranteedCrit, p.invis]; s.crit = -9; s.luckyStrike = 0; p.guaranteedCrit = false; hm.call(W, p, m, v + m.def.def * 0.6, kb, false, quiet); if (p.st === s) { s.crit = k[0]; s.luckyStrike = k[1]; } p.guaranteedCrit = k[2]; p.invis = k[3]; };
+
+  // ── 결의 효과 ──
+  P._hitMon = function (p, m, base, kb, fc, o) {
+    if (!p || !p.data || !p.data.core || !p.data.core.eng.length || o && o.core) return hm.call(this, p, m, base, kb, fc, o);
+    const h = m.hp, n = this.events.length, r = hm.call(this, p, m, base, kb, fc, o), dealt = h - m.hp; if (dealt <= 0 || m.def.passive || m.def.bprop) return r; const d = p.data;
+    let k = coreK(d, 'swamp'); if (k && m.alive) { m.coreP = { t: 4, n: 0.8, v: Math.max(m.coreP ? m.coreP.v * 0.6 : 0, dealt * 0.24 * k / 5), p: p.id }; }
+    k = coreK(d, 'frost'); if (k && m.alive && !(m.coreF && this.time < m.coreF.at + 0.2)) { const F = m.coreF && this.time < m.coreF.at + 3 ? m.coreF : { n: 0, at: 0, ice: m.coreF ? m.coreF.ice : 0 }; m.coreF = F; F.at = this.time; if (this.time >= (F.ice || 0)) F.n++; m.slow = Math.max(m.slow || 0, m.def.boss ? 0.15 : 0.35 + F.n * 0.08); if (F.n >= coreFreezeAt(k)) { F.n = 0; F.ice = this.time + (m.def.boss ? 9 : 4); if (m.def.boss) m.slow = Math.max(m.slow, 1.6); else { m.stun = Math.max(m.stun || 0, 1.3); m.windup = 0; } m.coreIce = m.def.boss ? 0.8 : 1.3; fx(this, 'freeze', m.x, m.y, { r: m.def.r }); } }
+    k = coreK(d, 'flame'); if (k && !(p.coreFl > this.time)) { let crit = false; for (let i = n; i < this.events.length; i++) if (this.events[i].t === 'dmg' && this.events[i].crit && !this.events[i].toPlayer) crit = true; if (crit) { p.coreFl = this.time + 0.6; fx(this, 'burst', m.x, m.y - 10); for (const q of this.monsters) if (q !== m && q.alive && !q.def.passive && !q.def.bprop && !q.under && !(q.hideT > 0) && Math.hypot(q.x - m.x, q.y - m.y) < 62) soft(this, p, q, dealt * 0.35 * k, 40); } }
+    if (!m.alive && coreK(d, 'beast')) { if (!(p.coreRun > 0)) fx(this, 'run', p.x, p.y); p.coreRun = 4; } return r;
+  };
+  P._updMon = function (m, dt) {
+    if (m.coreIce > 0) m.coreIce -= dt; const c = m.coreP; if (c && m.alive) { c.t -= dt; c.n -= dt; if (c.n <= 0) { c.n = 0.8; const p = this.players.get(c.p); if (p && !m.under && !(m.hideT > 0)) { const s = [m.kx, m.ky, m.windup, m.flash]; soft(this, p, m, c.v, 0); [m.kx, m.ky, m.windup, m.flash] = s; fx(this, 'poison', m.x, m.y - 14); } } if (c.t <= 0) m.coreP = null; } else if (c) m.coreP = null; if (!m.alive) { m.coreIce = 0; m.coreF = null; } return um.call(this, m, dt);
+  };
+  P._useSlot = function (p, a) {
+    const k = p.data.core ? coreK(p.data, 'sea') : 0; if (!k) return us.call(this, p, a); const mp = p.mp, r = us.call(this, p, a), used = mp - p.mp; if (used < 1) return r;
+    if (p.coreSea > 0) { const b = Math.round(used * Math.min(0.7, 0.3 * k)); p.mp = Math.min(p.st.maxMp, p.mp + b); p.coreSea = 0; if (b > 0) fx(this, 'sea', p.x, p.y - 20); } else p.coreSea = 5; return r;
+  };
+  P._miracle = function (p, m) {
+    if (mi.call(this, p, m)) return true; const k = p.data.core ? coreK(p.data, 'soul') : 0; if (!k || (p.cds.coreSoul || 0) > 0) return false; p.cds.coreSoul = Math.round(180 / k); p.hp = Math.max(p.hp > 0 ? 1 : 1, Math.round(p.st.maxHp * 0.2 * k)); p.iframes = 1.6; fx(this, 'soul', p.x, p.y); this.emit({ t: 'msg', pid: p.id, text: '혼의 결이 숨을 붙들었다' }); return true;
+  };
+  { const up = P.update; P.update = function (dt) { up.call(this, dt); for (const p of this.players.values()) { if (p.coreRun > 0) p.coreRun -= dt; if (p.coreSea > 0) p.coreSea -= dt; } }; }
+  // 정제사 옆의 도구와 방석은 지도에 놓인 물건이 아니라 NPC 자리에서 셈한다
+})();
+
+// 코어 그림: 큰 코어(창) · 작은 아이콘(몬스터 코어·정제 코어) · 결의 이펙트 · 정제 도구
+const CORE_W = 132;
+// 단계가 오를수록 깎인 면이 늘고 조각과 고리가 붙는다. 새긴 결은 색과 무늬로 드러난다
+const corePart = (() => { const f = new Map(); return (key, fn) => { let c = f.get(key); if (!c) { if (f.size > 40) f.clear(); f.set(key, c = fn()); } return c; }; })();
+function coreBody(lv, eng, fr) {
+  return corePart(['b', lv, eng.join(), fr].join('|'), () => {
+    const N = 5 + lv, R0 = 15 + lv * 2.1, base = opRamp(['#2a2036', '#4c3c5e', '#7c6a92', '#b4a4c4', '#efe4f4']), K = eng.map(e => opRamp([...CORE_KIND[e].col, '#ffffff'])), c0 = CORE_W / 2, sp = eng.filter(e => e === 'frost').length, wav = eng.includes('sea'), rk = eng.includes('rock'), be = eng.includes('beast'), sw = eng.includes('swamp'), fl = eng.includes('flame'), so = eng.includes('soul');
+    return opLay(CORE_W, CORE_W, (X, Y) => {
+      const x = X - c0 + 0.5, y = (Y - c0 + 0.5) / 1.08, r = Math.hypot(x, y); let a = Math.atan2(y, x); const s = (a / 6.2832 + 1.02) % 1 * N, i = Math.floor(s), u = s - i, edge = R0 * Math.cos(Math.PI / N) / Math.cos((u - 0.5) * 6.2832 / N);
+      if (r > edge + 1.4) return 0; if (r > edge - 0.2) return _pixCol('#140c1e');
+      const q = r / edge, sec = eng.length ? Math.floor(((a + 1.571 + 6.2832 + Math.sin(r * 0.16 + (wav ? 1 : 0)) * 0.5) / 6.2832 * eng.length) % eng.length) : 0, P = eng.length ? K[sec] : base, e = eng[sec];
+      const inner = q < 0.46, li = Math.cos((i + 0.5) * 6.2832 / N - 0.12 + 2.2) * -1.05, facet = inner ? 2.9 - q * 1.6 : 1.7 + li * 1.15 + (hash2(i, 3, 5) - 0.5) * 0.5; let v = facet + (0.5 - q) * 0.8;
+      if (Math.abs(q - 0.46) < 0.035) v += 1; if (!inner && Math.min(u, 1 - u) * edge * 6.2832 / N < 0.9) v += 0.9;
+      const n = opFbm(X * 0.11 + 9, Y * 0.11, 31);
+      if (e === 'rock' && Math.abs(n - 0.5) < 0.028) v -= 2; if (e === 'swamp' && opFbm(X * 0.2, Y * 0.12 - fr * 0.25, 12) > 0.6) v -= 1.2; if (e === 'frost' && Math.abs(((X + Y) % 11) - 5) < 0.6 && n > 0.45) v += 1.4; if (e === 'sea' && Math.sin(Y * 0.55 + Math.sin(X * 0.18 + fr * 0.785) * 2) > 0.72) v += 1.1; if (e === 'beast' && Math.abs(((X - Y * 0.5 + 400) % 13) - 6) < 1 && n > 0.42) v += 1.2; if (e === 'flame' && opFbm(X * 0.16, Y * 0.12 + fr * 0.4, 7) > 0.58) v += 1.5; if (e === 'soul' && opFbm(X * 0.09 + fr * 0.12, Y * 0.18, 21) > 0.57) v += 1.2;
+      if (Math.hypot(x + R0 * 0.3, y + R0 * 0.36) < R0 * 0.12) v = 4.4; return opMix(P, v * (lv < 3 && !eng.length ? 0.8 : 1), X, Y);
+    });
+  });
+}
+function drawCoreBig(g, c, t, o = {}) {
+  const W = CORE_W, m = W / 2, eng = c.eng, lv = c.lv, R0 = 15 + lv * 2.1, bob = Math.round(Math.sin(t * 1.4) * 1.6), top = eng.length ? CORE_KIND[eng[eng.length - 1]].col : ['#3a2c4e', '#7c6a92', '#b4a4c4', '#efe4f4'], P = i => CORE_KIND[eng[i % eng.length]].col, px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  // 맥박처럼 번지는 빛
+  const beat = Math.pow(Math.max(0, Math.sin(t * 2.4)), 6); for (let k = 0; k < 3; k++) { const r = R0 + 9 + k * 8 + beat * 5; g.globalAlpha = 0.16 - k * 0.04 + beat * 0.05; g.fillStyle = top[2]; for (let y = -r; y <= r; y++) { const w = Math.sqrt(r * r - y * y); g.fillRect(Math.round(m - w), Math.round(m + y), Math.round(w * 2), 1); } } g.globalAlpha = 1;
+  const ring = (rad, tilt, sp, col, back) => { for (let i = 0; i < 90; i++) { const a = i / 90 * 6.2832; if (Math.sin(a) < 0 !== back) continue; const on = ((i - t * sp * 14) % 30 + 30) % 30; px(m + Math.cos(a) * rad, m + bob + Math.sin(a) * rad * tilt, on < 4 ? 2 : 1, on < 4 ? 2 : 1, on < 4 ? col[3] : col[on < 14 ? 2 : 1]); } };
+  const rings = CORE_ENG_AT.filter(q => lv >= q).length, ringA = back => { for (let i = 0; i < rings; i++) ring(R0 + 11 + i * 7, [0.28, 0.42, 0.18][i], [1, -0.8, 1.3][i], eng[i] ? P(i) : ['#2a2036', '#5a4a70', '#9a8ab0', '#efe4f4'], back); }; ringA(true);
+  // 떠다니는 조각
+  const n = Math.max(0, lv - 1), sh = back => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + t * 0.35, b = Math.sin(a) < 0; if (b !== back) continue; const r = R0 + 17 + (i % 2) * 6, x = m + Math.cos(a) * r, y = m + bob + Math.sin(a) * r * 0.62 + Math.sin(t * 1.7 + i) * 2, C = eng.length ? P(i) : ['#3a2c4e', '#7c6a92', '#b4a4c4', '#efe4f4']; px(x - 1, y - 3, 3, 7, '#140c1e'); px(x - 2, y - 1, 5, 3, '#140c1e'); px(x, y - 2, 1, 5, C[2]); px(x - 1, y - 1, 1, 3, C[3]); px(x + 1, y - 1, 1, 3, C[1]); } }; sh(true);
+  const fr = Math.floor(t * 6) % 8; if (eng.includes('frost')) for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832 + 0.3, L = R0 + 7 + (i % 2) * 5; for (let q = R0 * 0.8; q < L; q++) { const w = Math.max(1, Math.round((L - q) / 4)); px(m + Math.cos(a) * q - w / 2, m + bob + Math.sin(a) * q * 1.05 - w / 2, w, w, q > L - 4 ? '#ffffff' : '#7cc4ee'); } }
+  if (eng.includes('soul')) for (let i = 0; i < 26; i++) { const q = (t * 0.7 + hash2(i, 1, 4)) % 1; px(m + (hash2(i, 2, 4) - 0.5) * R0 * 1.5 * (1 - q) + Math.sin(t * 3 + i) * 3, m + bob - R0 * 0.7 - q * 24, q < 0.4 ? 3 : 2, q < 0.4 ? 3 : 2, q < 0.35 ? '#dcd4ff' : q < 0.7 ? '#8a7ae0' : '#4c3c94'); }
+  g.drawImage(coreBody(lv, eng, eng.length ? fr : 0), 0, bob);
+  if (eng.includes('swamp')) for (let i = 0; i < 4; i++) { const q = (t * 0.4 + i * 0.25) % 1, x = m - R0 * 0.6 + i * R0 * 0.4; px(x, m + bob + R0 * 0.9, 2, 3 + q * 4, '#62a03a'); px(x, m + bob + R0 + 4 + q * 22, 2, 3, q < 0.6 ? '#c4ea7a' : '#62a03a'); }
+  if (eng.includes('flame')) for (let i = 0; i < 14; i++) { const q = (t * 0.8 + hash2(i, 5, 4)) % 1, a = hash2(i, 6, 4) * 6.28; px(m + Math.cos(a) * R0 * 0.9 + Math.sin(t * 4 + i) * 2, m + bob + Math.sin(a) * R0 * 0.7 - q * 26, q < 0.5 ? 2 : 1, q < 0.5 ? 2 : 1, q < 0.4 ? '#ffe88a' : '#ff8a2a'); }
+  ringA(false); sh(false); if (o.glow > 0) { g.globalAlpha = o.glow; g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, W); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+}
+// 아이콘: 거친 코어는 껍질째, 정제한 코어는 깎아서 빛난다
+for (const k of CORE_IDS) { const C = CORE_KIND[k].col, P = g => [g ? '#ffffff' : C[3], C[3], C[2], C[1]], S = ['#8a8294', '#6a6274', '#4a4454', '#2e2a38'];
+  for (let g = 0; g < 3; g++) {
+    ITEM_ICON[coreRaw(k, g)] = t => { const r = 6.5 + g * 1.4; t.poly(S, [[12 - r - 2, 13], [12 - r * 0.5, 13 - r - 2], [12 + r * 0.7, 13 - r - 1], [12 + r + 2, 12], [12 + r * 0.6, 13 + r], [12 - r * 0.7, 13 + r]], 1); t.disc(g ? P(g > 1) : [C[2], C[2], C[1], C[0]], 12.5, 12.5, r * 0.72); if (g) t.star(['#ffffff', '#ffffff', C[3], C[2]], 10, 10, 2 + g); if (g > 1) { t.star(['#ffffff', '#ffffff', C[3], C[3]], 19, 5, 3.4); } };
+    ITEM_ICON[coreRef(k, g)] = t => { const h = 8 + g * 1.4, w = 5.4 + g * 1.4; t.poly(P(1), [[12, 12 - h], [12 + w, 12 - h * 0.35], [12 + w, 12 + h * 0.35], [12, 12 + h], [12 - w, 12 + h * 0.35], [12 - w, 12 - h * 0.35]], 0); t.poly([C[3], C[2], C[2], C[1]], [[12, 12 - h], [12 + w, 12 - h * 0.35], [12 + w, 12 + h * 0.35], [12, 12 + h]], 1); t.line(['#ffffff', '#ffffff', C[3], C[3]], 12, 12 - h + 1, 12, 12 + h - 1, 1); if (g > 1) t.ring(ICP.gold, 12, 12, 10.6, 1.4, 0.4, 2.7); };
+  } }
+// 정제 도구: 유리병 안에서 코어가 돈다 (남쪽 마을)
+const CORE_STILL = pxArt(52, 58, A => { A.ell(26, 53, 21, 4.4, IR.stone, 2, 1.4); A.poly([[8, 53], [12, 42], [40, 42], [44, 53]], IR.stone, 2.8, 1.6); A.line(12, 43, 40, 43, 2, IR.gold, 3.6); A.line(13, 42, 13, 15, 2.6, IR.wood, 2.8); A.line(39, 42, 39, 15, 2.6, IR.wood, 2.2); A.line(12, 14, 40, 14, 3, IR.wood, 3); A.ell(26, 30, 11, 11.5, IR.glass || IR.ice, 2, 1.2); A.ell(26, 30, 9, 9.5, IR.navy, 1.2, 1); A.rect(23, 12, 6, 7, IR.gold, 3.2, 1.2); A.curve([[29, 13], [44, 8], [47, 24]], 2, 1.6, IR.gold, 3.4); A.ell(47, 29, 3.6, 4.4, IR.ice, 3.2, 1.2); A.ell(26, 9, 4, 3, IR.gold, 4, 1); });
+const CORE_MAT = pxArt(34, 16, A => { A.ell(17, 9, 15, 6, IR.violet, 2.4, 1.6); A.ell(17, 8, 11, 4, IR.violet, 3.2, 1); A.ell(17, 8, 5, 2, IR.gold, 3, 0.8); });
+const CORE_AT = { map: 'town', x: 17.2, y: 23.4 };   // 정제사가 선 칸 (남쪽 마을)
+DRAW_HOOKS.push((list, g, cx, cy) => {
+  const W = G.world; if (W.map.id === CORE_AT.map) { const x = (CORE_AT.x - 1.1) * TS, y = (CORE_AT.y + 0.1) * TS; if (Math.abs(x - cx - VW / 2) < VW && Math.abs(y - cy - VH / 2) < VH) { list.push([y, () => { g.drawImage(CORE_STILL, Math.round(x - 26 - cx), Math.round(y - 56 - cy)); const C = CORE_KIND[CORE_IDS[Math.floor(G.t / 3) % 7]].col, X = Math.round(x - cx + Math.cos(G.t * 1.8) * 3), Y = Math.round(y - 27 - cy + Math.sin(G.t * 1.8) * 2); g.fillStyle = C[1]; g.fillRect(X - 3, Y - 2, 7, 5); g.fillRect(X - 2, Y - 3, 5, 7); g.fillStyle = C[2]; g.fillRect(X - 2, Y - 2, 5, 5); g.fillStyle = C[3]; g.fillRect(X - 1, Y - 2, 2, 2); }]); const mx = (CORE_AT.x + 2.9) * TS, my = (CORE_AT.y + 0.5) * TS; list.push([-3.9e5, () => g.drawImage(CORE_MAT, Math.round(mx - 17 - cx), Math.round(my - 8 - cy))]); } }
+  for (const m of W.monsters) { if (!m.alive) continue;   // 얼어붙은 적 · 독이 스민 적
+    if (m.coreIce > 0) list.push([m.y + 0.5, () => { const r = m.def.r + 5; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832, x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r * 0.45, h = 9 + (i % 3) * 5; for (let q = 0; q < h; q += 2) { const w = Math.max(1, Math.round((1 - q / h) * 5)); g.fillStyle = q > h * 0.6 ? '#ffffff' : i % 2 ? '#7cc4ee' : '#b8e8ff'; g.fillRect(Math.round(x - cx - w / 2), Math.round(y - cy - q), w, 2); } } }]);
+    if (m.coreP) list.push([m.y + 0.4, () => { for (let i = 0; i < 3; i++) { const q = (G.t * 0.9 + i / 3 + m.sid * 0.13) % 1; g.fillStyle = q < 0.5 ? '#c4ea7a' : '#62a03a'; const s = q < 0.6 ? 2 : 1; g.fillRect(Math.round(m.x - cx - 8 + i * 8), Math.round(m.y - cy - 6 - q * 20), s, s); } }]); }
+});
+{ const fk = fxKind; fxKind = function (e) {
+  if (!String(e.kind).startsWith('core_')) return fk(e); const X = G.fx.pix, x = e.x, y = e.y; switch (e.kind) {
+    case 'core_freeze': sfx('ice', 0.1); X.ring(x, y, (e.r || 12) + 10, 'ice', { life: 0.3, th: 2 }); return;
+    case 'core_burst': sfx('zap', 0.1); X.ring(x, y, 58, 'fire', { life: 0.28, th: 3 }); X.sparks(x, y, 10, 'fire', 150, { life: 0.35 }); return;
+    case 'core_poison': X.sparks(x, y, 3, 'green', 40, { life: 0.4, up: 30 }); return;
+    case 'core_run': sfx('dash', 0.2); X.ring(x, y, 26, 'gold', { life: 0.3, th: 2 }); return;
+    case 'core_sea': X.ring(x, y + 18, 30, 'water', { life: 0.4, th: 2 }); return;
+    case 'core_soul': sfx('tr_over', 0.2); X.ring(x, y, 70, 'violet', { life: 0.7, th: 3 }); X.gather(x, y - 18, 0.6, 'violet', { n: 26, star: 8 }); return;
+  } }; }
+
+// 코어 창(G 키) · 정제사 이리스 · 명상 · 깨달음 알림
+NPC_LOOKS.iris = { sex: 'female', skin: 'olive', hair: 'bob', hairColor: 'white', eye: 'purple', shirt: 'charcoal', pants: 'black', top: 'cardigan', legs: 'skirt', cape: 'solid', capeColor: 'navy', expr: 'closing' };
+const coreHave = id => (G.data.mats && G.data.mats[id]) || 0;
+const coreName = c => c.eng.length ? c.eng.filter((e, i) => c.eng.indexOf(e) === i).map(e => (c.eng.filter(q => q === e).length > 1 ? '깊은 ' : '') + CORE_KIND[e].n).join('·') + '의 코어' : ['', '잠든 코어', '눈뜬 코어', '맥동하는 코어'][Math.min(3, c.lv)];
+const coreTag = k => `<b style="color:${CORE_KIND[k].col[3]}">${CORE_KIND[k].n}</b>`;
+WINDOWS.core = {
+  html({ d }) {
+    const c = coreD(d), need = coreNeed(c), top = coreTop(c), sum = top.reduce((a, b) => a + b[1], 0) || 1, nx = coreNext(c), open = coreSlots(c), full = c.lv >= CORE_MAX;
+    const slots = CORE_ENG_AT.map((q, i) => { const e = c.eng[i]; if (e) { const n = c.eng.filter(z => z === e).length; return `<div class="cslot on" style="border-color:${CORE_KIND[e].col[2]}"><b style="color:${CORE_KIND[e].col[3]}">${n > 1 ? '깊은 ' : ''}${CORE_KIND[e].n}의 결</b><small>${CORE_KIND[e].eff(CORE_DEEP[n])}</small></div>`; } if (i >= open) return `<div class="cslot"><b>${q}단계가 되면</b><small>결을 새길 수 있다</small></div>`; return `<div class="cslot now"><b>빈 자리</b><small>${i > c.eng.length ? '앞자리부터 새긴다' : nx ? `지금 새기면 ${coreTag(nx)}의 결` : '먼저 무언가를 먹여야 한다'}</small></div>`; }).join('');
+    const refs = []; for (const k of CORE_IDS) for (let g = 2; g >= 0; g--) { const n = coreHave(coreRef(k, g)); if (n) refs.push(`<div class="irow">${rowIcon(coreRef(k, g))}<div><b>${MATS[coreRef(k, g)].name} × ${n}</b><small>${full ? '성질만 스민다' : `이번 단계의 ${Math.round(CORE_FEED[g] * 100)}%가 바로 찬다`} · ${CORE_KIND[k].n} 성질</small></div><button onclick="coreFeed('${k}',${g})">먹이기</button></div>`); }
+    const raw = CORE_IDS.map(k => [k, [0, 1, 2].map(g => coreHave(coreRaw(k, g)))]).filter(a => a[1].some(v => v));
+    return `<h2>${coreName(c)} <small>${c.lv}단계</small></h2><div class="corebox"><canvas id="corecv" width="${CORE_W}" height="${CORE_W}"></canvas><div class="coreside">
+      <div class="cbar"><i style="width:${full ? 100 : Math.min(100, c.xp / need * 100).toFixed(1)}%"></i><span>${full ? '더 자랄 곳이 없다' : `${Math.floor(c.xp / need * 100)}%`}</span></div>
+      <small class="cup">최대 HP +${Math.round(CORE_UP.hp * (c.lv - 1) * 100)}% · 공격력과 마법 공격력 +${Math.round(CORE_UP.atk * (c.lv - 1) * 1000) / 10}%</small>
+      <div class="cslots">${slots}</div>${nx ? `<button class="big cgo" onclick="coreEngraveAsk()">${coreTag(nx)}의 결을 새긴다</button>` : ''}</div></div>
+      <h3>스민 성질 <small>${c.eng.length ? '마지막으로 새긴 뒤부터' : '가장 많이 스민 성질이 결이 된다'}</small></h3><div class="cfeed">${top.length ? top.map(([k, v]) => `<div><span>${CORE_KIND[k].n}</span><em><i style="width:${(v / sum * 100).toFixed(1)}%;background:${CORE_KIND[k].col[2]}"></i></em><u>${Math.round(v / sum * 100)}%</u></div>`).join('') : '<small>아직 아무것도 스미지 않았다. 몬스터를 쓰러뜨리면 그 성질이 조금씩 스민다.</small>'}</div>
+      <h3>정제된 코어</h3>${refs.join('') || '<small class="cnone">없다. 남쪽 마을의 정제사 이리스가 몬스터 코어를 정제해 준다.</small>'}
+      <h3>몬스터 코어 <small>같은 성질과 등급 ${CORE_REF.n}개로 정제</small></h3>${raw.length ? raw.map(([k, v]) => `<div class="irow">${rowIcon(coreRaw(k, v[2] ? 2 : v[1] ? 1 : 0))}<div><b>${CORE_KIND[k].n} 코어</b><small>${v.map((n, g) => `${CORE_GRADE[g]} ${n}`).join(' · ')}</small></div></div>`).join('') : '<small class="cnone">없다</small>'}
+      <h3>코어가 자라는 길</h3><div class="cway">사냥 — 조금씩 저절로<br>깨달음 — 강한 적을 처음 넘어서거나, 숨은 곳을 찾아냈을 때<br>명상 — 하루 한 번. ${c.med === coreDay() ? '<b>오늘은 이미 했다</b>' : '<b>오늘은 아직 하지 않았다</b>'}<br>정제된 코어 — 먹이는 즉시</div>`;
+  },
+  after() { if (!CORE_UI.loop) { CORE_UI.loop = true; requestAnimationFrame(coreLoop); } },
+};
+const CORE_UI = { loop: false, glow: 0 };
+function coreLoop() { const cv = document.getElementById('corecv'); if (!cv || G.ui.win !== 'core') { CORE_UI.loop = false; return; } const g = cv.getContext('2d'); g.clearRect(0, 0, CORE_W, CORE_W); CORE_UI.glow = Math.max(0, CORE_UI.glow - 0.03); drawCoreBig(g, coreD(G.data), G.t, { glow: CORE_UI.glow }); requestAnimationFrame(coreLoop); }
+function coreFeed(k, g) { const id = coreRef(k, g), p = G.world.players.get(G.pid); if (!coreHave(id)) return; G.data.mats[id]--; G.world.coreGain(p, 0, k, CORE_FEED[g]); CORE_UI.glow = 0.5 + g * 0.2; sfx(g > 1 ? 'levelup' : 'buff'); saveGame(); refreshHud(true); renderWin(); }
+function coreEngraveAsk() { const c = coreD(G.data), k = coreNext(c); if (!k) return; const n = c.eng.filter(e => e === k).length + 1; closeWin(); openDialog('코어', [`${coreTag(k)}의 결을 새긴다.<br>${CORE_KIND[k].eff(CORE_DEEP[n])}${n > 1 ? '<br><small>같은 결이라 더 깊어진다.</small>' : ''}<br><small>새긴 뒤에는 지우기가 아주 비싸다.</small>`], [{ t: '새긴다', f: () => { closeDialog(); coreEngrave(); } }, { t: '아직', f: () => { closeDialog(); openWin('core'); } }]); }
+function coreEngrave() { const c = coreD(G.data), k = coreNext(c), p = G.world.players.get(G.pid); if (!k) return; c.eng.push(k); c.feed = {}; saveGame(); refreshHud(true); G.shake = 6; sfx('tr_over'); flashScreen('rgba(255,255,255,0.5)'); G.fx.pix.gather(p.x, p.y - 18, 0.8, CORE_KIND[k].col[2], { n: 40, star: 12 }); G.fx.pix.ring(p.x, p.y, 80, CORE_KIND[k].col[2], { life: 0.8, th: 3 }); banner(`${CORE_KIND[k].n}의 결`); toast(CORE_KIND[k].say); setTimeout(() => { if (G.scene === 'play' && !G.ui.dialog && !G.ui.win) { openWin('core'); CORE_UI.glow = 0.9; } }, 1300); }
+addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat && e.target.tagName !== 'INPUT' && G.scene === 'play' && !G.ui.dialog) toggleWin('core'); });
+{ const w = WINDOWS.stat, h = w.html; w.html = function (c) { const k = coreD(c.d); return `<button class="tabbtn" onclick="openWin('core')">코어 보기 (${k.lv}단계${coreNext(k) ? ' · 새길 수 있음!' : ''}) →</button>` + h.call(this, c); }; }
+// ── 정제사 이리스 ──
+{ const nt = npcTalk; npcTalk = function (id, name) {
+  if (id !== 'iris') return nt(id, name); const F = G.data.flags, L = F.metIris ? [['또 왔구나. 네 코어, 저번보다 소리가 커졌어.', '코어는 거짓말을 못 해. 뭘 쓰러뜨리고 다녔는지 다 보이거든.', '빙하 쪽 코어는 손이 시려. 그래도 좋은 물건이야.', '같은 걸 계속 먹이면 결이 깊어져. 이것저것 먹이면 재미있어지고.'][Math.floor(Math.random() * 4)]] : ['...가만. 움직이지 마. 들린다, 네 가슴에서.', '사람에게도 코어가 있어. 숨 쉬고, 뛰고, 칼을 휘두르는 힘이 전부 거기서 나와. 대부분은 평생 모르고 살지.', '몬스터도 코어를 품고 있어. 거칠어서 그대로는 못 쓰지만, 같은 걸 모아 오면 내가 깎아 줄게.', '무엇을 먹이느냐에 따라 네 코어의 결이 달라져. 신중하게 골라. 한번 새기면 지우기 어려우니까.', '<small>G 키로 코어를 볼 수 있다. (폰에서는 스탯 창 위쪽)</small>'];
+  F.metIris = 1; openDialog(name, L, [{ t: '정제하기', f: () => { closeDialog(); openWin('refine'); } }, { t: '내 코어 보기', f: () => { closeDialog(); openWin('core'); } }, { t: '나중에', f: closeDialog }]);
+}; }
+WINDOWS.refine = { html({ d }) {
+  const R = [], M = []; for (const k of CORE_IDS) for (let g = 0; g < 3; g++) { const n = coreHave(coreRaw(k, g)), r = coreHave(coreRef(k, g)); if (n) R.push(`<div class="irow">${rowIcon(coreRaw(k, g))}<div><b>${MATS[coreRaw(k, g)].name} <span style="color:${n >= CORE_REF.n ? '#8aff9a' : '#c8b8d8'}">${n}/${CORE_REF.n}</span></b><small>→ ${MATS[coreRef(k, g)].name} · ${CORE_REF.gold[g].toLocaleString()} G</small></div><button ${n < CORE_REF.n || d.gold < CORE_REF.gold[g] ? 'disabled' : ''} onclick="coreRefine('${k}',${g})">정제</button></div>`); if (r && g < 2) M.push(`<div class="irow">${rowIcon(coreRef(k, g))}<div><b>${MATS[coreRef(k, g)].name} <span style="color:${r >= CORE_MIX ? '#8aff9a' : '#c8b8d8'}">${r}/${CORE_MIX}</span></b><small>→ ${MATS[coreRef(k, g + 1)].name}</small></div><button ${r < CORE_MIX ? 'disabled' : ''} onclick="coreMix('${k}',${g})">합치기</button></div>`); }
+  const c = coreD(d); return `<h2>코어 정제</h2><div class="gold">보유: ${d.gold.toLocaleString()} G</div><h3>거친 코어 정제하기</h3>${R.join('') || '<small class="cnone">몬스터 코어가 없다. 몬스터를 쓰러뜨리면 가끔, 보스는 반드시 떨어뜨린다.</small>'}<h3>정제된 코어 합치기</h3>${M.join('') || '<small class="cnone">합칠 것이 없다.</small>'}${c.eng.length ? `<h3>결 지우기 <small>${CORE_ERASE.gold.toLocaleString()} G + 그 성질의 정제된 맑은 코어 ${CORE_ERASE.ref}개</small></h3>${c.eng.map((e, i) => { const n = coreHave(coreRef(e, 1)); return `<div class="irow"><div><b>${coreTag(e)}의 결</b><small>지우면 그 자리에 다시 새길 수 있다 · 맑은 코어 ${n}/${CORE_ERASE.ref}</small></div><button ${n < CORE_ERASE.ref || d.gold < CORE_ERASE.gold ? 'disabled' : ''} onclick="coreErase(${i})">지우기</button></div>`; }).join('')}` : ''}<button class="tabbtn" onclick="openWin('core')">내 코어 보기 →</button>`;
+} };
+function coreRefine(k, g) { const d = G.data, a = coreRaw(k, g), b = coreRef(k, g); if (coreHave(a) < CORE_REF.n || d.gold < CORE_REF.gold[g]) return; d.mats[a] -= CORE_REF.n; d.gold -= CORE_REF.gold[g]; d.mats[b] = coreHave(b) + 1; sfx('craft'); toast(`${MATS[b].name} 완성`); saveGame(); refreshHud(true); renderWin(); }
+function coreMix(k, g) { const d = G.data, a = coreRef(k, g), b = coreRef(k, g + 1); if (coreHave(a) < CORE_MIX) return; d.mats[a] -= CORE_MIX; d.mats[b] = coreHave(b) + 1; sfx('craft'); toast(`${MATS[b].name} 완성`); saveGame(); renderWin(); }
+function coreErase(i) { const d = G.data, c = coreD(d), e = c.eng[i], id = coreRef(e, 1); if (!e || coreHave(id) < CORE_ERASE.ref || d.gold < CORE_ERASE.gold) return; closeWin(); openDialog('코어 정제사 이리스', [`${coreTag(e)}의 결을 지울까? 지금까지 스민 성질도 함께 씻겨 나가. 되돌릴 수는 없어.`], [{ t: '지운다', f: () => { closeDialog(); d.mats[id] -= CORE_ERASE.ref; d.gold -= CORE_ERASE.gold; c.eng.splice(i, 1); c.feed = {}; sfx('shatter'); saveGame(); refreshHud(true); openWin('refine'); } }, { t: '그만둔다', f: () => { closeDialog(); openWin('refine'); } }]); }
+// ── 명상 ──
+const coreDay = () => { const n = new Date(); return `${n.getFullYear()}-${n.getMonth() + 1}-${n.getDate()}`; };
+function coreSpot(p) { const m = G.world.map; if (coreD(G.data).med === coreDay()) return null; if (m.id === CORE_AT.map && G.data.flags.metIris) { const x = (CORE_AT.x + 2.9) * TS, y = (CORE_AT.y + 0.5) * TS; if (Math.hypot(p.x - x, p.y - y) < 26) return { x, y, kind: null, pct: CORE_MED.yard }; } if (m.id === 'land' && G.data.flags.metIris) for (const id in CORE_SPOTS) { const q = LANDP[id]; if (q && landD().found[id] && Math.hypot(p.x / TS - q.x - 0.5, p.y / TS - q.y - 0.5) < q.r) return { x: p.x, y: p.y - 40, kind: CORE_SPOTS[id], pct: CORE_MED.place, n: q.n }; } return null; }
+{ const fi = findInteract, it = interact; findInteract = function (p) { const a = fi(p); if (a || G.fish || G.coreMed) return a; const s = coreSpot(p); return s ? { x: s.x, y: s.y + 10, label: '명상', core: s } : null; };
+  interact = function () { const p = G.world.players.get(G.pid), a = !G.fish && !G.coreMed && findInteract(p); if (a && a.core) { G.coreMed = { t: 0, s: a.core, x: p.x, y: p.y, hp: p.hp }; sfx('is_choir'); return; } return it(); }; }
+{ const pu = playUpdate; playUpdate = function (dt) { pu(dt); const M = G.coreMed; if (!M) return; const p = G.world.players.get(G.pid); if (Math.hypot(p.x - M.x, p.y - M.y) > 6 || p.hp < M.hp || p.dead || p.action) { G.coreMed = null; return toast('명상이 흐트러졌다'); } M.t += dt; if (M.t - (M.g || -1) > 0.7) { M.g = M.t; G.fx.pix.gather(p.x, p.y - 18, 0.7, M.s.kind ? CORE_KIND[M.s.kind].col[2] : '#c8b0ff', { n: 12, star: 0 }); } if (M.t < 3.5) return; G.coreMed = null; coreD(G.data).med = coreDay(); G.world.coreGain(p, 0, M.s.kind, M.s.pct); sfx('holy'); G.fx.pix.ring(p.x, p.y, 60, '#c8b0ff', { life: 0.7, th: 2 }); toast(M.s.kind ? `${CORE_KIND[M.s.kind].n}의 숨이 코어에 스민다` : '코어가 고요히 자란다'); saveGame(); }; }
+// ── 깨달음: 대륙에서 처음 찾아낸 곳 ──
+{ const lf = landFound; landFound = function (q, p) { lf(q, p); if (CORE_WISE[q.k]) G.world._coreWise(p, q.k, q.k === 'secret' ? '아무도 모르는 곳의 고요가 코어를 두드린다' : null, CORE_SPOTS[q.id] || null); }; }
+{ const oe = onEvent; onEvent = function (e) {
+  if (e.t === 'coreup') { if (e.pid !== G.pid) return; const c = coreD(G.data), p = G.world.players.get(G.pid), can = coreNext(c) && CORE_ENG_AT.includes(e.lv); sfx('levelup'); G.fx.pix.ring(p.x, p.y, 54, c.eng.length ? CORE_KIND[c.eng[c.eng.length - 1]].col[2] : '#c8b0ff', { life: 0.6, th: 2 }); if (G.ui.win !== 'core') toast(`코어가 ${e.lv}단계로 자랐다`); if (can) setTimeout(() => toast('결을 새길 수 있다 (G)'), 900); refreshHud(true); saveGame(); return; }
+  if (e.t === 'corewise') { if (e.pid === G.pid && e.text) toast(e.text); return; }
+  if (e.t === 'pickup' && e.pid === G.pid && e.mat && MATS[e.mat] && MATS[e.mat].core && !G.data.flags.coreHint) { G.data.flags.coreHint = 1; setTimeout(() => toast('몬스터의 코어다. 남쪽 마을의 정제사가 알지도 모른다'), 700); } return oe(e);
+}; }
 
 // 부팅: 모든 준비를 마치고 타이틀 화면을 띄운다 (항상 마지막에 로드)
 
