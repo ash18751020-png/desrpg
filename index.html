@@ -3068,11 +3068,18 @@ worldMethods(function () {
       if (d > reach * (a.spin ? 1.25 : 1) + m.def.r) continue;
       const dot = (mx * v[0] + my * v[1]) / (d || 1);
       if (!a.spin && d > 12 && dot < (WI.narrow ? 0.75 : 0.2)) continue;   // 창은 앞쪽 좁게 · 회전봉은 사방
-      this._hitMon(p, m, p.st.atk * this._buffMul(p) * (a.spin ? 1.3 : 1), 150 * (WI.kb || 1) * (a.spin ? 1.4 : 1));
+      this._hitMon(p, m, p.st.atk * this._buffMul(p) * (a.spin ? 1.3 : 1), 150 * (WI.kb || 1) * (a.spin ? 1.4 : 1), false, { basic: true });
       hit = true;
       const r = p.data.rec || (p.data.rec = {}); r.wHits = (r.wHits || 0) + 1;   // 무기 적중 (설화재현 등)
     }
     if (hit) this.emit({ t: 'hitstop', ms: 55 });
+  },
+  // 보스의 버티는 힘: 맞아도 공격 준비가 끊기지 않는다 (기절·받아치기는 따로 끊는다).
+  //  평타로는 밀리지 않고, 스킬에는 조금 밀리지만 잇따라 맞을수록 덜 밀린다. 공격하는 동안은 꿈쩍도 않는다
+  _bossPush(m, ux, uy, kb, opts) {
+    if (opts && opts.basic || m.windup > 0 || m.lungeT > 0 || m.bc) return;
+    m.pushN = this.time - (m.pushAt || -9) < 1.5 ? (m.pushN || 0) + 1 : 0; m.pushAt = this.time;
+    const k = kb * 0.25 * Math.max(0.15, 1 - m.pushN * 0.35); m.kx = ux * k; m.ky = uy * k;
   },
   _hitMon(p, m, base, kb, forceCrit, opts) {
     if (!m.alive) return;
@@ -3099,8 +3106,11 @@ worldMethods(function () {
     if (p.st.mods.lifesteal && !m.def.passive) { const h = Math.round(dmg * p.st.mods.lifesteal); if (h > 0 && p.hp < p.st.maxHp) { p.hp = Math.min(p.st.maxHp, p.hp + h); this.emit({ t: 'heal', x: p.x, y: p.y - 30, v: h, pid: p.id, small: true }); } }
     if (p.buffs.demon > 0 && !m.def.passive) { const h = Math.round(dmg * 0.1); if (h > 0) p.hp = Math.min(p.st.maxHp, p.hp + h); }
     const dx = m.x - p.x, dy = m.y - p.y, l = Math.hypot(dx, dy) || 1;
-    if (!m.def.passive) { const k = m.def.boss ? kb * 0.25 : kb; m.kx = dx / l * k; m.ky = dy / l * k; }
-    if (!m.def.passive) { m.target = p.id; m.state = 'chase'; m.windup = 0; }
+    if (!m.def.passive) {
+      m.target = p.id; m.state = 'chase';
+      if (m.def.boss) this._bossPush(m, dx / l, dy / l, kb, opts);
+      else { m.kx = dx / l * kb; m.ky = dy / l * kb; m.windup = 0; }
+    }
     this.emit({ t: 'dmg', x: m.x, y: m.y - 20 - m.def.r, v: dmg, crit, pid: p.id });
     this.emit({ t: 'hit', x: m.x, y: m.y - 8 - m.z, crit, src: p.st.kind, wid: p.data.equip.weapon || null, color: m.type === 'mushroom' ? '#d860a0' : m.type === 'bat' ? '#8a6ab0' : m.type === 'wisp' ? '#6a5ad8' : m.type === 'dummy' ? '#d8b868' : '#7ad86a' });
     this.emit({ t: 'shake', a: crit ? 4 : 1.5 });
@@ -3206,7 +3216,7 @@ worldMethods(function () {
             for (const o of this.monsters) if (o.alive && Math.hypot(o.x - b.x, (o.y - 8) - b.y) < b.aoe + o.def.r) this._hitMon(p, o, b.dmg, 180);
             b.life = 0; b.boomed = true;
           } else {
-            this._hitMon(p, m, b.dmg, b.kind === 'pierce' ? 200 : 120);
+            this._hitMon(p, m, b.dmg, b.kind === 'pierce' ? 200 : 120, false, b.wid ? { basic: true } : undefined);
             if (b.slow && m.alive) m.slow = Math.max(m.slow, b.slow);
             if (!b.pierce) b.life = 0;
             this.emit({ t: 'fx', kind: b.hitFx || (b.kind === 'ice' ? 'icehit' : b.kind === 'bolt' ? 'boom' : 'arrowhit'), x: b.x, y: b.y, vx: b.vx, vy: b.vy });
@@ -9773,6 +9783,7 @@ function drawHumanMon(g, mo, cx, cy) {
   else if (mo.bladeRec > 0) { anim = 'iaido'; fr = 6; }
   else if (mo.windup > 0) { anim = 'slash'; fr = mo.windup > mo.windMax * 0.5 ? 0 : 1; }
   else if (mo.slamShow > 0) { anim = 'slash'; fr = 2 + Math.min(3, Math.floor((0.3 - mo.slamShow) / 0.3 * 4)); }
+  if (mo.pose) [anim, fr] = mo.pose;   // 동작을 스스로 정하는 보스 (이름을 버린 검객)
   const dir = vecDir(mo.dirv);
   const x = mo.x - cx, y = mo.y - cy;
   // 발밑의 검은 기운
@@ -16963,7 +16974,7 @@ worldMethods(function () {
         if (z.wu && !z.done && z.src.stun > 0) { z.dead = true; continue; }
         z.t += dt; if (z.done || z.t < z.delay) continue; z.done = true;
         if (z.src && z.src.def && !z.src.alive && !z.keep) { z.dead = true; continue; }
-        if (z.el !== 'path') this.emit({ t: 'fx', kind: 'is_burst', x: z.x, y: z.y, x2: z.x2, y2: z.y2, r: z.r, w: z.w, el: z.el, shape: z.shape, beam: z.beam });
+        if (z.el !== 'path' && !z.mute) this.emit({ t: 'fx', kind: 'is_burst', x: z.x, y: z.y, x2: z.x2, y2: z.y2, r: z.r, w: z.w, el: z.el, shape: z.shape, beam: z.beam });
         if (z.shake) this.emit({ t: 'shake', a: z.shake }); if (!z.dmg) continue;
         for (const p of this.players.values()) {
           if (p.dead) continue; let hit;
@@ -17665,7 +17676,8 @@ const _el = k => EL[k] || EL.hit;
 
 DRAW_HOOKS.push((list, g, cx, cy) => {
   const W = G.world; if (!W.izones) return;
-  for (const z of W.izones) { if (z.done) continue; const [, c, hi] = _el(z.el), k = Math.min(1, z.t / z.delay), bl = k > 0.72 && Math.floor(G.t * 16) % 2;
+  for (const z of W.izones) { if (z.done || z.mute) continue; const [, c, hi] = _el(z.el), k = Math.min(1, z.t / z.delay), bl = k > 0.72 && Math.floor(G.t * 16) % 2;
+    if (z.rim) { list.push([-4e5 + z.y, () => { pxEllipse(g, z.x, z.y, z.r, z.r * z.ry, cx, cy, bl ? hi : c, 1); pxEllipse(g, z.x, z.y, z.r - 3, (z.r - 3) * z.ry, cx, cy, bl ? hi : c, 1, 0.5); pxEllipse(g, z.x, z.y, z.r * k, z.r * z.ry * k, cx, cy, hi, 1, 0.5); }]); continue; }   // 테두리만 (안의 그림을 가리지 않게)
     list.push([-4e5 + z.y, () => {
       if (z.shape === 'l') { const L = Math.hypot(z.x2 - z.x, z.y2 - z.y) || 1, ux = (z.x2 - z.x) / L, uy = (z.y2 - z.y) / L, w = z.w; g.fillStyle = bl ? hi : c; const P = PIX_P, x0 = Math.floor((Math.min(z.x, z.x2) - w) / P), x1 = Math.ceil((Math.max(z.x, z.x2) + w) / P), y0 = Math.floor((Math.min(z.y, z.y2) - w) / P), y1 = Math.ceil((Math.max(z.y, z.y2) + w) / P); if ((x1 - x0) * (y1 - y0) > 90000) return; for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) { const X = px * P - z.x, Y = py * P - z.y, t = X * ux + Y * uy, s = Math.abs(-X * uy + Y * ux); if (t < 0 || t > L || s > w) continue; const edge = s > w - 1.8 || t > L - 2; if (edge || _bayer(px, py) < (t / L < k ? 0.42 : 0.14)) _pxPut(g, px, py, cx, cy); } return; }
       pxDisc(g, z.x, z.y, z.r, z.r * z.ry, cx, cy, c, 0.16 + k * 0.1); pxDisc(g, z.x, z.y, z.r * k, z.r * z.ry * k, cx, cy, c, 0.45); pxEllipse(g, z.x, z.y, z.r, z.r * z.ry, cx, cy, bl ? hi : c, 1); if (k > 0.5) pxEllipse(g, z.x, z.y, z.r * k, z.r * z.ry * k, cx, cy, hi, 1, 0.4);
@@ -18477,6 +18489,52 @@ Object.assign(RELICS, {
   r_antler: { name: '하얀뿔 가지', isle: 2, col: '#f4ead0', desc: '1.5초 동안 가만히 서 있으면 다음 공격 피해 +70% · 민첩 +8', st: { agi: 8 } },
   r_rime: { name: '서리 역린', isle: 4, col: '#a8e4ff', desc: '추위를 타지 않는다 · 공격이 20% 확률로 적을 2초 동안 늦춘다 · 마력 +10', st: { mag: 10 } },
 });
+
+// 영참류(零斬流): 회월 · 난설 · 섬로 · 영참. 검을 든 채, 그 기술을 쓰는 검객에게 맞다가 배운다
+//   규칙 world/yeongcham.js · 그림 render/yeongcham_fx.js · 배우기와 창 systems/yeongcham.js · 저장: d.yc = { hoewol:1, … }, 숨은 검 숙련도 = d.rec.sword (검 평타를 맞힌 수)
+const YC = {   // 수치는 모두 여기서
+  need: 200, chance: 0.15,      // 회월·난설·섬로: 필요한 검 숙련도 · 한 번 맞을 때 배울 확률
+  need0: 600, chance0: 0.10,    // 영참: 셋을 모두 익힌 뒤에만
+  hoewol: { mp: 14, cd: 7, r: 62, mul: 2.2, r2: 88, mul2: 1.2, gap: 0.3 },
+  nanseol: { mp: 18, cd: 9, n: 8, every: 0.09, r: 78, mul: 0.5, last: 1.5 },
+  seomro: { mp: 16, cd: 8, dist: 165, w: 18, mul: 1.9, gap: 0.55, mul2: 1.7, w2: 22 },
+  yeongcham: { mp: 32, cd: 18, wind: 0.4, len: 150, w: 20, mul: 7, rec: 0.5 },
+};
+const YC_SK = [
+  { k: 'hoewol', id: 'yc_hoewol', name: '영참류 - 회월', col: '#ffe9a8', desc: '몸을 축으로 돌며 주위를 벤다. 칼이 지나간 자리에 보름달이 차오르고, 달의 테두리가 한 번 더 벤다.' },
+  { k: 'nanseol', id: 'yc_nanseol', name: '영참류 - 난설', col: '#d8f0ff', desc: '눈보라처럼 어지럽게 여덟 번 벤다. 마지막 한 번이 가장 깊다. 베는 동안에는 움직일 수 없다.' },
+  { k: 'seomro', id: 'yc_seomro', name: '영참류 - 섬로', col: '#ffd890', desc: '빛의 길을 내며 달려 나가 벤다. 지나온 길은 잠시 남아 있다가, 그 위에 선 적을 한 번 더 벤다.' },
+  { k: 'yeongcham', id: 'yc_yeongcham', name: '영참', col: '#ffffff', desc: '숨을 끊고, 단 한 번 벤다. 베인 것은 영(零)으로 돌아간다.' },
+];
+const YC_BY = Object.fromEntries(YC_SK.map(s => [s.id, s])), YC_K = Object.fromEntries(YC_SK.map(s => [s.k, s]));
+// 검인가: 'sword' 종류에는 창·도끼·낫도 들어 있어서 가려낸다
+const ycBlade = w => { const I = WEAPON_INFO[w]; return !!I && I.kind === 'sword' && !I.narrow && !/창|도끼|낫|할버드|몽둥이|작살/.test(I.name); };
+const ycHas = (d, k) => !!(d && d.yc && d.yc[k]);
+const ycSkill = d => (d.rec && d.rec.sword) || 0;
+
+// ── 「이름을 버린 검객」: 대륙의 숨은 자리 '이름 없는 무덤' 앞에 서 있는 보스. 영참류 넷을 모두 쓴다 ──  동작 world/yeongcham_boss.js
+Object.assign(NPC_LOOKS, { mumyeong: { sex: 'male', skin: 'light', hair: 'long_messy', hairColor: 'white', eye: 'gray', shirt: 'black', pants: 'black', face: 'm_gaunt', top: 'shirt2', cape: 'solid', capeColor: 'black', height: 2 } });
+Object.assign(NPC_EQUIP, { mumyeong: { weapon: 'sword_steel', armor: null, boots: true } });
+const NM_BACK = 20;   // 다시 나타나기까지 (분, 실제 시간)
+Object.assign(BOSSK, {
+  mumyeong: { hp: 1, pat: [], say: '노인이 무덤에서 돌아선다. 손은 이미 칼자루에 있다.', help: '긴 연속기 뒤에 칼을 거둘 때가 빈틈이다. 영참의 칼끝이 빛나는 순간 때리면 자세가 무너진다!',
+    ph: [0.65, 0.3],              // 이 체력 아래로 내려가면 다음 단계
+    tempo: [1, 0.86, 0.74],       // 단계마다 준비 동작 길이 (작을수록 빠르다)
+    pace: [[0.4, 0.7], [0.2, 0.4], [0.1, 0.25]],   // 공격 사이에 거리를 재는 시간
+    link: [0, 1, 2],              // 기술 뒤에 더 이어 붙이는 수
+    cut: 0.42, cutLast: 0.7, first: 0.34, next: 0.15, n: [3, 5, 6],   // 평타: 피해 배율 · 첫 칼과 다음 칼의 준비 시간 · 단계마다 잇따라 베는 수
+    sheath: [2.0, 1.8, 1.7], open: 1.45, brk: 4.2, brkMul: 1.7,   // 칼을 거두는 빈틈 · 받는 피해 / 영참을 맞받아쳤을 때
+    leash: 520, far: 460,
+    // 진(眞)영참류: 보스가 쓰는 영참류 (mul = 한 타의 공격력 배율, n = 타수, 배열은 단계별)
+    jin: {
+      hoewol: { r: 94, n: 9, gap: 0.1, mul: 0.2, r2: 130, end: 1.0 },
+      nanseol: { r: 60, n: 9, gap: 0.075, mul: 0.16, rounds: [2, 2, 3], r2: 84, end: 0.95 },
+      seomro: { w: 18, mul: 0.55, rise: 0.3, pass: [2, 3, 4] },
+      yeongcham: { w: 23, len: 270, mul: 1.8, n: [5, 6, 8], ll: 120, lmul: 0.35 },
+    } },
+});
+landMonAdd('mumyeong', 28, { name: '이름을 버린 검객', ...HUM, look: 'mumyeong', plain: true, boss: true, nm: 1, kit: 'mumyeong', hk: 1.55, ak: 1, dk: 1, speed: 96, aggro: 118, ek: 1.2, pat: [] }, [['binding', 1], ['binding', 0.6], ['page_scrap', 1], ['ink', 0.6]]);
+Object.assign(MON.mumyeong, { spr: 'isle_h', respawn: NM_BACK * 60, aggro: 118 });
 
 // 맵: 아르텔 대륙 (400×300칸). data/land.js 의 지역·장소·길·강으로 만들어 낸다
 //   m.big = true: 땅 그림을 조각으로 그리고(render/land_terrain.js), 물건·몬스터는 가까운 것만 다룬다(systems/land.js)
@@ -19617,7 +19675,7 @@ DRAW_HOOKS.push((list, g, cx, cy) => {
     const F = W.monsters.filter(q => q.alive && !q.def.passive && !(q.hideT > 0) && q.x > cx - 80 && q.x < cx + VW + 80 && q.y > cy - 60 && q.y < cy + VH + 120).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 8), info = [];
     // 이미 깔린 위험: 빨간색
     const zone = (x, y, r, ry, q) => { pxDisc(g, x, y, r, ry, cx, cy, '#ff2a3a', 0.35 + q * 0.4); pxEllipse(g, x, y, r, ry, cx, cy, '#ff6a6a'); }, band = (x, y, x2, y2, w, c) => { const a = Math.atan2(y2 - y, x2 - x), nx = -Math.sin(a) * w, ny = Math.cos(a) * w; g.fillStyle = c; g.beginPath(); g.moveTo(x + nx - cx, y + ny - cy); g.lineTo(x2 + nx - cx, y2 + ny - cy); g.lineTo(x2 - nx - cx, y2 - ny - cy); g.lineTo(x - nx - cx, y - ny - cy); g.fill(); _trLine(g, x + nx, y + ny, x2 + nx, y2 + ny, cx, cy, '#ff6a6a'); _trLine(g, x - nx, y - ny, x2 - nx, y2 - ny, cx, cy, '#ff6a6a'); };
-    for (const h of W.hazards) if (!h.done) zone(h.x, h.y, h.r, h.r * 0.7, h.t / h.delay); for (const z of W.izones || []) if (!z.done) { if (z.shape === 'l') band(z.x, z.y, z.x2, z.y2, z.w, 'rgba(255,42,58,0.3)'); else zone(z.x, z.y, z.r, z.r * z.ry, z.t / z.delay); }
+    for (const h of W.hazards) if (!h.done) zone(h.x, h.y, h.r, h.r * 0.7, h.t / h.delay); for (const z of W.izones || []) if (!z.done && !z.mute) { if (z.shape === 'l') band(z.x, z.y, z.x2, z.y2, z.w, 'rgba(255,42,58,0.3)'); else zone(z.x, z.y, z.r, z.r * z.ry, z.t / z.delay); }
     for (const b of (W.mproj || []).concat(W.iproj || [])) { _trLine(g, b.x, b.y, b.x + b.vx * 0.6, b.y + b.vy * 0.6, cx, cy, 'rgba(255,90,90,0.55)'); g.fillStyle = '#ff5a5a'; g.fillRect(b.x - cx - 3, b.y - cy - 3, 6, 6); }
     for (const q of F) {
       const S = visGhost(q), P = visPredict(q, p), sp0 = MON_SPR[q.def.spr] && MON_SPR[q.def.spr][0], big = q.type === 'tornlord', hw = Math.min(110, big ? 100 : q.def.look || q.def.castle ? 40 : Math.ceil((sp0 ? sp0.width : 60) * 0.62) + 6), hh = Math.min(168, big ? 150 : q.def.look || q.def.castle ? 78 : (sp0 ? sp0.height : 60) + 22), put = (x, y) => g.drawImage(S, 110 - hw, 170 - hh, hw * 2, hh + 10, Math.round(x) - hw - cx, Math.round(y) - hh - cy, hw * 2, hh + 10); let lx = q.x, ly = q.y - 8; P.at.forEach(([x, y], i) => { _trLine(g, lx, ly, x, y - 8, cx, cy, `rgba(154,224,255,${0.6 - i * 0.12})`); lx = x; ly = y - 8; });
@@ -19846,7 +19904,7 @@ const CORE_OF = {}; for (const [k, l] of Object.entries({
   frost: 'frostwolf icewisp frostbear wintermother l_wisp l_swolf l_iwisp l_igolem l_yeti l_icefish lord_seori',
   sea: 'slime kingslime l_slime l_crab l_jelly l_bogjelly shellcrab drowned voltjelly callie deephand stormcloud',
   flame: 'salamander cinder furnace everflame',
-  soul: 'inkling tome warden shade hollow courtmage tornlord mummy kasim blankknight tearer l_scare l_rust l_banner dullahan mistknight stillguard timekeeper',
+  soul: 'inkling tome warden shade hollow courtmage tornlord mummy kasim blankknight tearer l_scare l_rust l_banner dullahan mistknight stillguard timekeeper mumyeong',
 })) for (const m of l.split(' ')) CORE_OF[m] = k;
 // 명상하기 좋은 곳 (대륙) — 그곳의 성질도 함께 스민다
 const CORE_SPOTS = { stones: 'rock', lake: 'sea', spring: 'flame', moonpond: 'soul', peak: 'frost', mapleking: 'beast', bogrest: 'swamp' };
@@ -19904,6 +19962,195 @@ const coreK = (d, k) => { const c = d.core; if (!c || !c.eng.length) return 0; l
   };
   { const up = P.update; P.update = function (dt) { up.call(this, dt); for (const p of this.players.values()) { if (p.coreRun > 0) p.coreRun -= dt; if (p.coreSea > 0) p.coreSea -= dt; } }; }
   // 정제사 옆의 도구와 방석은 지도에 놓인 물건이 아니라 NPC 자리에서 셈한다
+})();
+
+// 영참류의 규칙: 내가 쓸 때, 그리고 맞으면서 배우기 (보스가 쓸 때는 yeongcham_boss.js)
+(function patchYeongcham() {
+  const P = World.prototype, us = P._useSlot, uc = P._updCharge, hm = P._hitMon, hp = P._hitPlayer;
+  const act = (p, anim, fd, seq) => { p.action = { kind: 'skill', anim, t: 0, fd, n: 8, hitF: 99, done: true, seq }; p.vx = p.vy = 0; };
+  const line = (m, x1, y1, x2, y2) => { const L = (x2 - x1) ** 2 + (y2 - y1) ** 2 || 1, k = Math.max(0, Math.min(1, ((m.x - x1) * (x2 - x1) + (m.y - 8 - y1) * (y2 - y1)) / L)); return Math.hypot(m.x - (x1 + (x2 - x1) * k), m.y - 8 - (y1 + (y2 - y1) * k)); };
+  P._ycFoes = function (fn) { return this.monsters.filter(m => m.alive && !m.def.passive && !(m.hideT > 0) && fn(m)); };
+  P._ycHit = function (p, L, mul, kb, k, ang) { const B = p.st.atk * this._buffMul(p) * mul; for (const m of L) if (m.alive) { this._hitMon(p, m, B, kb, false, { yc: k }); this.emit({ t: 'fx', kind: 'yc_cut', s: k, x: m.x, y: m.y - 10, ang }); } return L.length; };
+
+  P._useSlot = function (p, a) {
+    const id = (p.data.skillBar || [])[a.slot - 1], S = YC_BY[id]; if (!S) return us.call(this, p, a);
+    if (!ycHas(p.data, S.k) || p.charge || p.action || p.mount || p.dead || (p.cds['j' + id] || 0) > 0) return;
+    const C = YC[S.k], no = t => this.emit({ t: 'msg', text: t, pid: p.id, warn: true });
+    if (!ycBlade(p.data.equip.weapon)) return no('검을 들어야 쓸 수 있습니다'); if (p.mp < C.mp) return no('MP가 부족합니다');
+    if (p.ilc) this._ilChainEnd(p); p.mp -= C.mp; p.cds['j' + id] = C.cd;
+    let dx, dy; if (a.tx != null) { dx = a.tx - p.x; dy = a.ty - (p.y - 16); const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; } else [dx, dy] = this._dirVec(p.dir);
+    this._faceTo(p, dx, dy); this.emit({ t: 'skill', pid: p.id, name: S.name, big: S.k === 'yeongcham' }); this['_yc_' + S.k](p, C, dx, dy, Math.atan2(dy, dx));
+  };
+  // 회월: 한 바퀴 → 달이 차오르고 → 테두리가 한 번 더
+  P._yc_hoewol = function (p, C, dx, dy, ang) {
+    act(p, 'slash', 0.045, [1, 2, 3, 4, 2, 3, 4, 5, 5, 5]); const D = ['right', 'down', 'left', 'up'], i0 = D.indexOf(p.dir), map = this.map; for (let i = 1; i < 5; i++) this._later(i * 0.06, () => { if (p.action) p.dir = D[(i0 + i) % 4]; });
+    this.emit({ t: 'fx', kind: 'yc_hoewol', pid: p.id, x: p.x, y: p.y - 12, ang, r: C.r, r2: C.r2, gap: C.gap }); const x = p.x, y = p.y - 12, near = r => this._ycFoes(m => Math.hypot(m.x - x, (m.y - 8 - y) / 0.8) < r + m.def.r);
+    this._later(0.1, () => { if (this.map === map && this._ycHit(p, near(C.r), C.mul, 160, 'hoewol', ang)) { this.emit({ t: 'hitstop', ms: 70 }); this.emit({ t: 'shake', a: 4 }); } });
+    this._later(0.1 + C.gap, () => { if (this.map === map && this._ycHit(p, near(C.r2), C.mul2, 60, 'hoewol', ang + 1.57)) this.emit({ t: 'shake', a: 3 }); });
+  };
+  // 난설: 제자리에서 여덟 번
+  P._yc_nanseol = function (p, C, dx, dy, ang) {
+    act(p, 'slash', C.every / 2, Array.from({ length: C.n * 2 + 5 }, (_, i) => i >= C.n * 2 ? 5 : i % 2 ? 4 : 2)); const map = this.map, x = p.x + dx * 26, y = p.y - 14 + dy * 22, hp0 = p.id;
+    for (let i = 0; i < C.n; i++) this._later(0.05 + i * C.every, () => {
+      if (this.map !== map || p.dead) return; const last = i === C.n - 1, a = ang + (last ? 0 : (i % 2 ? 1 : -1) * (0.5 + (i * 0.37) % 0.9)); this.emit({ t: 'fx', kind: 'yc_nanseol', pid: hp0, x, y, ang: a, i, last });
+      const L = this._ycFoes(m => { const mx = m.x - p.x, my = m.y - 8 - (p.y - 16), l = Math.hypot(mx, my) || 1; return l < C.r + m.def.r && (l < 26 || (mx * dx + my * dy) / l > 0.15); }); if (this._ycHit(p, L, last ? C.last : C.mul, last ? 180 : 12, 'nanseol', a) && last) { this.emit({ t: 'hitstop', ms: 110 }); this.emit({ t: 'shake', a: 6 }); }
+    });
+  };
+  // 섬로: 달려 나간 길이 남았다가 터진다
+  P._yc_seomro = function (p, C, dx, dy, ang) {
+    let d = 0; for (let q = 6; q <= C.dist; q += 4) { if (blockedCircle(this.map, p.x + dx * q, p.y + dy * q, 6)) break; d = q; }
+    const x1 = p.x, y1 = p.y - 10, map = this.map; p.x += dx * d; p.y += dy * d; this.unstick(p); p.iframes = Math.max(p.iframes, 0.3); act(p, 'iaido', 0.045, [3, 4, 5, 5, 5, 6, 6]); const x2 = p.x, y2 = p.y - 10;
+    this.emit({ t: 'fx', kind: 'yc_seomro', pid: p.id, x1, y1, x2, y2, ang, gap: C.gap, dir: p.dir }); this.emit({ t: 'shake', a: 3 });
+    this._later(0.05, () => { if (this.map === map && this._ycHit(p, this._ycFoes(m => line(m, x1, y1, x2, y2) < C.w + m.def.r), C.mul, 40, 'seomro', ang)) this.emit({ t: 'hitstop', ms: 60 }); });
+    this._later(C.gap, () => { if (this.map !== map) return; this.emit({ t: 'fx', kind: 'yc_road', x1, y1, x2, y2, ang }); if (this._ycHit(p, this._ycFoes(m => line(m, x1, y1, x2, y2) < C.w2 + m.def.r), C.mul2, 120, 'seomro', -1.57)) this.emit({ t: 'shake', a: 6 }); });
+  };
+  // 영참: 숨을 끊는 자세 → 단 한 번
+  P._yc_yeongcham = function (p, C, dx, dy, ang) { p.vx = p.vy = 0; p.charge = { kind: 'yc', t: 0, dur: C.wind, dx, dy, ang }; this.emit({ t: 'fx', kind: 'yc_wind', pid: p.id, x: p.x, y: p.y - 14, ang, dur: C.wind, len: C.len }); };
+  P._updCharge = function (p, dt) {
+    const c = p.charge; if (c.kind !== 'yc') return uc.call(this, p, dt); if (p.dead) { p.charge = null; return; }
+    c.t += dt; p.vx = p.vy = 0; p.moving = false; p.anim = 'iaido'; p.frame = c.t < c.dur * 0.5 ? 0 : 1; if (c.t < c.dur) return;
+    p.charge = null; const C = YC.yeongcham, map = this.map, x1 = p.x, y1 = p.y - 14, x2 = x1 + c.dx * C.len, y2 = y1 + c.dy * C.len; act(p, 'iaido', 0.05, [2, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6].slice(0, 4 + Math.round(C.rec / 0.05)));
+    const L = this._ycFoes(m => line(m, x1, y1, x2, y2) < C.w + m.def.r); this.emit({ t: 'fx', kind: 'yc_yeongcham', pid: p.id, x1, y1, x2, y2, ang: c.ang, n: L.length });
+    this._later(0.2, () => { if (this.map === map && this._ycHit(p, L, C.mul, 200, 'yeongcham', c.ang)) { this.emit({ t: 'hitstop', ms: 170 }); this.emit({ t: 'shake', a: 10 }); } });
+  };
+
+  // 숨은 검 숙련도: 검으로 평타를 맞힌 수
+  P._hitMon = function (p, m, base, kb, fc, o) { if (o && o.basic && p && p.data && m.alive && !m.def.passive && ycBlade(p.data.equip.weapon)) { const r = p.data.rec || (p.data.rec = {}); r.sword = (r.sword || 0) + 1; } return hm.call(this, p, m, base, kb, fc, o); };
+
+  // 맞으면서 배운다: 쓰러지지 않고 견뎠을 때만
+  P._hitPlayer = function (m, p, atk) {
+    const h = p.hp, j = m && m.jyMul, pen = this._pen; if (j) this._pen = Math.max(pen || 0, (1 - ((m.def && m.def.pen) || 0)) * (1 - Math.min(1, j)));   // 잘게 나눈 타수가 방어력에 다 막히지 않게: 방어도 같은 비율로 나눈다
+    const r = hp.call(this, m, p, atk); this._pen = pen; if (j && m.jyTick && p.hp < h) { p.iframes = Math.min(p.iframes, 0.06); p.kx *= 0.15; p.ky *= 0.15; }   // 이어지는 타수: 무적 없이 계속 맞고, 덜 밀린다
+    if (m && m.ycHit && p.hp < h && p.hp > 0 && !p.dead && !(m.ycUse && p.ycU === m.ycUse)) { p.ycU = m.ycUse; this._ycLearn(p, m.ycHit); } return r;   // 한 번 쓴 기술에는 몇 대를 맞아도 배울 기회 한 번
+  };
+  P._ycLearn = function (p, k) {
+    const d = p.data; if (ycHas(d, k)) return; const say = q => { if ((p.ycSay || 0) > this.time) return; p.ycSay = this.time + 7; this.emit({ t: 'yc', k: q, s: k, pid: p.id }); };
+    if (!ycBlade(d.equip.weapon)) return say('nosword'); const last = k === 'yeongcham'; if (ycSkill(d) < (last ? YC.need0 : YC.need)) return say('blind'); if (last && !YC_SK.every(s => s.k === k || ycHas(d, s.k))) return say('lack');
+    if (Math.random() >= (last ? YC.chance0 : YC.chance)) return say('near'); (d.yc || (d.yc = {}))[k] = 1; this.emit({ t: 'yc', k: 'learn', s: k, pid: p.id });
+  };
+})();
+
+// 보스 「이름을 버린 검객」: 영참류 넷 + 빠른 연속 베기 + 보법 + 흘리기.  수치 BOSSK.mumyeong (data/yeongcham.js)
+//   동작 하나하나는 함수*(제너레이터)로 적는다. yield 초 = 그만큼 기다렸다가 이어서. 기절하면 하던 동작은 버린다
+//   K.g 지금 동작 · K.w 남은 기다림 · K.mv 미끄러지듯 옮기는 중 · K.md 걸음('circle' 거리 재기 / 'close' 다가가기)
+(function yeongchamBoss() {
+  'use strict';
+  const P = World.prototype, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), um = P._updMon, km = P._killMon, B = BOSSK.mumyeong;
+  const pick = L => L[Math.floor(Math.random() * L.length)];
+
+  // ── 도구 ──
+  P._nmFace = function (m, tp) { const dx = tp.x - m.x, dy = tp.y - m.y, l = Math.hypot(dx, dy) || 1; m.dirv = [dx / l, dy / l]; m.face = dx < 0 ? -1 : 1; return [dx / l, dy / l, l]; };
+  P._nmZone = function (m, s, o) { const src = s ? Object.create(m, { ycHit: { value: s }, ycUse: { value: m.bk.use }, jyMul: { value: o.mul }, jyTick: { value: !!o.tick } }) : m; const z = this._iz(Object.assign({ src, x: m.x, y: m.y, el: 'swing', nm: m.id }, o, { dmg: Math.round(m.def.atk * (o.mul == null ? 1 : o.mul)) })); return z; };   // s: 이 바닥에 맞으면 '그 기술에 맞은' 것 · tick: 이어지는 타수 · mute: 예고를 따로 그리지 않는다
+  P._nmDrop = function (m) { for (const z of this.izones) if (z.nm === m.id && !z.done) z.dead = true; m.bk.no = (m.bk.no || 0) + 1; };   // 아직 안 터진 칼자국을 모두 지운다
+  P._nmFx = function (m, sec, kind, o) { const map = this.map, no = m.bk.no; const go = () => { if (this.map === map && m.alive && m.bk && m.bk.no === no) this.emit(Object.assign({ t: 'fx', kind }, o)); }; sec > 0 ? this._later(sec, go) : go(); };
+  P._nmReach = function (m, ux, uy, max, hop) { let d = 0; for (let q = 6; q <= max; q += 6) { if (blockedCircle(this.map, m.x + ux * q, m.y + uy * q, 7)) { if (q - d > (hop || 0)) break; } else d = q; } return d; };   // hop: 이만큼은 뛰어넘는다 (작은 바위)
+  P._nmSlide = function (m, x, y, sec) { m.bk.mv = { vx: (x - m.x) / sec, vy: (y - m.y) / sec, t: sec }; };
+
+  const NAME = { hoewol: ['회월', '#ffd060'], nanseol: ['난설', '#8ce4ff'], seomro: ['섬로', '#ffa040'], yeongcham: ['영참', '#ffffff'] };
+  const name = (W, m, k) => { m.bk.use = m.id + '_' + W.time.toFixed(2) + k; W._nmFx(m, 0, 'jy_name', { x: m.x, y: m.y - 62, s: '진(眞) ' + NAME[k][0], col: NAME[k][1] }); };   // 기술 이름을 띄우고, 이번 사용의 표식을 만든다
+
+  // ── 동작 ── T = 이번 단계의 빠르기 × 간파
+  const A = {
+    // 거리 재기: 칼끝을 겨눈 채 옆으로 돈다
+    *pace(W, m, tp, K, T, sec) { m.pose = null; K.md = 'circle'; K.side = Math.random() < 0.5 ? 1 : -1; yield sec; K.md = null; },
+    // 보법: 한 걸음에 옆이나 뒤로 들어간다
+    *slip(W, m, tp, K, T, back) {
+      const a0 = Math.atan2(m.y - tp.y, m.x - tp.x); let q = null; for (let i = 0; i < 10 && !q; i++) { const a = a0 + (back ? Math.PI : pick([1, -1]) * rnd(0.9, 1.7)) + (i ? rnd(-1, 1) : 0), x = tp.x + Math.cos(a) * 38, y = tp.y + Math.sin(a) * 34; if (!blockedCircle(W.map, x, y, 8)) q = [x, y]; }
+      if (!q) return; K.md = null; m.pose = ['iaido', 7]; W._nmFx(m, 0, 'yb_step', { x: m.x, y: m.y }); W._nmSlide(m, q[0], q[1], 0.14); yield 0.15; W._nmFace(m, tp); m.pose = ['slash', 0]; yield 0.1 * T;
+    },
+    // 평타: 파고들며 3~6번 잇따라 벤다. 마지막 칼만 반 박자 늦다
+    *combo(W, m, tp, K, T) {
+      const n = B.n[K.ph]; let l = W._nmFace(m, tp)[2]; if (l > 74) yield* A.slip(W, m, tp, K, T);
+      for (let i = 0; i < n; i++) {
+        const last = i === n - 1, [ux, uy, d] = W._nmFace(m, tp), w = (i ? B.next * (last ? 2 : 1) : B.first) * T, go = Math.min(W._nmReach(m, ux, uy, 34), Math.max(0, d - 24)), x = m.x + ux * go, y = m.y + uy * go, r = last ? 38 : 28;
+        W._nmSlide(m, x, y, Math.min(w, 0.12)); W._nmZone(m, null, { x: x + ux * 18, y: y + uy * 15, r, ry: 0.8, delay: w, mul: last ? B.cutLast : B.cut, shake: last ? 3 : 0 });
+        m.pose = ['slash', i % 2 ? 1 : 0]; yield w; W._nmFx(m, 0, 'jy_cut', { x: x + ux * 8, y: y - 14 + uy * 6, r: r + 10, ang: Math.atan2(uy, ux), i }); m.pose = ['slash', 3]; yield 0.045; m.pose = ['slash', 4]; yield 0.045;
+      }
+    },
+    // ── 진(眞)영참류 ── 보스만의 영참류. 타수와 범위가 훨씬 크다.  수치 BOSSK.mumyeong.jin · 그림 render/jin_fx.js
+    // 진 회월: 달이 차오르는 동안 계속 베이고, 다 차면 달이 갈라져 터진다
+    *hoewol(W, m, tp, K, T) {
+      const C = B.jin.hoewol, [ux, uy, l] = W._nmFace(m, tp), w = Math.max(0.46, 0.64 * T), go = Math.min(W._nmReach(m, ux, uy, 70), Math.max(0, l - 30)), x = m.x + ux * go, y = m.y + uy * go, a = Math.atan2(uy, ux), dur = C.n * C.gap, z = { x, y, ry: 0.8 };
+      name(W, m, 'hoewol'); m.pose = ['iaido', 0]; W._nmSlide(m, x, y, 0.16); for (let i = 0; i < C.n; i++) W._nmZone(m, 'hoewol', { ...z, r: C.r, delay: w + i * C.gap, mul: C.mul, tick: 1, mute: i > 0 }); W._nmZone(m, 'hoewol', { ...z, r: C.r2, delay: w + dur + 0.2, mul: C.end, shake: 6, rim: 1 }); yield w;
+      W._nmFx(m, 0, 'jy_moon', { x, y: y - 10, ang: a, r: C.r, dur: dur + 0.15 }); W._nmFx(m, dur + 0.2, 'jy_moonend', { x, y: y - 10, r: C.r2 }); for (let t = 0, i = 0; t < dur; t += 0.05, i++) { const q = a + i * 0.9; m.dirv = [Math.cos(q), Math.sin(q)]; m.pose = ['slash', 2 + i % 3]; yield 0.05; } m.pose = ['iaido', 0]; yield 0.2; m.pose = ['slash', 5]; yield 0.24;
+    },
+    // 진 난설: 눈보라를 여러 번 옮겨 가며 난도질하고, 마지막은 눈꽃으로 갈라진다
+    *nanseol(W, m, tp, K, T) {
+      const C = B.jin.nanseol, R = C.rounds[K.ph]; name(W, m, 'nanseol');
+      for (let k = 0; k < R; k++) {
+        const last = k === R - 1; if (W._nmFace(m, tp)[2] > 72) yield* A.slip(W, m, tp, K, T); const [ux, uy, l] = W._nmFace(m, tp), a = Math.atan2(uy, ux), w = (k ? 0.36 : 0.5) * T + 0.06, d = Math.min(44, l), x = m.x + ux * d, y = m.y + uy * d * 0.9, dur = C.n * C.gap; m.pose = ['slash', 0];
+        for (let i = 0; i < C.n; i++) W._nmZone(m, 'nanseol', { x, y, r: C.r, ry: 0.8, delay: w + i * C.gap, mul: C.mul, tick: 1, mute: i > 0 }); yield w; W._nmFx(m, 0, 'jy_storm', { x, y, r: C.r, dur: dur + 0.1 }); for (let i = 0; i < C.n; i++) { W._nmFx(m, 0, 'jy_snow', { x, y: y - 12, ang: a + (i % 2 ? 0.8 : -0.8), r: C.r, n: 2 }); m.pose = ['slash', i % 2 ? 4 : 2]; yield C.gap; }
+        if (last) { const q = 0.42 * T + 0.1; W._nmZone(m, 'nanseol', { x, y, r: C.r2, ry: 0.8, delay: q, mul: C.end, shake: 6 }); W._nmFx(m, q, 'jy_flake', { x, y: y - 12, r: C.r2, ang: a }); m.pose = ['slash', 1]; yield q; m.pose = ['slash', 5]; yield 0.24; }
+      }
+    },
+    // 진 섬로: 몇 번이고 나를 꿰뚫고 지나가며 길을 겹쳐 놓고, 모든 길이 세 번에 걸쳐 솟구친다
+    *seomro(W, m, tp, K, T) { const n = B.jin.seomro.pass[K.ph], s = 0.4 * T + 0.08 + 0.1 * T; name(W, m, 'seomro'); for (let i = 0; i < n; i++) yield* A.pass(W, m, tp, K, T, (n - 1 - i) * s + 0.55, i ? 0.4 : 0.54); m.pose = ['iaido', 6]; yield 0.4; },
+    // 한 번 꿰뚫기. hold: 길이 버티는 시간
+    *pass(W, m, tp, K, T, hold, w0) {
+      const C = B.jin.seomro, [ux, uy, l] = W._nmFace(m, tp), w = w0 * T, d = W._nmReach(m, ux, uy, Math.min(260, l + 90), 54), x = m.x, y = m.y, x2 = x + ux * d, y2 = y + uy * d; if (d < 30) return void (yield* A.slip(W, m, tp, K, T, true)); m.pose = ['iaido', 0];
+      const q = { shape: 'l', x, y, x2, y2, el: 'stab', w: C.w }, f = { x1: x, y1: y - 10, x2, y2: y2 - 10, ang: Math.atan2(uy, ux) }; W._nmZone(m, 'seomro', { ...q, delay: w, mul: C.mul, tick: 1 }); for (let i = 0; i < 3; i++) W._nmZone(m, 'seomro', { ...q, w: C.w + 3, delay: w + hold + i * 0.13, mul: C.rise, tick: i < 2, mute: i > 0, shake: i ? 0 : 3 }); W._nmFx(m, w + hold, 'jy_rise', f);
+      yield w * 0.6; m.pose = ['iaido', 1]; yield w * 0.4; W._nmFx(m, 0, 'jy_road', { ...f, gap: hold }); m.x = x2; m.y = y2; m.pose = ['iaido', 4]; yield 0.08; m.pose = ['iaido', 5]; yield 0.1 * T;
+    },
+    // 진 영참: 겨눈 줄이 따라오다가 칼끝이 빛나는 순간 멈춘다(그때 때리면 자세가 무너진다). 베고 나면, 뒤늦게 칼금들이 내 자리에서 벌어진다
+    *yeongcham(W, m, tp, K, T) {
+      const C = B.jin.yeongcham, aim = 0.75 * T, lock = 0.45, f = W._nmFace(m, tp); name(W, m, 'yeongcham'); if (f[2] < 40) { const d = W._nmReach(m, -f[0], -f[1], 56); if (d > 20) { m.pose = ['iaido', 7]; W._nmSlide(m, m.x - f[0] * d, m.y - f[1] * d, 0.14); yield 0.16; } }
+      m.pose = ['iaido', 0]; const z = W._nmZone(m, 'yeongcham', { shape: 'l', x: m.x, y: m.y, x2: m.x, y2: m.y, w: C.w, delay: aim + lock, mul: C.mul, el: 'stab', shake: 9 }); let u, t = 0; while (t < aim) { u = W._nmFace(m, tp); z.x = m.x; z.y = m.y; z.x2 = m.x + u[0] * C.len; z.y2 = m.y + u[1] * C.len; t += 1 / 60; yield 1 / 60; }
+      const ang = Math.atan2(u[1], u[0]); W._nmFx(m, 0, 'jy_wind', { x: m.x, y: m.y - 14, ang, dur: lock, len: C.len }); W._nmFx(m, 0, 'yb_glint', { x: m.x + u[0] * 14, y: m.y - 20 + u[1] * 8 }); m.pose = ['iaido', 1]; K.brk = 1; yield lock; K.brk = 0;
+      const n = C.n[K.ph], a0 = rnd(0, TAU); W._nmFx(m, 0, 'jy_one', { x1: m.x, y1: m.y - 14, x2: z.x2, y2: z.y2 - 14, ang, dur: 0.9 }); for (const i of [3, 4, 5]) { m.pose = ['iaido', i]; yield 0.05; } yield 0.12;
+      for (let i = 0; i < n; i++) { const a = a0 + i * Math.PI / n, x = tp.x + rnd(-16, 16), y = tp.y + rnd(-12, 12), c = Math.cos(a) * C.ll, s = Math.sin(a) * C.ll, dl = 0.62 + i * 0.07; W._nmZone(m, 'yeongcham', { shape: 'l', x: x - c, y: y - s, x2: x + c, y2: y + s, w: 9, delay: dl, mul: C.lmul, el: 'stab', tick: 1, shake: 2 }); W._nmFx(m, 0, 'jy_line', { x, y: y - 6, ang: a, len: C.ll, delay: dl }); } yield 0.8 + n * 0.07;
+    },
+    // 흘리기: 칼을 세운 동안 때리면 뒤로 돌아 들어와 벤다
+    *parry(W, m, tp, K, T) {
+      W._nmFace(m, tp); m.pose = ['iaido', 1]; K.st = 1; W._nmFx(m, 0, 'yb_guard', { x: m.x, y: m.y - 20 }); if (!K.told) { K.told = 1; W._bSay(m, tp, '칼을 비스듬히 세웠다. 지금 치면 흘린다!', true); } for (let t = 0; t < 0.8 && !K.cnt; t += 1 / 60) yield 1 / 60; K.st = 0; if (!K.cnt) return; K.cnt = 0;
+      yield* A.slip(W, m, tp, K, T, true); const [ux, uy] = W._nmFace(m, tp), w = 0.3; W._nmZone(m, null, { x: m.x + ux * 20, y: m.y + uy * 16, r: 38, ry: 0.8, delay: w, mul: 0.85, shake: 3 }); m.pose = ['slash', 0]; yield w; W._nmFx(m, 0, 'jy_cut', { x: m.x + ux * 8, y: m.y - 14 + uy * 6, r: 50, ang: Math.atan2(uy, ux), i: 0 }); m.pose = ['slash', 4]; yield 0.2;
+    },
+    // 단계가 바뀔 때: 섬로로 판을 긋고, 모든 길이 한꺼번에 갈라진 뒤 영참
+    *dance(W, m, tp, K, T) {
+      m.pose = ['iaido', 0]; name(W, m, 'seomro'); W._nmFx(m, 0, 'jy_wind', { x: m.x, y: m.y - 14, ang: 0, dur: 0.7, len: 0 }); yield 0.75; const n = 3 + K.ph, s = 0.4 * T + 0.08 + 0.1 * T + 0.13, a0 = Math.atan2(m.y - tp.y, m.x - tp.x);
+      for (let i = 0; i < n; i++) { const a = a0 + i * TAU * 2 / 5, x = tp.x + Math.cos(a) * 82, y = tp.y + Math.sin(a) * 74; if (!blockedCircle(W.map, x, y, 8)) W._nmSlide(m, x, y, 0.12); W._nmFx(m, 0, 'yb_step', { x: m.x, y: m.y }); yield 0.13; yield* A.pass(W, m, tp, K, T, (n - 1 - i) * s + 0.6, 0.4); }   // 나를 가운데 두고 별 모양으로 엇갈린다
+      m.pose = ['iaido', 6]; yield 0.95; yield* A.yeongcham(W, m, tp, K, T);
+    },
+    *sheath(W, m, tp, K, T, sec) { m.pose = ['iaido', 5]; yield 0.12; for (let i = 0; i < 120 && W.izones.some(z => z.nm === m.id && !z.done && !z.dead); i++) yield 1 / 60; K.n = 0; m.pose = ['iaido', 6]; W._bOpen(m, sec, B.open, null); yield 0.05; m.pose = null; },
+    // 한 차례: 여는 기술 → (단계만큼) 잇는 기술 → 많이 썼으면 칼을 거둔다
+    *turn(W, m, tp, K, T) {
+      const go = function* (k) { K.last = k; K.n = (K.n || 0) + (k === 'parry' ? 0 : 1); if (k === 'yeongcham') K.zc = W.time + 11; yield* A[k](W, m, tp, K, T); }, l = W._nmFace(m, tp)[2], ok = k => k !== K.last;
+      if (l > 190) yield* go('seomro'); else { const L = ['combo', 'combo', 'hoewol', 'nanseol', 'seomro']; if (K.ph > 0 && l < 80) L.push('parry'); yield* go(pick(L.filter(ok))); }
+      for (let i = 0; i < B.link[K.ph]; i++) { if (Math.random() < 0.12) break; yield* go(pick(['combo', 'combo', 'hoewol', 'nanseol', 'seomro'].filter(ok))); }
+      if (K.ph > 0 && !(K.zc > W.time) && Math.random() < 0.6) { yield* go('yeongcham'); return void (yield* A.sheath(W, m, tp, K, T, B.sheath[K.ph])); }
+      if (K.n >= 3 + (K.ph > 1 ? 1 : 0)) yield* A.sheath(W, m, tp, K, T, B.sheath[K.ph]);
+    },
+  };
+  const LINE = ['', '“…보이는가. 그럼 조금 더 빠르게 가지.”', '“이름을 버리고 남은 것은, 이 한 줄뿐이다.”'];
+
+  P._bk_mumyeong = function (m, tp, dt, K, _, hr) {
+    const l = Math.hypot(tp.x - m.x, tp.y - m.y); if (l > B.far || Math.hypot(m.x - m.hx, m.y - m.hy) > B.leash) { this._nmReset(m); return true; }
+    if (K.ph == null) { K.ph = 0; K.n = 0; K.no = 0; K.zc = this.time + 6; K.first = 1; } if (K.at != null && this.time - K.at > 0.12) { K.g = K.mv = K.md = null; K.st = K.brk = K.cnt = 0; m.pose = null; if (!K.wasOpen) this._nmDrop(m); } K.at = this.time; K.wasOpen = 0;   // 기절했다 깨어남
+    if (K.mv) { const v = K.mv, s = Math.min(dt, v.t); this._moveEnt(m, v.vx * s, v.vy * s, 7); v.t -= dt; if (v.t <= 0) K.mv = null; }
+    if (K.md === 'circle') { const [ux, uy] = this._nmFace(m, tp), r = l > 78 ? 1 : l < 54 ? -0.8 : 0, k = m.def.speed * (l > 120 ? 1.35 : 0.72) * dt; this._moveEnt(m, (ux * r - uy * K.side * 0.8) * k, (uy * r + ux * K.side * 0.8) * k, 7); }
+    if (K.st && !K.cnt && m.flash > 0) m.flash = 0;
+    if (K.g) { K.w -= dt; for (let i = 0; K.g && K.w <= 1e-6 && i < 8; i++) { const q = K.g.next(); if (q.done) K.g = null; else K.w += q.value; } if (m.openT > 0) { K.g = null; K.wasOpen = 1; } return true; }
+    m.pose = null; const ph = hr < B.ph[1] ? 2 : hr < B.ph[0] ? 1 : 0, T = B.tempo[Math.max(ph, K.ph)] * (tp.st.mods.foresight || 1); K.w = 0;
+    if (K.first) { K.first = 0; K.g = A.pace(this, m, tp, K, T, 1.1); return true; }
+    if (ph > K.ph) { K.ph = ph; K.n = 0; this._bSay(m, tp, LINE[ph]); K.zc = this.time + 14; const W = this; K.g = (function* () { yield* A.dance(W, m, tp, K, T); yield* A.sheath(W, m, tp, K, T, B.sheath[ph] + 0.9); })(); return true; }
+    K.g = K.rest ? A.turn(this, m, tp, K, T) : A.pace(this, m, tp, K, T, rnd(...B.pace[K.ph])); K.rest = !K.rest; return true;
+  };
+  P._bkClose_mumyeong = function (m, tp, K) { m.pose = null; K.g = null; K.rest = 0; K.at = null; };
+  P._bkHit_mumyeong = function (p, m, d, K) {
+    if (K.st) { if (!K.cnt) { K.cnt = 1; this._nmFx(m, 0, 'yb_parry', { x: m.x, y: m.y - 22 }); } return 0; }
+    if (K.brk) { K.brk = 0; K.g = null; this._nmDrop(m); m.pose = ['iaido', 7]; this._nmFx(m, 0, 'yb_break', { x: m.x, y: m.y - 20 }); this.emit({ t: 'hitstop', ms: 130 }); this.emit({ t: 'shake', a: 8 }); this._bOpen(m, B.brk, B.brkMul, '영참을 맞받아쳤다! 자세가 무너졌다'); K.wasOpen = 1; K.n = 0; return B.brkMul; }
+    return 1;
+  };
+  P._nmReset = function (m) { if (m.bk) this._nmDrop(m); m.bk = null; m.pose = null; m.target = null; m.state = 'idle'; m.openT = m.windup = 0; m.kx = m.ky = 0; };
+  // 싸우지 않을 때: 무덤 앞으로 돌아가 서 있는다. 쓰러지면 20분 뒤에 다시
+  P._updMon = function (m, dt) {
+    if (!m.def.nm) return um.call(this, m, dt); const p0 = [...this.players.values()][0], rec = p0 && (p0.data.rec || (p0.data.rec = {}));
+    if (!m.nmIn) { m.nmIn = 1; const left = rec && rec.nmAt && !m.temp ? NM_BACK * 60 - (Date.now() - rec.nmAt) / 1000 : 0; if (left > 0) { m.alive = false; m.respawnAt = this.time + left; } } if (!m.alive) return um.call(this, m, dt);
+    let tp = m.target && this.players.get(m.target); if (m.target && (!tp || tp.dead || tp.invis > 0)) { this._nmReset(m); tp = null; } if (tp) return um.call(this, m, dt);
+    m.flash = Math.max(0, m.flash - dt); m.anim += dt * 6; m.kx = m.ky = 0; if (m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * 0.12 * dt); const dx = m.hx - m.x, dy = m.hy - m.y, l = Math.hypot(dx, dy);
+    if (l > 4) { const s = Math.min(l, 110 * dt), x = m.x, y = m.y; m.dirv = [dx, dy]; this._moveEnt(m, dx / l * s, dy / l * s, 7); if (Math.hypot(m.x - x, m.y - y) < s * 0.3) { m.x = m.hx; m.y = m.hy; } } else m.dirv = [0, -1];   // 무덤을 보고 선다
+    if (l < 60) for (const p of this.players.values()) if (!p.dead && !(p.invis > 0) && Math.hypot(p.x - m.x, p.y - m.y) < m.def.aggro * sitv(p, 'stealth')) { m.target = p.id; m.state = 'chase'; this.emit({ t: 'aggro', id: m.id, x: m.x, y: m.y }); break; }
+  };
+  P._killMon = function (p, m) { if (m.def.nm) { this._nmDrop(m); m.pose = null; const r = p.data.rec || (p.data.rec = {}); if (!m.temp) r.nmAt = Date.now(); r.nmN = (r.nmN || 0) + 1; this.emit({ t: 'nmkill', pid: p.id, n: r.nmN }); } return km.call(this, p, m); };
 })();
 
 // 코어 그림: 큰 코어(창) · 작은 아이콘(몬스터 코어·정제 코어) · 결의 이펙트 · 정제 도구
@@ -19966,6 +20213,135 @@ DRAW_HOOKS.push((list, g, cx, cy) => {
     case 'core_soul': sfx('tr_over', 0.2); X.ring(x, y, 70, 'violet', { life: 0.7, th: 3 }); X.gather(x, y - 18, 0.6, 'violet', { n: 26, star: 8 }); return;
   } }; }
 
+// 영참류의 그림: 회월 = 차오르는 달 · 난설 = 흩어지는 눈 베기 · 섬로 = 남는 빛의 길 · 영참 = 단 한 줄
+PIXPAL.moon = ['#ffffff', '#fff6cc', '#ffe08a', '#c89a4a', '#4a3218']; PIXPAL.snowcut = ['#ffffff', '#f0faff', '#b8e0f8', '#6a9ac8', '#2a4470']; PIXPAL.road = ['#ffffff', '#fff0c0', '#ffc860', '#e88a2a', '#5a2408']; PIXPAL.zero = ['#ffffff', '#ffffff', '#c8ccd8', '#2a2c38', '#050508'];
+Object.assign(SKILL_ICON, {
+  yc_hoewol: ['#141a3c', t => { t.disc(ICP.gold, 12, 12, 9); t.disc(ICP.holy, 12, 12, 7); t.disc(ICP.dark, 15.5, 9.5, 6.6); t.line(ICP.steel, 2, 21, 13, 13, 1.6, 1); }],
+  yc_nanseol: ['#1c3a5c', t => { for (const [a, b, c, d] of [[3, 5, 17, 9], [6, 2, 12, 21], [2, 17, 21, 11], [20, 3, 7, 19], [4, 12, 22, 20]]) t.line(ICP.blue, a, b, c, d, 1.2, 0.4); t.star(ICP.holy, 12, 12, 5); }],
+  yc_seomro: ['#40200c', t => { t.line(ICP.gold, 1, 21, 22, 4, 5, 1.6); t.line(ICP.holy, 3, 20, 21, 5, 1.8, 0.8); for (const [x, y] of [[7, 17], [12, 13], [17, 9]]) t.line(ICP.fire, x, y, x, y - 7, 1.6, 0.3); }],
+  yc_yeongcham: ['#0a0a10', t => { t.ring(ICP.steel, 12, 12, 9, 1.4); t.line(ICP.dark, 2, 22, 22, 2, 4.4, 3); t.line(ICP.holy, 1, 23, 23, 1, 1.2, 1.2); }],
+});
+Object.assign(SFX, {
+  yc_moon: () => { auNoise({ f: 900, f2: 4200, q: 1.2, dur: 0.34, v: 0.3, ft: 'bandpass' }); auTone({ type: 'sine', f: 392, f2: 784, dur: 0.7, v: 0.12, verb: 0.7 }); },
+  yc_snow: () => auNoise({ f: 5200 + Math.random() * 1800, f2: 2200, q: 1.8, dur: 0.09, v: 0.22, ft: 'bandpass' }),
+  yc_road: () => { auNoise({ f: 700, f2: 3800, q: 0.8, dur: 0.3, v: 0.34, ft: 'bandpass' }); auTone({ type: 'triangle', f: 523, f2: 1046, dur: 0.3, v: 0.12, verb: 0.4 }); },
+  yc_breath: () => auTone({ type: 'sine', f: 96, f2: 48, dur: 0.5, a: 0.1, v: 0.3 }),
+  yc_zero: () => { auNoise({ f: 9000, f2: 1600, q: 0.7, dur: 0.16, v: 0.5, ft: 'bandpass' }); auTone({ type: 'sine', f: 2093, f2: 2060, dur: 1.4, v: 0.08, verb: 0.9 }); auTone({ type: 'sine', f: 70, f2: 24, dur: 0.8, v: 0.5 }); },
+});
+const YFX = [], yfx = o => YFX.push(Object.assign({ t: 0, life: 0.5 }, o));
+// 초승달 모양 칼바람: a 에서 끝나는 span 만큼의 꼬리. 끝으로 갈수록 얇아지고 점이 빠진다
+function pxCrescent(g, x, y, R, w, a, span, ry, cx, cy, pal, fade) {
+  const C = PIXPAL[pal], X0 = Math.floor((x - R) / PIX_P), X1 = (x + R) / PIX_P, Y0 = Math.floor((y - R * ry) / PIX_P), Y1 = (y + R * ry) / PIX_P;
+  for (let j = Y0; j <= Y1; j++) for (let i = X0; i <= X1; i++) { const dx = i * PIX_P - x, dy = (j * PIX_P - y) / ry, r = Math.hypot(dx, dy); if (r > R || r < R - w) continue; let q = (a - Math.atan2(dy, dx)) % 6.2832; if (q < 0) q += 6.2832; if (q > span) continue; const k = 1 - q / span, th = w * Math.pow(k, 0.7), e = (R - r) / (th || 1); if (e > 1 || _bayer(i, j) > k * 1.5 * (1 - fade)) continue; g.fillStyle = C[e < 0.12 ? 3 : e < 0.45 ? 0 : e < 0.7 ? 1 : e < 0.88 ? 2 : 3]; g.fillRect(i * PIX_P - cx, j * PIX_P - cy, PIX_P, PIX_P); }
+}
+// 양 끝이 뾰족한 칼금: 가운데가 가장 두껍다
+function pxBlade(g, x1, y1, x2, y2, w, cx, cy, pal, dis) {
+  const C = PIXPAL[pal], L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1) / L, uy = (y2 - y1) / L, X0 = Math.floor((Math.min(x1, x2) - w) / PIX_P), X1 = (Math.max(x1, x2) + w) / PIX_P, Y0 = Math.floor((Math.min(y1, y2) - w) / PIX_P), Y1 = (Math.max(y1, y2) + w) / PIX_P;
+  for (let j = Y0; j <= Y1; j++) for (let i = X0; i <= X1; i++) { const dx = i * PIX_P - x1, dy = j * PIX_P - y1, u = (dx * ux + dy * uy) / L; if (u < 0 || u > 1) continue; const h = w * Math.pow(Math.sin(Math.PI * u), 0.6), e = Math.abs(dx * uy - dy * ux) / (h || 1e-6); if (e > 1 || dis && _bayer(i, j) < dis) continue; g.fillStyle = C[e < 0.34 ? 0 : e < 0.55 ? 1 : e < 0.78 ? 2 : e < 0.9 ? 3 : 4]; g.fillRect(i * PIX_P - cx, j * PIX_P - cy, PIX_P, PIX_P); }
+}
+{ const fk = fxKind; fxKind = function (e) {
+  if (!e.kind || !e.kind.startsWith('yc_')) return fk(e); const X = G.fx.pix, k = e.kind.slice(3), me = e.pid === G.pid;
+  if (k === 'hoewol') { sfx('yc_moon'); yfx({ k: 'moon', x: e.x, y: e.y, a: e.ang, r: e.r, r2: e.r2, gap: e.gap, life: 0.1 + e.gap + 0.42 }); return; }
+  if (k === 'nanseol') { sfx('yc_snow'); const q = e.last ? 62 : e.small ? 28 : 40 + (e.i % 3) * 8, c = Math.cos(e.ang), s = Math.sin(e.ang), ox = e.last ? 0 : ((e.i * 37) % 30) - 15, oy = e.last ? 0 : ((e.i * 53) % 26) - 13; yfx({ k: 'cut', x1: e.x + ox - c * q, y1: e.y + oy - s * q, x2: e.x + ox + c * q, y2: e.y + oy + s * q, w: e.last ? 8.5 : 4.6, pal: 'snowcut', life: e.last ? 0.36 : 0.24 }); X.sparks(e.x + ox, e.y + oy, e.last ? 16 : 4, 'snowcut', e.last ? 120 : 60, { life: 0.45, g: 60 }); if (e.last) sfx('ilseom_cut'); return; }
+  if (k === 'seomro') { sfx('ilseom'); yfx({ k: 'road', x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, life: e.gap }); yfx({ k: 'cut', x1: e.x1, y1: e.y1 - 6, x2: e.x2, y2: e.y2 - 6, w: 5, pal: 'road', life: 0.2 }); X.sparks(e.x2, e.y2 - 4, 10, 'road', 130, { dir: e.ang, cone: 1, life: 0.3, g: 30 }); return; }
+  if (k === 'road') { sfx('yc_road'); yfx({ k: 'rise', x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, life: 0.4 }); return; }
+  if (k === 'wind') { sfx('yc_breath'); yfx({ k: 'zero', x: e.x, y: e.y, a: e.ang, len: e.len, life: e.dur }); return; }
+  if (k === 'yeongcham') { sfx('yc_zero'); if (me) G.zoomAmt = Math.max(G.zoomAmt || 0, 0.07); yfx({ k: 'one', x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, a: e.ang, life: 0.62 }); return; }
+  if (k === 'cut') { const P = { hoewol: 'moon', nanseol: 'snowcut', seomro: 'road', yeongcham: 'zero' }[e.s], big = e.s === 'yeongcham', q = big ? 30 : 15, a = big ? e.ang + 1.57 : e.ang + (Math.random() - 0.5) * 0.8, c = Math.cos(a), s = Math.sin(a); yfx({ k: 'cut', x1: e.x - c * q, y1: e.y - s * q, x2: e.x + c * q, y2: e.y + s * q, w: big ? 5 : 2.6, pal: P, life: big ? 0.35 : 0.18 }); if (big) X.sparks(e.x, e.y, 14, 'zero', 170, { life: 0.4 }); return; }
+}; }
+DRAW_HOOKS.push((list, g, cx, cy) => {
+  for (let i = YFX.length - 1; i >= 0; i--) { const f = YFX[i]; f.t += G.dt || 1 / 60; if (f.t >= f.life) { YFX.splice(i, 1); continue; } const t = Math.floor(f.t * PIX_FPS) / PIX_FPS, u = t / f.life;
+    if (f.k === 'moon') { const ry = 0.8, sp = Math.min(1, t / 0.24), fill = Math.max(0, Math.min(1, (t - 0.12) / f.gap)), end = Math.max(0, (t - 0.1 - f.gap) / 0.4);
+      if (!end) list.push([f.y - 200, () => { const C = PIXPAL.moon, R = f.r * 0.92; for (let j = Math.floor((f.y - R * ry) / PIX_P); j < (f.y + R * ry) / PIX_P; j++) for (let q = Math.floor((f.x - R) / PIX_P); q < (f.x + R) / PIX_P; q++) { const dx = (q * PIX_P - f.x) / R, dy = (j * PIX_P - f.y) / R / ry, r = dx * dx + dy * dy; if (r > 1) continue; const lim = Math.sqrt(1 - dy * dy); if (dx > lim * (fill * 2 - 1)) continue; const cr = hash2(q >> 2, j >> 2, 7) > 0.8 ? 0.16 : 0; if (_bayer(q, j) > 0.34 + fill * 0.16 - cr) continue; g.fillStyle = C[r > 0.82 ? 1 : 2]; g.fillRect(q * PIX_P - cx, j * PIX_P - cy, PIX_P, PIX_P); } }]);   // 달이 왼쪽부터 차오른다
+      if (sp < 1 || t < 0.36) list.push([f.y + 40, () => pxCrescent(g, f.x, f.y, f.r, 15, f.a - 1.2 + sp * 6.6, 3.9, ry, cx, cy, 'moon', Math.max(0, (t - 0.24) / 0.14))]);
+      if (end) list.push([f.y + 40, () => { const R = f.r + (f.r2 - f.r) * Math.min(1, end * 1.7); pxCrescent(g, f.x, f.y, R, 9 * (1 - end * 0.6), 0, 6.283, ry, cx, cy, 'moon', end * end); }]); }
+    else if (f.k === 'cut') { const o = Math.min(1, u / 0.35), e = Math.max(0, (u - 0.45) / 0.55); list.push([Math.max(f.y1, f.y2) + 60, () => pxBlade(g, f.x1 + (f.x2 - f.x1) * e * 0.4, f.y1 + (f.y2 - f.y1) * e * 0.4, f.x1 + (f.x2 - f.x1) * o, f.y1 + (f.y2 - f.y1) * o, f.w * (1 - e * 0.7), cx, cy, f.pal, e * 0.5)]); }
+    else if (f.k === 'road') list.push([Math.min(f.y1, f.y2) - 200, () => { const L = Math.hypot(f.x2 - f.x1, f.y2 - f.y1) || 1, nx = -(f.y2 - f.y1) / L, ny = (f.x2 - f.x1) / L, w = 9 + u * 3, C = PIXPAL.road; for (let s = 0; s < L; s += PIX_P) { const tp = Math.min(1, s / 26, (L - s) / 14), W = w * (0.25 + 0.75 * tp); for (let v = -W; v <= W; v += PIX_P) { const e = Math.abs(v) / W, q = Math.round((f.x1 + (f.x2 - f.x1) * s / L + nx * v) / PIX_P), j = Math.round((f.y1 + 10 + (f.y2 - f.y1) * s / L + ny * v * 0.8) / PIX_P), fl = (((s + Math.abs(v) * 1.5) / 24 - t * 5) % 1 + 1) % 1, br = Math.pow(1 - fl, 2.2) * (1 - e * 0.45) + u * 0.25; if (_bayer(q, j) > 0.22 + br * 0.8 - (e > 0.75 ? 0.12 : 0)) continue; g.fillStyle = C[br > 0.62 ? 0 : br > 0.4 ? 1 : br > 0.18 ? 2 : 3]; g.fillRect(q * PIX_P - cx, j * PIX_P - cy, PIX_P, PIX_P); }} }]);
+    else if (f.k === 'rise') { const L = Math.hypot(f.x2 - f.x1, f.y2 - f.y1), n = Math.max(2, Math.round(L / 17)); for (let q = 0; q <= n; q++) { const k = q / n, d = t - k * 0.12; if (d < 0 || d > 0.28) continue; const x = f.x1 + (f.x2 - f.x1) * k, y = f.y1 + 14 + (f.y2 - f.y1) * k, h = 56 * Math.sin(Math.min(1, d / 0.1) * 1.57), e = Math.max(0, (d - 0.12) / 0.16); list.push([y, () => pxBlade(g, x, y + 5, x + (q % 2 ? 4 : -4), y - h, 5.5 * (1 - e * 0.6), cx, cy, 'road', e * 0.7)]); } }
+    else if (f.k === 'zero') list.push([f.y + 60, () => { const R = 34 * (1 - u) + 7; pxEllipse(g, f.x, f.y, R, R, cx, cy, '#ffffff'); pxEllipse(g, f.x, f.y, R + 3, R + 3, cx, cy, '#101018'); if (u > 0.55) pxLine(g, f.x, f.y, f.x + Math.cos(f.a) * f.len, f.y + Math.sin(f.a) * f.len, cx, cy, '#e8ecf8', 0.62); }]);   // 고리(零)가 한 점으로 조여든다
+    else if (f.k === 'one') { const nx = -Math.sin(f.a), ny = Math.cos(f.a), sp = Math.max(0, (t - 0.18) / 0.44), o = sp * sp * 0 + Math.pow(sp, 0.6) * 9; list.push([f.y1 + 400, () => { const ex = Math.cos(f.a) * 26, ey = Math.sin(f.a) * 26, A = [f.x1 - ex * 0.4, f.y1 - ey * 0.4, f.x2 + ex, f.y2 + ey]; if (!sp) { pxBlade(g, ...A, t < 0.05 ? 15 : 9.5, cx, cy, 'zero', 0); return; } for (const s of [-1, 1]) pxBlade(g, A[0] + nx * o * s, A[1] + ny * o * s, A[2] + nx * o * s, A[3] + ny * o * s, 4.2 * (1 - sp * 0.7), cx, cy, 'zero', sp * 0.8); }]); }   // 한 줄이 그어지고, 공간이 위아래로 벌어진다
+  }
+});
+// 보스 「이름을 버린 검객」의 신호: 흘리기 자세 · 영참의 칼끝 빛 · 맞받아침
+Object.assign(SFX, { yb_ting: () => { auTone({ type: 'triangle', f: 1760, f2: 1720, dur: 0.35, v: 0.2, verb: 0.5 }); auNoise({ f: 6000, f2: 3000, q: 2, dur: 0.06, v: 0.25, ft: 'bandpass' }); }, yb_glint: () => auTone({ type: 'sine', f: 2637, f2: 2637, dur: 0.4, v: 0.16, verb: 0.6 }) });
+{ const fk = fxKind; fxKind = function (e) {
+  if (!e.kind || !e.kind.startsWith('yb_')) return fk(e); const X = G.fx.pix, k = e.kind.slice(3);
+  if (k === 'step') { sfx('swing'); X.sparks(e.x, e.y, 5, 'steel', 45, { life: 0.22, g: 60 }); return; }
+  if (k === 'guard') { sfx('yb_glint'); X.glint(e.x, e.y, 'steel', { size: 13, life: 0.8, grow: true }); X.ring(e.x, e.y + 6, 24, 'steel', { life: 0.8 }); return; }
+  if (k === 'glint') { sfx('yb_glint'); X.glint(e.x, e.y, 'zero', { size: 17, life: 0.45, grow: true }); return; }
+  if (k === 'parry') { sfx('yb_ting'); X.glint(e.x, e.y, 'steel', { size: 14, life: 0.2 }); X.sparks(e.x, e.y, 12, 'steel', 140, { life: 0.3 }); return; }
+  if (k === 'break') { sfx('yb_ting'); sfx('yc_zero'); X.cross(e.x, e.y, 0.8, 40, 'zero'); X.sparks(e.x, e.y, 22, 'steel', 190, { life: 0.45 }); return; }
+}; }
+
+// 진(眞)영참류의 그림: 보스 「이름을 버린 검객」이 쓰고, 관리자판의 각성 기술도 같은 그림을 쓴다
+//   화면만 한 도트 판 두 장(바닥·맨 위)에 한꺼번에 찍는다. 점이 많아도 가볍다.  이벤트 jy_*
+PIXPAL.jmoon = ['#ffffff', '#fff2c0', '#ffd060', '#e0703a', '#7a1c2c']; PIXPAL.jblood = ['#ffe8e0', '#ff9a86', '#e83a48', '#8a1030', '#38081c']; PIXPAL.jsnow = ['#ffffff', '#e4fbff', '#8ce4ff', '#5a86f0', '#3a2a90']; PIXPAL.jroad = ['#ffffff', '#fff6b0', '#ffc040', '#ff6a2a', '#8a1c3a']; PIXPAL.jzero = ['#000000', '#08060e', '#ffffff', '#e83048', '#3a0610'];
+const JYL = { W: 0, H: 0, i0: 0, j0: 0, L: [], pal: {},
+  begin(cx, cy) { const w = Math.ceil(VW / PIX_P) + 3, h = Math.ceil(VH / PIX_P) + 3; if (w !== this.W || h !== this.H) { this.W = w; this.H = h; this.L = [0, 1].map(() => { const c = mkCanvas(w, h), g = c.getContext('2d'), d = g.createImageData(w, h); return { c, g, d, b: new Uint32Array(d.data.buffer) }; }); } this.i0 = Math.floor(cx / PIX_P); this.j0 = Math.floor(cy / PIX_P); for (const q of this.L) q.b.fill(0); this.sel(1); },
+  sel(k) { this.b = this.L[k].b; },
+  end(k) { const q = this.L[k]; q.g.putImageData(q.d, 0, 0); return q.c; },
+  col(name) { return this.pal[name] || (this.pal[name] = PIXPAL[name].map(h => { const v = parseInt(h.slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v >> 8 & 255) << 8 | v >> 16) >>> 0; })); },
+  put(i, j, c) { const x = i - this.i0, y = j - this.j0; if (x >= 0 && y >= 0 && x < this.W && y < this.H) this.b[y * this.W + x] = c; },
+  box(x0, y0, x1, y1) { return [Math.max(this.i0, Math.floor(x0 / PIX_P)), Math.max(this.j0, Math.floor(y0 / PIX_P)), Math.min(this.i0 + this.W - 1, Math.ceil(x1 / PIX_P)), Math.min(this.j0 + this.H - 1, Math.ceil(y1 / PIX_P))]; },
+  // 양 끝이 뾰족한 칼금
+  blade(x1, y1, x2, y2, w, pal, dis) { const C = this.col(pal), L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1) / L, uy = (y2 - y1) / L, [a, b, c, d] = this.box(Math.min(x1, x2) - w, Math.min(y1, y2) - w, Math.max(x1, x2) + w, Math.max(y1, y2) + w); for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) { const dx = i * PIX_P - x1, dy = j * PIX_P - y1, s = Math.abs(dx * uy - dy * ux); if (s > w) continue; const u = (dx * ux + dy * uy) / L; if (u < 0 || u > 1) continue; const e = s / (w * Math.pow(Math.sin(Math.PI * u), 0.6) || 1e-6); if (e > 1 || dis && _bayer(i, j) < dis) continue; this.put(i, j, C[e < 0.36 ? 0 : e < 0.56 ? 1 : e < 0.78 ? 2 : e < 0.91 ? 3 : 4]); } },
+  // 초승달 칼바람: a 에서 끝나는 span 만큼. dir 1 시계 · -1 반대
+  cres(x, y, R, w, a, span, ry, pal, fade, dir) { const C = this.col(pal), [i0, j0, i1, j1] = this.box(x - R, y - R * ry, x + R, y + R * ry), r0 = R - w; for (let j = j0; j <= j1; j++) { const dy = (j * PIX_P - y) / ry; for (let i = i0; i <= i1; i++) { const dx = i * PIX_P - x, r = Math.sqrt(dx * dx + dy * dy); if (r > R || r < r0) continue; let q = (a - Math.atan2(dy, dx)) * (dir || 1) % 6.2832; if (q < 0) q += 6.2832; if (q > span) continue; const k = 1 - q / span, e = (R - r) / (w * Math.pow(k, 0.7) || 1e-6); if (e > 1 || _bayer(i, j) > k * 1.6 * (1 - (fade || 0))) continue; this.put(i, j, C[e < 0.1 ? 3 : e < 0.46 ? 0 : e < 0.68 ? 1 : e < 0.86 ? 2 : 3]); } } },
+  ring(x, y, R, th, ry, pal, dis) { const C = this.col(pal), [i0, j0, i1, j1] = this.box(x - R, y - R * ry, x + R, y + R * ry); for (let j = j0; j <= j1; j++) { const dy = (j * PIX_P - y) / ry; for (let i = i0; i <= i1; i++) { const dx = i * PIX_P - x, r = Math.sqrt(dx * dx + dy * dy); if (r > R || r < R - th || dis && _bayer(i, j) < dis) continue; const e = (R - r) / th; this.put(i, j, C[e < 0.3 ? 1 : e < 0.6 ? 0 : 2]); } } },
+};
+const CRATER = [[-0.4, -0.3, 0.05], [0.3, -0.5, 0.02], [0.15, 0.1, 0.075], [-0.35, 0.45, 0.03], [0.55, 0.35, 0.022], [-0.72, 0.1, 0.012], [0.02, 0.66, 0.012]];   // 달의 분화구
+const JFX = [], jfx = o => { if (JFX.length > 260) JFX.shift(); JFX.push(Object.assign({ t: 0, life: 0.5 }, o)); };
+Object.assign(SFX, {
+  jy_moon: () => { for (let i = 0; i < 4; i++) auNoise({ f: 700 + i * 300, f2: 4600, q: 1.1, dur: 0.28, v: 0.22, delay: i * 0.22, ft: 'bandpass' }); auTone({ type: 'sine', f: 294, f2: 880, dur: 1.1, v: 0.14, verb: 0.8 }); },
+  jy_burst: () => { auNoise({ f: 5200, f2: 500, q: 0.6, dur: 0.4, v: 0.5, ft: 'bandpass' }); auTone({ type: 'sine', f: 110, f2: 32, dur: 0.7, v: 0.5 }); auTone({ type: 'triangle', f: 1174, f2: 1160, dur: 0.9, v: 0.12, verb: 0.8 }); },
+});
+{ const fk = fxKind; fxKind = function (e) {
+  if (!e.kind || !e.kind.startsWith('jy_')) return fk(e); const X = G.fx.pix, k = e.kind.slice(3), J = Math.random;
+  if (k === 'name') { G.fx.text(e.x, e.y, e.s, { col: e.col || '#ffffff', size: 19, vy: -12, life: 1.1, stroke: '#1a0610' }); return; }
+  if (k === 'cut') { sfx('swing'); jfx({ k: 'arc', x: e.x, y: e.y, r: e.r, a: e.ang, d: e.i % 2 ? -1 : 1, life: 0.2 }); X.sparks(e.x + Math.cos(e.ang) * e.r * 0.6, e.y + Math.sin(e.ang) * e.r * 0.5, 4, 'steel', 90, { dir: e.ang, cone: 1.2, life: 0.22 }); return; }
+  if (k === 'moon') { sfx('jy_moon'); jfx({ k: 'moon', x: e.x, y: e.y, r: e.r, a: e.ang, life: e.dur + 0.12, dur: e.dur }); return; }
+  if (k === 'moonend') { sfx('jy_burst'); G.shake = Math.max(G.shake || 0, 7); jfx({ k: 'mend', x: e.x, y: e.y, r: e.r, a: J() * 6, life: 0.6 }); X.sparks(e.x, e.y, 26, 'jmoon', 210, { life: 0.5, g: 40 }); return; }
+  if (k === 'storm') { jfx({ k: 'storm', x: e.x, y: e.y, r: e.r, life: e.dur }); return; }
+  if (k === 'snow') { sfx('yc_snow'); const n = e.n || 2; for (let i = 0; i < n; i++) { const a = e.ang + (J() - 0.5) * 2.4, d = J() * e.r * 0.55, b = J() * 6.28, x = e.x + Math.cos(b) * d, y = e.y + Math.sin(b) * d * 0.8, q = e.r * (0.55 + J() * 0.4), c = Math.cos(a) * q, s = Math.sin(a) * q; jfx({ k: 'cut', x1: x - c, y1: y - s, x2: x + c, y2: y + s, w: 4 + J() * 2.4, pal: J() < 0.3 ? 'jzero' : 'jsnow', t: -i * 0.035, life: 0.24 }); } X.sparks(e.x, e.y, 5, 'jsnow', 110, { life: 0.4, g: 50 }); return; }
+  if (k === 'flake') { sfx('ilseom_cut'); sfx('jy_burst'); G.shake = Math.max(G.shake || 0, 7); jfx({ k: 'flake', x: e.x, y: e.y, r: e.r, a: e.ang, life: 0.62 }); X.sparks(e.x, e.y, 30, 'jsnow', 200, { life: 0.6, g: 60 }); return; }
+  if (k === 'road') { sfx('ilseom'); jfx({ k: 'road', x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, life: e.gap, sd: J() * 99 }); jfx({ k: 'cut', x1: e.x1, y1: e.y1 - 6, x2: e.x2, y2: e.y2 - 6, w: 9, pal: 'jroad', life: 0.26 }); X.sparks(e.x2, e.y2 - 4, 14, 'jroad', 170, { dir: e.ang, cone: 1, life: 0.35, g: 30 }); return; }
+  if (k === 'rise') { sfx('yc_road'); G.shake = Math.max(G.shake || 0, 6); jfx({ k: 'rise', x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, life: 0.66 }); return; }
+  if (k === 'wind') { sfx('yc_breath'); jfx({ k: 'wind', x: e.x, y: e.y, a: e.ang, len: e.len, life: e.dur }); return; }
+  if (k === 'one') { sfx('yc_zero'); sfx('jy_burst'); G.shake = Math.max(G.shake || 0, 12); if (e.pid === G.pid) G.zoomAmt = Math.max(G.zoomAmt || 0, 0.09); jfx({ k: 'one', x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, a: e.ang, life: e.dur || 1 }); return; }
+  if (k === 'line') { const c = Math.cos(e.ang) * e.len, s = Math.sin(e.ang) * e.len; jfx({ k: 'line', x1: e.x - c, y1: e.y - s, x2: e.x + c, y2: e.y + s, w: e.w || 7, dl: e.delay, life: e.delay + 0.3 }); return; }
+}; }
+DRAW_HOOKS.push((list, g, cx, cy) => {
+  if (!JFX.length) return; const D = JYL; D.begin(cx, cy); let dark = 0, top = 0, gr = 0; const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), hz = (i, j) => hash2(i, j, 77);
+  for (let q = JFX.length - 1; q >= 0; q--) { const f = JFX[q]; f.t += G.dt || 1 / 60; if (f.t >= f.life) { JFX.splice(q, 1); continue; } if (f.t < 0) continue; const t = Math.floor(f.t * PIX_FPS) / PIX_FPS, u = t / f.life, ry = 0.8;
+    if (f.k === 'arc') { D.sel(1); top = 1; const o = cl(u / 0.6); D.cres(f.x, f.y, f.r * 1.15, f.r * 0.42, f.a + f.d * (-1.6 + o * 3.1), 2.5, 0.85, 'steel', cl((u - 0.5) * 2), f.d); }
+    else if (f.k === 'cut') { D.sel(1); top = 1; const o = cl(u / 0.3), e = cl((u - 0.4) / 0.6); D.blade(f.x1 + (f.x2 - f.x1) * e * 0.4, f.y1 + (f.y2 - f.y1) * e * 0.4, f.x1 + (f.x2 - f.x1) * o, f.y1 + (f.y2 - f.y1) * o, f.w * (1 - e * 0.7), f.pal, e * 0.6); }
+    else if (f.k === 'moon') {   // 차오르는 큰 달 + 엇갈려 도는 초승달 넷
+      const fill = cl(t / f.dur), R = f.r * (0.86 + 0.06 * Math.sin(t * 14)), C = D.col('jmoon'), B = D.col('jblood'), fd = cl((t - f.dur) / 0.12); D.sel(0); gr = 1; dark = Math.max(dark, 0.34 * cl(t / 0.15) * (1 - fd));
+      const [a, b, c, d] = D.box(f.x - R, f.y - R * ry, f.x + R, f.y + R * ry); for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) { const dx = (i * PIX_P - f.x) / R, dy = (j * PIX_P - f.y) / R / ry, r = dx * dx + dy * dy; if (r > 1) continue; const lit = dx < Math.sqrt(1 - dy * dy) * (fill * 2 - 1), cr = CRATER.some(q => (dx - q[0]) ** 2 + (dy - q[1]) ** 2 < q[2]) ? 0.2 : 0; if (_bayer(i, j) > (lit ? 0.62 - cr : 0.24) * (1 - fd)) continue; D.put(i, j, lit ? C[r > 0.8 ? 1 : cr ? 3 : 2] : B[r > 0.8 ? 2 : 3]); }
+      D.sel(1); top = 1; for (let n = 0; n < 4; n++) { const s = n % 2 ? -1 : 1, rr = f.r * (1.02 - n * 0.2) * cl(0.5 + t * 6); D.cres(f.x, f.y, rr, 17 - n * 3, f.a + n * 1.7 + s * t * (12 + n * 2.5), 3.4, ry, n % 2 ? 'jblood' : 'jmoon', fd, s); } }
+    else if (f.k === 'mend') {   // 달이 갈라지고, 조각난 초승달이 사방으로
+      D.sel(1); top = 1; const e = cl((u - 0.5) / 0.5), o = 1 - Math.pow(1 - cl(u / 0.7), 2.4), R = f.r * (0.45 + 0.62 * o); dark = Math.max(dark, 0.3 * (1 - u)); D.ring(f.x, f.y, R * 1.02, 6 * (1 - e * 0.7), ry, 'jmoon', e * 0.9); D.ring(f.x, f.y, R * 0.72, 4, ry, 'jblood', 0.2 + e * 0.8);
+      for (let n = 0; n < 12; n++) { const a = f.a + n * 0.5236 + o * 0.7, x = f.x + Math.cos(a) * R * 0.9, y = f.y + Math.sin(a) * R * 0.9 * ry, l = 26 * (1 - e * 0.5), c = -Math.sin(a + 0.5) * l, s = Math.cos(a + 0.5) * l * ry; D.blade(x - c, y - s, x + c, y + s, 6.5 * (1 - e * 0.6), n % 2 ? 'jblood' : 'jmoon', e * 0.8); }
+      if (u < 0.34) for (let n = 0; n < 3; n++) { const a = f.a + n * 1.05, c = Math.cos(a) * f.r, s = Math.sin(a) * f.r * ry; D.blade(f.x - c, f.y - s, f.x + c, f.y + s, 9 * (1 - u * 2), 'jzero', 0); } }
+    else if (f.k === 'storm') { D.sel(0); gr = 1; dark = Math.max(dark, 0.26 * cl(t / 0.12) * cl((f.life - t) / 0.15)); const C = D.col('jsnow'), R = f.r * 1.1, [a, b, c, d] = D.box(f.x - R, f.y - R * ry, f.x + R, f.y + R * ry), k = cl(t / 0.12) * cl((f.life - t) / 0.12); for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) { const dx = i * PIX_P - f.x, dy = (j * PIX_P - f.y) / ry, r = Math.hypot(dx, dy) / R; if (r > 1) continue; const w = Math.sin(Math.atan2(dy, dx) * 3 + r * 9 - t * 22); if (_bayer(i, j) > (0.16 + 0.5 * cl(w)) * k) continue; D.put(i, j, C[w > 0.8 ? 0 : w > 0.4 ? 1 : r > 0.8 ? 3 : 2]); } }
+    else if (f.k === 'flake') {   // 여섯 갈래 눈꽃 한 송이로 갈라진다
+      D.sel(1); top = 1; const o = 1 - Math.pow(1 - cl(u / 0.35), 3), e = cl((u - 0.45) / 0.55), R = f.r * o; dark = Math.max(dark, 0.36 * (1 - u)); D.ring(f.x, f.y, R * 1.08, 5 * (1 - e * 0.6), 0.86, 'jsnow', e * 0.9);
+      for (let n = 0; n < 6; n++) { const a = f.a + n * Math.PI / 3, c = Math.cos(a), s = Math.sin(a) * 0.86; D.blade(f.x - c * R * 0.1, f.y - s * R * 0.1, f.x + c * R * 1.15, f.y + s * R * 1.15, 8.5 * (1 - e * 0.7), 'jsnow', e * 0.7); for (const m of [0.42, 0.68]) for (const z of [-0.95, 0.95]) { const x = f.x + c * R * m, y = f.y + s * R * m, l = R * (0.42 - m * 0.28); D.blade(x, y, x + Math.cos(a + z) * l, y + Math.sin(a + z) * l * 0.86, 4.4 * (1 - e * 0.7), 'jsnow', e * 0.8); } }
+      if (u < 0.2) D.ring(f.x, f.y, 16, 16, 1, 'jsnow', 0); }
+    else if (f.k === 'road') { D.sel(0); gr = 1; const L = Math.hypot(f.x2 - f.x1, f.y2 - f.y1) || 1, ux = (f.x2 - f.x1) / L, uy = (f.y2 - f.y1) / L, C = D.col('jroad'), w = 14 + u * 4, [a, b, c, d] = D.box(Math.min(f.x1, f.x2) - w, Math.min(f.y1, f.y2) + 10 - w, Math.max(f.x1, f.x2) + w, Math.max(f.y1, f.y2) + 10 + w); for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) { const dx = i * PIX_P - f.x1, dy = j * PIX_P - f.y1 - 10, s = dx * ux + dy * uy, v = Math.abs(dx * uy - dy * ux); if (s < 0 || s > L) continue; const W = w * Math.min(1, 0.2 + s / 26, 0.2 + (L - s) / 16), e = v / W; if (e > 1) continue; const fl = (((s + v * 1.6) / 26 - t * 7) % 1 + 1) % 1, br = Math.pow(1 - fl, 2) * (1 - e * 0.4) + u * 0.4; if (e > 0.12 && _bayer(i, j) > 0.3 + br * 0.8) continue; D.put(i, j, C[e < 0.12 ? 0 : br > 0.66 ? 0 : br > 0.42 ? 1 : br > 0.2 ? 2 : 3]); }
+      D.sel(1); top = 1; const n = Math.floor(L / 15), z = Math.floor(t * 14); for (const s of [-1, 1]) { let px = f.x1, py = f.y1 + 8; for (let i = 1; i <= n; i++) { const o = (6 + hz(i + z * 7, s + 3 + f.sd | 0) * 12) * s, x = f.x1 + ux * i * 15 - uy * o, y = f.y1 + 8 + uy * i * 15 + ux * o * 0.8; if (hz(i, z + s) < 0.45 + u * 0.4) D.blade(px, py, x, y, 2.2, 'jroad', 0); px = x; py = y; } } }   // 길 가장자리로 번개가 튄다
+    else if (f.k === 'rise') { D.sel(1); top = 1; const L = Math.hypot(f.x2 - f.x1, f.y2 - f.y1), n = Math.max(3, Math.round(L / 13)); dark = Math.max(dark, 0.22 * (1 - u)); for (let v = 0; v < 3; v++) for (let q2 = 0; q2 <= n; q2++) { const k = q2 / n, dd = t - v * 0.13 - (v % 2 ? 1 - k : k) * 0.1; if (dd < 0 || dd > 0.26) continue; const x = f.x1 + (f.x2 - f.x1) * k, y = f.y1 + 14 + (f.y2 - f.y1) * k, h = (62 + v * 16 + hz(q2, v) * 22) * Math.sin(cl(dd / 0.08) * 1.57), e = cl((dd - 0.1) / 0.16), le = (hz(q2, v + 9) - 0.5) * 46; D.blade(x, y + 6, x + le, y - h, 6.5 * (1 - e * 0.65), (q2 + v) % 4 === 3 ? 'jzero' : 'jroad', e * 0.75); } if (u < 0.5) D.blade(f.x1, f.y1 + 8, f.x2, f.y2 + 8, 7 * (1 - u), 'jroad', 0); }
+    else if (f.k === 'wind') { D.sel(1); top = 1; dark = Math.max(dark, 0.62 * cl(u * 2.4)); for (let n = 0; n < 3; n++) { const q2 = cl(u * 1.35 - n * 0.16), R = (92 - n * 16) * (1 - q2) + 8; D.ring(f.x, f.y, R, 2.6, 1, n % 2 ? 'jblood' : 'jsnow', q2 > 0.98 ? 0.9 : 0.1); } for (let n = 0; n < 8; n++) { const a = n * 0.785 + 0.3, r = 74 * (1 - u) + 10; D.blade(f.x + Math.cos(a) * (r + 26 * (1 - u)), f.y + Math.sin(a) * (r + 26 * (1 - u)), f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, 2, 'jsnow', 0); } if (u > 0.5 && f.len) D.blade(f.x, f.y, f.x + Math.cos(f.a) * f.len, f.y + Math.sin(f.a) * f.len, 1.7, 'jblood', 0.2); }
+    else if (f.k === 'one') {   // 화면을 가로지르는 검은 한 줄. 하얗게 테두리가 타고, 세상이 어긋난다
+      D.sel(1); top = 1; const c = Math.cos(f.a), s = Math.sin(f.a), sp = cl((u - 0.24) / 0.76), A = [f.x1 - c * 70, f.y1 - s * 70, f.x2 + c * 170, f.y2 + s * 170]; dark = Math.max(dark, 0.74 * (1 - sp * sp)); if (u < 0.24) D.blade(...A, 25 - u * 40, 'jzero', 0);
+      else { const o = Math.pow(sp, 0.5) * 15; for (const z of [-1, 1]) D.blade(A[0] - s * o * z, A[1] + c * o * z, A[2] - s * o * z, A[3] + c * o * z, 6 * (1 - sp * 0.8), 'jzero', sp * 0.85); D.blade(...A, 9 * (1 - sp), 'jblood', 0.25 + sp * 0.6); for (let n = 0; n < 16; n++) { const k = hz(n, 5), v = (hz(n, 6) - 0.5) * 2, x = f.x1 + (f.x2 - f.x1) * k - s * v * (10 + sp * 54), y = f.y1 + (f.y2 - f.y1) * k + c * v * (10 + sp * 54), l = 9 * (1 - sp); D.blade(x - c * l, y - s * l, x + c * l, y + s * l, 2.4, n % 3 ? 'jsnow' : 'jblood', sp * 0.5); } } }
+    else if (f.k === 'line') { D.sel(1); top = 1; if (t < f.dl) { dark = Math.max(dark, 0.4); const o = cl(t / 0.14); D.blade(f.x1, f.y1, f.x1 + (f.x2 - f.x1) * o, f.y1 + (f.y2 - f.y1) * o, 1.8, 'jblood', 0); } else { const e = cl((t - f.dl) / 0.3); dark = Math.max(dark, 0.4 * (1 - e)); D.blade(f.x1, f.y1, f.x2, f.y2, f.w * 1.5 * (1 - e * 0.8), 'jzero', e * 0.7); } }
+  }
+  if (dark > 0.01) list.push([-5e5, () => { g.fillStyle = `rgba(8,4,18,${dark.toFixed(2)})`; g.fillRect(-20, -20, VW + 40, VH + 40); }]);   // 바닥만 어두워지고 사람과 예고는 그대로 밝다
+  const ox = D.i0 * PIX_P - cx, oy = D.j0 * PIX_P - cy, blit = c => { const s = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(c, ox, oy, D.W * PIX_P, D.H * PIX_P); g.imageSmoothingEnabled = s; };
+  if (gr) { const c = D.end(0); list.push([-4.5e5, () => blit(c)]); } if (top) { const c = D.end(1); list.push([9e5, () => blit(c)]); }
+});
+
 // 코어 창(G 키) · 정제사 이리스 · 명상 · 깨달음 알림
 NPC_LOOKS.iris = { sex: 'female', skin: 'olive', hair: 'bob', hairColor: 'white', eye: 'purple', shirt: 'charcoal', pants: 'black', top: 'cardigan', legs: 'skirt', cape: 'solid', capeColor: 'navy', expr: 'closing' };
 const coreHave = id => (G.data.mats && G.data.mats[id]) || 0;
@@ -20020,6 +20396,19 @@ function coreSpot(p) { const m = G.world.map; if (coreD(G.data).med === coreDay(
   if (e.t === 'corewise') { if (e.pid === G.pid && e.text) toast(e.text); return; }
   if (e.t === 'pickup' && e.pid === G.pid && e.mat && MATS[e.mat] && MATS[e.mat].core && !G.data.flags.coreHint) { G.data.flags.coreHint = 1; setTimeout(() => toast('몬스터의 코어다. 남쪽 마을의 정제사가 알지도 모른다'), 700); } return oe(e);
 }; }
+
+// 영참류: 스킬 창에 올리기 · 배우는 순간 · 대륙의 검객 자리 · 소문
+{ const sc = skillCatalog; skillCatalog = function (d) { const L = sc(d); for (const s of YC_SK) if (ycHas(d, s.k)) L.push({ id: s.id, name: s.name, desc: s.desc + ' (검 전용)', mp: YC[s.k].mp, cd: YC[s.k].cd, src: '영참류', col: s.col }); return L; }; }
+const YC_SAY = {
+  nosword: () => '(무언가에 베였다. 손에 검이 있었다면 보였을지도 모른다)', blind: () => '(칼이 지나간 뒤에야 베인 줄 알았다. 아직은 눈이 따라가지 못한다)',
+  near: s => `(방금 그 검로가 어렴풋이 보였다${s === 'yeongcham' ? '. 단 한 줄이었다' : ''})`, lack: () => '(아무것도 보이지 않았다. 달과 눈과 길을 모두 지나야 닿는 검이다)',
+};
+{ const oe = onEvent; onEvent = function (e) { if (e.t !== 'yc') return oe(e); if (e.pid !== G.pid) return; if (e.k !== 'learn') return toast(YC_SAY[e.k](e.s));
+  const S = YC_K[e.s]; ensureSkillBar(G.data); refreshHud(true); banner(S.name, true); sfx('levelup'); setTimeout(() => sfx(e.s === 'yeongcham' ? 'yc_zero' : 'ilseom'), 260); toast(e.s === 'yeongcham' ? '「영참」을 몸으로 익혔다. 이름을 버린 검이 당신에게 남았다' : `맞은 자리가 검로를 기억한다. 「${S.name}」을 익혔다`); if (typeof saveGame === 'function') saveGame(); }; }
+// 검객의 자리: 이름 없는 무덤 앞
+{ const ls = _landSig; _landSig = function (m) { ls(m); const g = LANDP.grave; let b = null; for (let i = 0; i < 200 && !b; i++) { const a = 1.57 + i * 2.4, r = 2 + Math.sqrt(i) * 0.5, x = Math.round(g.x + Math.cos(a) * r), y = Math.round(g.y + Math.sin(a) * r); if (m.reach[y * m.w + x]) b = [x, y]; } m.spawns.push({ mon: 'mumyeong', ...tc(b[0], b[1]) }); }; }
+{ const lr = landRumor; landRumor = function (at) { if (Math.random() < 0.12) return ['이름 없는 무덤을 아나? 해마다 꽃을 놓는 노인이 있는데, 허리에 칼을 찼다더군.', '달을 그리고, 눈을 베고, 길을 내는 검이 있대. 셋 다 한 사람 것이라던데.', '그 노인은 검을 든 사람에게만 돌아본다더라. 돌아본 다음은… 아무도 말을 안 해.', '검은 맞아 봐야 안다던 사람이 있었지. 정말로 맞고 다니다가, 어느 날 똑같이 휘두르더군.'][Math.floor(Math.random() * 4)]; return lr(at); }; }
+{ const oe = onEvent; onEvent = function (e) { if (e.t !== 'nmkill') return oe(e); if (e.pid !== G.pid) return; const left = YC_SK.filter(s => !ycHas(G.data, s.k)).length; setTimeout(() => { banner('이름을 버린 검객이 칼을 놓았다'); toast(e.n > 1 ? '“…또 왔군.”' : '“이름은 필요 없다. 검이 남으면 된다.”'); if (left) setTimeout(() => toast('아직 다 보지 못한 검로가 있다. 그는 다시 무덤 앞에 설 것이다'), 3000); }, 900); saveGame(); }; }
 
 // 부팅: 모든 준비를 마치고 타이틀 화면을 띄운다 (항상 마지막에 로드)
 
@@ -21656,7 +22045,6 @@ const MON_PEN = { king: 0, treant: 0.1, shade: 0.1, courtmage: 0.2, tornlord: 0.
     if (d.boss) d.pen = MON_PEN[k] != null ? MON_PEN[k] : d.isle ? (last[d.isle] === k ? 0.5 : 0.3) : d.lvl >= 28 ? 0.4 : 0;
   }
 })();
-
 </script>
 </body>
 </html>
